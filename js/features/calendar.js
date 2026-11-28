@@ -250,7 +250,8 @@ function volverDesdeCalendario() {
 }
 window.volverDesdeCalendario = volverDesdeCalendario;
 
-function cambiarModoSubvistaCalendario(modo) {
+function cambiarModoSubvistaCalendario(modo, dirHint) {
+  const prevModo = calModoSubvista || 'grid';
   calModoSubvista = modo || 'grid';
   const btnGrid = document.getElementById('btn-tab-cal-grid');
   const btnEstrenos = document.getElementById('btn-tab-cal-estrenos');
@@ -263,8 +264,89 @@ function cambiarModoSubvistaCalendario(modo) {
   if (subEstrenos) subEstrenos.style.display = calModoSubvista === 'estrenos' ? 'block' : 'none';
 
   renderizarVistaCalendarioCompleta();
+
+  const dir = dirHint || (calModoSubvista === 'estrenos' && prevModo === 'grid' ? 'next' : (calModoSubvista === 'grid' && prevModo === 'estrenos' ? 'prev' : ''));
+  const activeEl = calModoSubvista === 'estrenos' ? subEstrenos : subGrid;
+  if (dir && activeEl && typeof animarEntradaSubtab === 'function') {
+    animarEntradaSubtab(activeEl, dir);
+  }
 }
 window.cambiarModoSubvistaCalendario = cambiarModoSubvistaCalendario;
+
+(function initSwipeVistaCalendario() {
+  const vCalSwipe = document.getElementById('vista-calendario');
+  if (!vCalSwipe || vCalSwipe.dataset.swipeCalInit) return;
+  vCalSwipe.dataset.swipeCalInit = '1';
+  let touchStartX = 0, touchStartY = 0, touchLastX = 0, touchLastY = 0, touchStartTime = 0, touchIgnored = false;
+  let lastCalWheel = 0;
+
+  const procesarFinSwipeCal = (endX, endY) => {
+    if (touchIgnored) return;
+    touchIgnored = true;
+    if (Date.now() - touchStartTime > 750) return;
+    const modalAbierto = document.querySelector('.modal-overlay[style*="display: flex"], .modal-overlay[style*="display:flex"]');
+    if (modalAbierto) return;
+    const dx = endX - touchStartX;
+    const dy = endY - touchStartY;
+    if (Math.abs(dx) > 38 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+      if (dx < 0 && calModoSubvista === 'grid') {
+        cambiarModoSubvistaCalendario('estrenos', 'next');
+      } else if (dx > 0 && calModoSubvista === 'estrenos') {
+        cambiarModoSubvistaCalendario('grid', 'prev');
+      }
+    }
+  };
+
+  vCalSwipe.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) { touchIgnored = true; return; }
+    const tgt = e.target;
+    if (tgt && tgt.closest && tgt.closest('input, textarea, select, .cal-dd-menu, .modal-overlay')) {
+      touchIgnored = true;
+      return;
+    }
+    const scrollBarEl = tgt && tgt.closest ? tgt.closest('.cal-estrenos-filters, .calendario-view-toggle') : null;
+    if (scrollBarEl && scrollBarEl.scrollWidth > scrollBarEl.clientWidth + 4) {
+      touchIgnored = true;
+      return;
+    }
+    touchIgnored = false;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    touchLastX = touchStartX;
+    touchLastY = touchStartY;
+    touchStartTime = Date.now();
+  }, { passive: true });
+
+  vCalSwipe.addEventListener('touchmove', (e) => {
+    if (touchIgnored || !e.touches || !e.touches.length) return;
+    touchLastX = e.touches[0].clientX;
+    touchLastY = e.touches[0].clientY;
+  }, { passive: true });
+
+  vCalSwipe.addEventListener('touchend', (e) => {
+    const t = e.changedTouches && e.changedTouches[0];
+    procesarFinSwipeCal(t ? t.clientX : touchLastX, t ? t.clientY : touchLastY);
+  }, { passive: true });
+
+  vCalSwipe.addEventListener('touchcancel', () => {
+    procesarFinSwipeCal(touchLastX, touchLastY);
+  }, { passive: true });
+
+  vCalSwipe.addEventListener('wheel', (e) => {
+    const tgt = e.target;
+    if (tgt && tgt.closest && tgt.closest('input, textarea, select, .cal-estrenos-filters, .calendario-view-toggle, .cal-dd-menu, .modal-overlay')) return;
+    if (Math.abs(e.deltaX) > 40 && Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.3) {
+      if (Date.now() - lastCalWheel < 380) return;
+      if (e.deltaX > 0 && calModoSubvista === 'grid') {
+        lastCalWheel = Date.now();
+        cambiarModoSubvistaCalendario('estrenos', 'next');
+      } else if (e.deltaX < 0 && calModoSubvista === 'estrenos') {
+        lastCalWheel = Date.now();
+        cambiarModoSubvistaCalendario('grid', 'prev');
+      }
+    }
+  }, { passive: true });
+})();
 
 const CAL_MESES_FALLBACK_ES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const CAL_MESES_FALLBACK_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];

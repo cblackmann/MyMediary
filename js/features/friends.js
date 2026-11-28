@@ -3163,7 +3163,9 @@ function abrirVistaRegistrosAmigo(email, nickname, catInicial = 'todas', subInic
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
 
+  const title = document.getElementById('amigo-regs-modal-title');
   const grid = document.getElementById('amigo-regs-grid');
+  if (title) title.innerHTML = `${getHeroIcon("book-open", "", 19)} <span>${l === 'en' ? `Records of ${amNick}` : `Registros de ${amNick}`}</span>`;
   const firstCat = (typeof obtenerCategoriasOrdenadas === 'function' ? obtenerCategoriasOrdenadas(true)[0] : 'Peliculas') || 'Peliculas';
   amigoRegsFiltroCat = (catInicial && catInicial !== 'todas') ? catInicial : firstCat;
   amigoRegsFiltroSub = (subInicial && subInicial !== 'todas') ? subInicial : '';
@@ -3300,14 +3302,125 @@ function renderizarTabsSubcategoriasAmigo() {
       </button>
     `;
   });
+  window._amigoSubItemsNavActivos = subList.map(s => s.id);
   subTabsEl.innerHTML = html;
+
+  const activeBtn = subTabsEl.querySelector('.subtab-btn.active');
+  if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+    requestAnimationFrame(() => {
+      try { activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (e) {}
+    });
+  }
+
+  if (!subTabsEl.dataset.wheelScrollBound) {
+    subTabsEl.dataset.wheelScrollBound = '1';
+    subTabsEl.addEventListener('wheel', (e) => {
+      if (subTabsEl.scrollWidth > subTabsEl.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        subTabsEl.scrollLeft += e.deltaY;
+        e.preventDefault();
+      }
+    }, { passive: false });
+  }
 }
-function cambiarFiltroSubAmigo(subId, btnEl) {
+
+(function initSwipeVistaRegistrosAmigo() {
+  const vAmSwipe = document.getElementById('vista-registros-amigo');
+  if (!vAmSwipe || vAmSwipe.dataset.swipeAmigoInit) return;
+  vAmSwipe.dataset.swipeAmigoInit = '1';
+  let touchStartX = 0, touchStartY = 0, touchLastX = 0, touchLastY = 0, touchStartTime = 0, touchIgnored = false;
+  let lastSubWheel = 0;
+
+  const procesarFinSwipeAmigo = (endX, endY) => {
+    if (touchIgnored) return;
+    touchIgnored = true;
+    if (Date.now() - touchStartTime > 750) return;
+    const modalAbierto = document.querySelector('.modal-overlay[style*="display: flex"], .modal-overlay[style*="display:flex"]');
+    if (modalAbierto) return;
+    const dx = endX - touchStartX;
+    const dy = endY - touchStartY;
+    if (Math.abs(dx) > 38 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+      const lista = Array.isArray(window._amigoSubItemsNavActivos) ? window._amigoSubItemsNavActivos : [];
+      if (lista.length <= 1) return;
+      const idx = lista.indexOf(amigoRegsFiltroSub);
+      if (idx < 0) return;
+      if (dx < 0 && idx < lista.length - 1) {
+        cambiarFiltroSubAmigo(lista[idx + 1], null, 'next');
+      } else if (dx > 0 && idx > 0) {
+        cambiarFiltroSubAmigo(lista[idx - 1], null, 'prev');
+      }
+    }
+  };
+
+  vAmSwipe.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) { touchIgnored = true; return; }
+    const tgt = e.target;
+    if (tgt && tgt.closest && tgt.closest('input, textarea, select, .modal-overlay')) {
+      touchIgnored = true;
+      return;
+    }
+    const barEl = tgt && tgt.closest ? tgt.closest('.subtabs, .all-watchlists-bar') : null;
+    if (barEl && barEl.scrollWidth > barEl.clientWidth + 4) {
+      touchIgnored = true;
+      return;
+    }
+    touchIgnored = false;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    touchLastX = touchStartX;
+    touchLastY = touchStartY;
+    touchStartTime = Date.now();
+  }, { passive: true });
+
+  vAmSwipe.addEventListener('touchmove', (e) => {
+    if (touchIgnored || !e.touches || !e.touches.length) return;
+    touchLastX = e.touches[0].clientX;
+    touchLastY = e.touches[0].clientY;
+  }, { passive: true });
+
+  vAmSwipe.addEventListener('touchend', (e) => {
+    const t = e.changedTouches && e.changedTouches[0];
+    procesarFinSwipeAmigo(t ? t.clientX : touchLastX, t ? t.clientY : touchLastY);
+  }, { passive: true });
+
+  vAmSwipe.addEventListener('touchcancel', () => {
+    procesarFinSwipeAmigo(touchLastX, touchLastY);
+  }, { passive: true });
+
+  vAmSwipe.addEventListener('wheel', (e) => {
+    const tgt = e.target;
+    if (tgt && tgt.closest && tgt.closest('input, textarea, select, .subtabs, .all-watchlists-bar, .modal-overlay')) return;
+    if (Math.abs(e.deltaX) > 40 && Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.3) {
+      if (Date.now() - lastSubWheel < 380) return;
+      const lista = Array.isArray(window._amigoSubItemsNavActivos) ? window._amigoSubItemsNavActivos : [];
+      if (lista.length <= 1) return;
+      const idx = lista.indexOf(amigoRegsFiltroSub);
+      if (idx < 0) return;
+      if (e.deltaX > 0 && idx < lista.length - 1) {
+        lastSubWheel = Date.now();
+        cambiarFiltroSubAmigo(lista[idx + 1], null, 'next');
+      } else if (e.deltaX < 0 && idx > 0) {
+        lastSubWheel = Date.now();
+        cambiarFiltroSubAmigo(lista[idx - 1], null, 'prev');
+      }
+    }
+  }, { passive: true });
+})();
+
+function cambiarFiltroSubAmigo(subId, btnEl, dirHint) {
+  const prevSub = amigoRegsFiltroSub;
+  let dir = dirHint;
+  if (!dir && Array.isArray(window._amigoSubItemsNavActivos)) {
+    const oldIdx = window._amigoSubItemsNavActivos.indexOf(prevSub);
+    const newIdx = window._amigoSubItemsNavActivos.indexOf(subId);
+    if (oldIdx !== -1 && newIdx !== -1 && oldIdx !== newIdx) {
+      dir = newIdx > oldIdx ? 'next' : 'prev';
+    }
+  }
   amigoRegsFiltroSub = subId;
   renderizarTabsSubcategoriasAmigo();
   filtrarRegistrosAmigoModal();
   if (typeof animarEntradaSubtab === 'function') {
-    animarEntradaSubtab(document.getElementById('amigo-regs-grid'));
+    animarEntradaSubtab(document.getElementById('amigo-regs-grid'), dir);
   }
 }
 function cambiarFiltroCatAmigo(catId, btnEl) {
