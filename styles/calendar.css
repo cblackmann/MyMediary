@@ -2130,6 +2130,115 @@ html[data-app-theme="minimalist"] .app-header-integrated .header-brand-text {
   letter-spacing: -0.02em !important;
 }
 
+/* ============================================================
+   BARRA SUPERIOR PLANA EN VISOR DE REGISTROS DE AMIGOS
+   ============================================================ */
+#vista-registros-amigo #amigo-subtabs-bar-wrap {
+  width: 100% !important;
+  border-bottom: none !important;
+  box-shadow: inset 0 -1px 0 var(--border);
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+
+#vista-registros-amigo #amigo-subtabs-bar-wrap .cat-subtabs-back-fixed {
+  flex-shrink: 0 !important;
+  display: flex !important;
+  align-items: stretch !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+#vista-registros-amigo #amigo-subtabs-bar-wrap .btn-subtabs-back-listas,
+html[data-ui-style="modern"] #vista-registros-amigo #amigo-subtabs-bar-wrap .btn-subtabs-back-listas,
+html[data-app-theme="minimalist"] #vista-registros-amigo #amigo-subtabs-bar-wrap .btn-subtabs-back-listas {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  width: auto !important;
+  min-width: 34px !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 9px 10px 9px 4px !important;
+  margin: 0 !important;
+  color: var(--muted) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transform: none !important;
+}
+
+#vista-registros-amigo #amigo-subtabs-bar-wrap .btn-subtabs-back-listas:hover {
+  color: var(--text) !important;
+  border-bottom-color: rgba(148, 163, 184, 0.35) !important;
+}
+
+#vista-registros-amigo #amigo-regs-subcat-tabs.subtabs-flat-bar {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  gap: 6px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scroll-behavior: smooth;
+  touch-action: pan-x !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+#vista-registros-amigo #amigo-regs-subcat-tabs.subtabs-flat-bar::-webkit-scrollbar {
+  display: none;
+}
+
+#vista-registros-amigo #amigo-regs-subcat-tabs.subtabs-flat-bar .subtab-btn {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  padding: 10px 14px !important;
+  margin: 0 !important;
+  color: var(--muted) !important;
+  font-weight: 500 !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  transition: color 0.16s ease, border-color 0.16s ease !important;
+}
+
+#vista-registros-amigo #amigo-regs-subcat-tabs.subtabs-flat-bar .subtab-btn:hover {
+  color: var(--text) !important;
+  border-bottom-color: rgba(148, 163, 184, 0.35) !important;
+}
+
+#vista-registros-amigo #amigo-regs-subcat-tabs.subtabs-flat-bar .subtab-btn.active {
+  color: var(--text) !important;
+  font-weight: 700 !important;
+  border-bottom-color: var(--accent) !important;
+}
+
+#vista-registros-amigo #amigo-regs-subcat-tabs.subtabs-flat-bar .subtab-btn.active.subtab-cat-peliculas { border-bottom-color: var(--cat-color-peliculas) !important; }
+#vista-registros-amigo #amigo-regs-subcat-tabs.subtabs-flat-bar .subtab-btn.active.subtab-cat-series { border-bottom-color: var(--cat-color-series) !important; }
+#vista-registros-amigo #amigo-regs-subcat-tabs.subtabs-flat-bar .subtab-btn.active.subtab-cat-musica { border-bottom-color: var(--cat-color-musica) !important; }
+#vista-registros-amigo #amigo-regs-subcat-tabs.subtabs-flat-bar .subtab-btn.active.subtab-cat-juegos { border-bottom-color: var(--cat-color-juegos) !important; }
+#vista-registros-amigo #amigo-regs-subcat-tabs.subtabs-flat-bar .subtab-btn.active.subtab-cat-lecturas { border-bottom-color: var(--cat-color-lecturas) !important; }
+#vista-registros-amigo #amigo-regs-subcat-tabs.subtabs-flat-bar .subtab-btn.active.subtab-cat-libros { border-bottom-color: var(--cat-color-libros) !important; }
+#vista-registros-amigo #amigo-regs-subcat-tabs.subtabs-flat-bar .subtab-btn.active.subtab-cat-comics { border-bottom-color: var(--cat-color-comics) !important; }
+#vista-registros-amigo #amigo-regs-subcat-tabs.subtabs-flat-bar .subtab-btn.active.subtab-cat-mangas { border-bottom-color: var(--cat-color-mangas) !important; }
+
+
 
 
 

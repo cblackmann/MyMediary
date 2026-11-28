@@ -3163,24 +3163,14 @@ function abrirVistaRegistrosAmigo(email, nickname, catInicial = 'todas', subInic
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
 
-  const title = document.getElementById('amigo-regs-modal-title');
   const grid = document.getElementById('amigo-regs-grid');
-  const inSearch = document.getElementById('input-buscar-regs-amigo');
-  if (title) title.innerHTML = `${getHeroIcon("book-open", "", 20)} <span>${l === 'en' ? `Records of ${amNick}` : `Registros de ${amNick}`}</span>`;
-  if (inSearch) {
-    inSearch.value = '';
-    inSearch.placeholder = l === 'en' ? "Search in this friend's records..." : "Buscar en los registros de este amigo...";
-  }
-  amigoRegsFiltroCat = catInicial || 'todas';
-  amigoRegsFiltroSub = subInicial || 'todas';
+  const firstCat = (typeof obtenerCategoriasOrdenadas === 'function' ? obtenerCategoriasOrdenadas(true)[0] : 'Peliculas') || 'Peliculas';
+  amigoRegsFiltroCat = (catInicial && catInicial !== 'todas') ? catInicial : firstCat;
+  amigoRegsFiltroSub = (subInicial && subInicial !== 'todas') ? subInicial : '';
   amigoRegistrosCache = [];
   actualizarBotonOrdenHistorialAmigo();
   renderizarTabsCategoriasAmigo();
-  const subTabs = document.getElementById('amigo-regs-subcat-tabs');
-  if (subTabs) {
-    subTabs.style.display = 'none';
-    subTabs.innerHTML = '';
-  }
+  renderizarTabsSubcategoriasAmigo();
   if (grid) {
     grid.innerHTML = `<div style="text-align:center;padding:30px 10px;color:var(--muted);"><span class="spinning" style="display:inline-block;margin-bottom:8px;">${getHeroIcon('clock', '', 20)}</span><div>${l === 'en' ? 'Loading records...' : 'Cargando registros...'}</div></div>`;
   }
@@ -3242,10 +3232,10 @@ function renderizarTabsCategoriasAmigo() {
     Lecturas: { id: 'Lecturas', label: l === 'en' ? 'Books' : 'Lecturas', emoji: getHeroIcon('book-open'), count: amigoRegistrosCache.filter(r => r.categoria === 'Lecturas').length }
   };
 
-  const cats = [
-    { id: 'todas', label: l === 'en' ? 'All' : 'Todas', emoji: getHeroIcon('sparkles'), count: amigoRegistrosCache.length },
-    ...ordenCats.map(k => catsMeta[k]).filter(Boolean)
-  ];
+  const cats = ordenCats.map(k => catsMeta[k]).filter(Boolean);
+  if (!cats.some(c => c.id === amigoRegsFiltroCat) && cats.length > 0) {
+    amigoRegsFiltroCat = cats[0].id;
+  }
 
   tabs.innerHTML = '';
   cats.forEach(c => {
@@ -3267,19 +3257,6 @@ function renderizarTabsSubcategoriasAmigo() {
   if (!subTabsEl) return;
   const l = userPrefs.lang || 'es';
 
-  // Si está en "todas", mostrar píldora de "Todos los registros" activa
-  if (amigoRegsFiltroCat === 'todas') {
-    subTabsEl.style.display = 'flex';
-    subTabsEl.innerHTML = `
-      <button type="button" class="subtab-btn active" onclick="cambiarFiltroSubAmigo('todas', this)">
-        <span>${l === 'en' ? 'All records' : 'Todos los registros'}</span>
-        <span class="wl-count-badge">(${amigoRegistrosCache.length})</span>
-      </button>
-    `;
-    amigoRegsFiltroSub = 'todas';
-    return;
-  }
-
   const pool = amigoRegistrosCache.filter(r => r.categoria === amigoRegsFiltroCat);
 
   let subList = [];
@@ -3300,33 +3277,26 @@ function renderizarTabsSubcategoriasAmigo() {
   }
 
   if (subList.length === 0) {
-    subTabsEl.style.display = 'none';
     subTabsEl.innerHTML = '';
     return;
   }
 
-  if (amigoRegsFiltroSub !== 'todas' && !subList.some(s => s.id === amigoRegsFiltroSub)) {
-    amigoRegsFiltroSub = 'todas';
+  if (!amigoRegsFiltroSub || amigoRegsFiltroSub === 'todas' || !subList.some(s => s.id === amigoRegsFiltroSub)) {
+    amigoRegsFiltroSub = subList[0].id;
   }
 
   subTabsEl.style.display = 'flex';
-  const todasCount = pool.length;
   const metaCat = (typeof obtenerMetaColorCategoria === 'function') ? obtenerMetaColorCategoria(amigoRegsFiltroCat, '') : null;
   const baseCatColClass = metaCat ? `subtab-cat-${metaCat.key}` : '';
 
-  let html = `
-    <button type="button" class="subtab-btn ${amigoRegsFiltroSub === 'todas' ? 'active' : ''} ${baseCatColClass}" onclick="cambiarFiltroSubAmigo('todas', this)">
-      <span>${l === 'en' ? 'All' : 'Todas'}</span>
-      <span class="wl-count-badge">(${todasCount})</span>
-    </button>
-  `;
+  let html = '';
   subList.forEach(s => {
     const metaSub = (typeof obtenerMetaColorCategoria === 'function') ? obtenerMetaColorCategoria(amigoRegsFiltroCat, s.id) : null;
     const subColClass = metaSub ? `subtab-cat-${metaSub.key}` : baseCatColClass;
+    const isAct = amigoRegsFiltroSub === s.id;
     html += `
-      <button type="button" class="subtab-btn ${amigoRegsFiltroSub === s.id ? 'active' : ''} ${subColClass}" onclick="cambiarFiltroSubAmigo('${s.id.replace(/'/g, "\\'")}', this)">
-        <span>${s.label}</span>
-        <span class="wl-count-badge">(${s.count})</span>
+      <button type="button" class="subtab-btn ${isAct ? 'active' : ''} ${subColClass}" onclick="cambiarFiltroSubAmigo('${s.id.replace(/'/g, "\\'")}', this)">
+        <span>${s.label}</span>${isAct ? ` <span class="wl-count-badge">(${s.count})</span>` : ''}
       </button>
     `;
   });
@@ -3334,11 +3304,7 @@ function renderizarTabsSubcategoriasAmigo() {
 }
 function cambiarFiltroSubAmigo(subId, btnEl) {
   amigoRegsFiltroSub = subId;
-  const subTabs = document.getElementById('amigo-regs-subcat-tabs');
-  if (subTabs) {
-    subTabs.querySelectorAll('.subtab-btn').forEach(b => b.classList.remove('active'));
-  }
-  if (btnEl) btnEl.classList.add('active');
+  renderizarTabsSubcategoriasAmigo();
   filtrarRegistrosAmigoModal();
   if (typeof animarEntradaSubtab === 'function') {
     animarEntradaSubtab(document.getElementById('amigo-regs-grid'));
@@ -3346,7 +3312,7 @@ function cambiarFiltroSubAmigo(subId, btnEl) {
 }
 function cambiarFiltroCatAmigo(catId, btnEl) {
   amigoRegsFiltroCat = catId;
-  amigoRegsFiltroSub = 'todas';
+  amigoRegsFiltroSub = '';
   renderizarTabsCategoriasAmigo();
   renderizarTabsSubcategoriasAmigo();
   filtrarRegistrosAmigoModal();
@@ -3358,16 +3324,6 @@ function filtrarRegistrosAmigoModal() {
   const l = userPrefs.lang || 'es';
   const grid = document.getElementById('amigo-regs-grid');
   if (!grid) return;
-  const inSearch = document.getElementById('input-buscar-regs-amigo');
-  const q = (inSearch?.value || '').toLowerCase().trim();
-  if (inSearch && !q) {
-    if (amigoRegsFiltroCat === 'todas') {
-      inSearch.placeholder = l === 'en' ? "Search in this friend's records..." : "Buscar en los registros de este amigo...";
-    } else {
-      const nomCat = I18N[l]?.cats?.[amigoRegsFiltroCat] || amigoRegsFiltroCat;
-      inSearch.placeholder = l === 'en' ? `Search in ${nomCat}...` : `Buscar en registros de ${nomCat}...`;
-    }
-  }
 
   const parseDateForSort = r => {
     const f = (r.fechaFin && r.fechaFin !== 'Sin fecha' && !esEnProgresoTexto(r.fechaFin)) ? r.fechaFin : (r.fechaInicio && r.fechaInicio !== 'Sin fecha' ? r.fechaInicio : null);
@@ -3381,21 +3337,11 @@ function filtrarRegistrosAmigoModal() {
 
   let lista = [...amigoRegistrosCache];
 
-  if (q) {
-    lista = lista.filter(r => {
-      const tit = (r.titulo || '').toLowerCase();
-      const cre = (r.creador || '').toLowerCase();
-      const sub = (r.subcategoria || '').toLowerCase();
-      const com = (r.comentario || '').toLowerCase();
-      return tit.includes(q) || cre.includes(q) || sub.includes(q) || com.includes(q);
-    });
-  }
-
-  if (amigoRegsFiltroCat !== 'todas') {
+  if (amigoRegsFiltroCat && amigoRegsFiltroCat !== 'todas') {
     lista = lista.filter(r => r.categoria === amigoRegsFiltroCat);
   }
 
-  if (amigoRegsFiltroSub !== 'todas') {
+  if (amigoRegsFiltroSub && amigoRegsFiltroSub !== 'todas') {
     lista = lista.filter(r => r.subcategoria === amigoRegsFiltroSub);
   }
 
@@ -3480,15 +3426,6 @@ function filtrarRegistrosAmigoModal() {
 
     fullHtml += `
       <div class="amigo-cat-block">
-        <div class="amigo-cat-group-header">
-          <div class="amigo-cat-group-title">
-            <span ${catIconStyle}>${catGroup.emoji}</span>
-            <span>${catGroup.nombre}</span>
-          </div>
-          <span class="amigo-cat-group-badge" ${catBadgeStyle}>
-            ${catGroup.items.length} ${catGroup.items.length === 1 ? (l === 'en' ? 'record' : 'registro') : (l === 'en' ? 'records' : 'registros')}
-          </span>
-        </div>
     `;
 
     const esDescAmigo = amigoRegsOrden === 'desc';
@@ -3514,19 +3451,8 @@ function filtrarRegistrosAmigoModal() {
       });
       let mesClaveActual = '';
 
-      const metaSub = (typeof obtenerMetaColorCategoria === 'function') ? obtenerMetaColorCategoria(catGroup.key, subG.nombre || subG.id) : null;
-      const subIconStyle = metaSub ? `style="color:${metaSub.colorVar}; font-size:1rem;"` : 'style="font-size:1rem;"';
       fullHtml += `
         <div class="amigo-subcat-block">
-          <div class="amigo-subcat-group-header">
-            <div class="amigo-subcat-group-title">
-              <span ${subIconStyle}>${subG.emoji}</span>
-              <span>${subG.nombre}</span>
-            </div>
-            <span class="amigo-subcat-group-badge">
-              ${subG.items.length} ${subG.items.length === 1 ? 'item' : 'items'}
-            </span>
-          </div>
           <div style="display:flex;flex-direction:column;gap:8px;">
       `;
 

@@ -164,7 +164,7 @@
   <link rel="stylesheet" href="./styles/responsive.css?v=267">
   <link rel="stylesheet" href="./styles/themes.css?v=267">
   <link rel="stylesheet" href="./styles/profile-stats.css">
-  <link rel="stylesheet" href="./styles/calendar.css?v=283">
+  <link rel="stylesheet" href="./styles/calendar.css?v=286">
 </head>
 <body>
 <header class="app-header-integrated">
@@ -540,32 +540,24 @@
 
     <!-- VISTA SUBPESTAÑA: REGISTROS DE AMIGO -->
     <div id="vista-registros-amigo" style="display:none;">
-      <!-- Barra superior con botón volver, título y orden -->
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; gap:10px; flex-wrap:wrap;">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <button type="button" class="btn-cal-volver btn-mediary-back" onclick="volverDesdeRegistrosAmigo()" title="Volver" data-i18n-title="wl_btn_back">
-            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
-          </button>
-          <h3 id="amigo-regs-modal-title" style="margin:0; font-size:1.05rem; font-weight:800; display:flex; align-items:center; gap:8px; color:var(--text);">
-            <svg style="width:20px;height:20px;color:var(--accent);" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"/></svg>
-            <span data-i18n="amigo_regs_title">Registros</span>
-          </h3>
-        </div>
-        <button type="button" class="btn-toggle-filter btn-filter-icon-only btn-header-icon-flat" id="btn-toggle-orden-amigo" onclick="toggleOrdenHistorialAmigo()" title="Cambiar orden" data-i18n-title="title_toggle_order">
-          <span id="ico-orden-historial-amigo"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;"><path d="M3 4.5h14.25M3 9h9.75M3 13.5h9.75m4.5-4.5v10.5m0 0L13.5 15m3.75 4.5 3.75-4.5"/></svg></span>
-          <span id="txt-orden-historial-amigo" style="display:none;" data-i18n="order_oldest_first">Del primero al último</span>
-        </button>
-      </div>
+      <!-- Filtro Categorías (Índice superior con scroll horizontal, sin "Todas") -->
+      <div class="all-watchlists-bar" id="amigo-regs-cat-tabs" style="margin-bottom:8px;"></div>
 
-      <!-- Filtro Categorías (Índice superior con scroll horizontal) -->
-      <div class="all-watchlists-bar" id="amigo-regs-cat-tabs" style="margin-bottom:12px;"></div>
-      <!-- Filtro Subcategorías (debajo del índice, solo títulos) -->
-      <div class="subtabs" id="amigo-regs-subcat-tabs" style="margin-bottom:14px;"></div>
-
-      <!-- Buscador en tiempo real de registros de amigo -->
-      <div class="search-row" style="margin-bottom:14px;">
-        <div class="search-box" style="width:100%;">
-          <input type="search" id="input-buscar-regs-amigo" class="search-input" placeholder="Buscar en los registros de este amigo..." oninput="filtrarRegistrosAmigoModal()" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-i18n-placeholder="ph_search_friend_records">
+      <!-- Menú superior consistente con listas personales: Volver | Subcategorías | Orden -->
+      <div class="cat-top-bars-wrap" id="amigo-top-bars-wrap">
+        <div class="cat-subtabs-bar-wrap" id="amigo-subtabs-bar-wrap">
+          <div class="cat-back-wrap cat-subtabs-back-fixed">
+            <button type="button" class="btn-cal-volver btn-subtabs-back-listas" onclick="volverDesdeRegistrosAmigo()" title="Volver" data-i18n-title="wl_btn_back">
+              <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
+            </button>
+          </div>
+          <div class="subtabs subtabs-flat-bar" id="amigo-regs-subcat-tabs"></div>
+          <div class="cat-subtabs-wl-fixed" style="display:flex;align-items:center;">
+            <button type="button" class="btn-toggle-filter btn-filter-icon-only btn-header-icon-flat" id="btn-toggle-orden-amigo" onclick="toggleOrdenHistorialAmigo()" title="Cambiar orden" data-i18n-title="title_toggle_order">
+              <span id="ico-orden-historial-amigo"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;"><path d="M3 4.5h14.25M3 9h9.75M3 13.5h9.75m4.5-4.5v10.5m0 0L13.5 15m3.75 4.5 3.75-4.5"/></svg></span>
+              <span id="txt-orden-historial-amigo" style="display:none;" data-i18n="order_oldest_first">Del primero al último</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1802,7 +1794,7 @@
 <div id="cfg-update-pwa-wrap" style="margin:14px 0; padding:12px 14px; background:rgba(56,189,248,0.06); border:1px dashed rgba(56,189,248,0.3); border-radius:3px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
   <div style="min-width:0;">
     <strong style="font-size:0.86rem; color:var(--text); display:block;" data-i18n="pwa_update_title">Actualización de la App</strong>
-    <span style="font-size:0.74rem; color:var(--muted); display:block; margin-top:1px;" data-i18n="pwa_update_sub">Versión v285 • Forzar descarga de novedades</span>
+    <span style="font-size:0.74rem; color:var(--muted); display:block; margin-top:1px;" data-i18n="pwa_update_sub">Versión v286 • Forzar descarga de novedades</span>
   </div>
   <button type="button" class="cfg-link-toggle-btn" id="btn-update-pwa" onclick="forzarActualizacionApp()" style="height:auto; padding:6px 14px; background:var(--accent); color:var(--accent-contrast); font-weight:700;" data-i18n="pwa_update_btn">
     <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;margin-right:4px;"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>Actualizar
@@ -3036,7 +3028,7 @@
   <script defer src="./js/core/supabase-api.js"></script>
   <script defer src="./js/features/auth.js"></script>
   <script defer src="./js/features/profile.js"></script>
-  <script defer src="./js/features/friends.js?v=275"></script>
+  <script defer src="./js/features/friends.js?v=286"></script>
   <script defer src="./js/features/notifications.js"></script>
   <script defer src="./js/features/roulette.js"></script>
   <script defer src="./js/features/home.js"></script>
