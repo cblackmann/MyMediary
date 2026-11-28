@@ -631,7 +631,16 @@ function seleccionarCategoriaWl(cat) {
   }
 }
 
-function seleccionarSubcategoriaWl(subId) {
+function seleccionarSubcategoriaWl(subId, dirHint) {
+  const prevSub = estado.wlSubcategoria;
+  let dir = dirHint;
+  if (!dir && Array.isArray(window._wlSubItemsNavActivos)) {
+    const oldIdx = window._wlSubItemsNavActivos.indexOf(prevSub);
+    const newIdx = window._wlSubItemsNavActivos.indexOf(subId);
+    if (oldIdx !== -1 && newIdx !== -1 && oldIdx !== newIdx) {
+      dir = newIdx > oldIdx ? 'next' : 'prev';
+    }
+  }
   estado.wlSubcategoria = subId;
   const inSearch = document.getElementById('input-search-wl');
   if (inSearch) inSearch.value = '';
@@ -639,15 +648,97 @@ function seleccionarSubcategoriaWl(subId) {
   if (resBox) { resBox.innerHTML = ''; resBox.style.display = 'none'; }
   renderizarVistaWatchlistsDedicada();
   if (typeof animarEntradaSubtab === 'function') {
-    animarEntradaSubtab(document.getElementById('grid-watchlist-dedicada'));
+    animarEntradaSubtab(document.getElementById('grid-watchlist-dedicada'), dir);
   }
 }
+
+(function initSwipeVistaWatchlists() {
+  const vWlSwipe = document.getElementById('vista-watchlists');
+  if (!vWlSwipe || vWlSwipe.dataset.swipeWlInit) return;
+  vWlSwipe.dataset.swipeWlInit = '1';
+  let touchStartX = 0, touchStartY = 0, touchLastX = 0, touchLastY = 0, touchStartTime = 0, touchIgnored = false;
+  let lastSubWheel = 0;
+
+  const procesarFinSwipeWl = (endX, endY) => {
+    if (touchIgnored) return;
+    touchIgnored = true;
+    if (Date.now() - touchStartTime > 750) return;
+    const modalAbierto = document.querySelector('.modal-overlay[style*="display: flex"], .modal-overlay[style*="display:flex"]');
+    if (modalAbierto) return;
+    const dx = endX - touchStartX;
+    const dy = endY - touchStartY;
+    if (Math.abs(dx) > 38 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+      const lista = Array.isArray(window._wlSubItemsNavActivos) ? window._wlSubItemsNavActivos : [];
+      if (lista.length <= 1) return;
+      const idx = lista.indexOf(estado.wlSubcategoria);
+      if (idx < 0) return;
+      if (dx < 0 && idx < lista.length - 1) {
+        seleccionarSubcategoriaWl(lista[idx + 1], 'next');
+      } else if (dx > 0 && idx > 0) {
+        seleccionarSubcategoriaWl(lista[idx - 1], 'prev');
+      }
+    }
+  };
+
+  vWlSwipe.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) { touchIgnored = true; return; }
+    const tgt = e.target;
+    if (tgt && tgt.closest && tgt.closest('input, textarea, select, .modal-overlay')) {
+      touchIgnored = true;
+      return;
+    }
+    const barEl = tgt && tgt.closest ? tgt.closest('.subtabs, .all-watchlists-bar') : null;
+    if (barEl && barEl.scrollWidth > barEl.clientWidth + 4) {
+      touchIgnored = true;
+      return;
+    }
+    touchIgnored = false;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    touchLastX = touchStartX;
+    touchLastY = touchStartY;
+    touchStartTime = Date.now();
+  }, { passive: true });
+
+  vWlSwipe.addEventListener('touchmove', (e) => {
+    if (touchIgnored || !e.touches || !e.touches.length) return;
+    touchLastX = e.touches[0].clientX;
+    touchLastY = e.touches[0].clientY;
+  }, { passive: true });
+
+  vWlSwipe.addEventListener('touchend', (e) => {
+    const t = e.changedTouches && e.changedTouches[0];
+    procesarFinSwipeWl(t ? t.clientX : touchLastX, t ? t.clientY : touchLastY);
+  }, { passive: true });
+
+  vWlSwipe.addEventListener('touchcancel', () => {
+    procesarFinSwipeWl(touchLastX, touchLastY);
+  }, { passive: true });
+
+  vWlSwipe.addEventListener('wheel', (e) => {
+    const tgt = e.target;
+    if (tgt && tgt.closest && tgt.closest('input, textarea, select, .subtabs, .all-watchlists-bar, .modal-overlay')) return;
+    if (Math.abs(e.deltaX) > 40 && Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.3) {
+      if (Date.now() - lastSubWheel < 380) return;
+      const lista = Array.isArray(window._wlSubItemsNavActivos) ? window._wlSubItemsNavActivos : [];
+      if (lista.length <= 1) return;
+      const idx = lista.indexOf(estado.wlSubcategoria);
+      if (idx < 0) return;
+      if (e.deltaX > 0 && idx < lista.length - 1) {
+        lastSubWheel = Date.now();
+        seleccionarSubcategoriaWl(lista[idx + 1], 'next');
+      } else if (e.deltaX < 0 && idx > 0) {
+        lastSubWheel = Date.now();
+        seleccionarSubcategoriaWl(lista[idx - 1], 'prev');
+      }
+    }
+  }, { passive: true });
+})();
 
 function renderizarVistaWatchlistsDedicada() {
   const catBar = document.getElementById('wl-categorias-bar');
   const subBar = document.getElementById('wl-subtabs-bar');
   const grid = document.getElementById('grid-watchlist-dedicada');
-  const titEl = document.getElementById('titulo-wl-dedicada');
   const inSearch = document.getElementById('input-search-wl');
   if (!catBar || !subBar || !grid) return;
 
@@ -681,7 +772,7 @@ function renderizarVistaWatchlistsDedicada() {
     catBar.appendChild(btn);
   });
 
-  // 2. Renderizar Subpestañas de la Categoría Activa (debajo de las categorías, sin su icono, solo el título)
+  // 2. Renderizar Subpestañas de la Categoría Activa (debajo de las categorías, sin su icono, solo el título + conteo en activa)
   subBar.innerHTML = '';
   const cfgCat = WATCHLIST_ESTRUCTURA.find(x => x.cat === catActual) || WATCHLIST_ESTRUCTURA[0];
   let subObjActual = cfgCat.subs.find(s => s.id === subActualId);
@@ -690,17 +781,37 @@ function renderizarVistaWatchlistsDedicada() {
     estado.wlSubcategoria = subObjActual.id;
   }
 
+  const items = obtenerItemsWatchlistActuales();
+  window._wlSubItemsNavActivos = cfgCat.subs.map(s => s.id);
+
   cfgCat.subs.forEach(s => {
     const btn = document.createElement('button');
     btn.type = 'button';
     const metaSub = (typeof obtenerMetaColorCategoria === 'function') ? obtenerMetaColorCategoria(catActual, s.id) : null;
     const subColClass = metaSub ? `subtab-cat-${metaSub.key}` : '';
-    btn.className = `subtab-btn ${s.id === estado.wlSubcategoria ? 'active' : ''} ${subColClass}`;
-    const nomSub = I18N[l]?.subs?.[s.id] || s.nombre;
-    btn.innerHTML = `<span>${nomSub}</span>`;
+    const isAct = s.id === estado.wlSubcategoria;
+    btn.className = `subtab-btn ${isAct ? 'active' : ''} ${subColClass}`;
+    const nomSubBtn = I18N[l]?.subs?.[s.id] || s.nombre;
+    btn.innerHTML = `<span>${nomSubBtn}</span>${isAct ? ` <span class="wl-count-badge">(${items.length})</span>` : ''}`;
     btn.onclick = () => seleccionarSubcategoriaWl(s.id);
     subBar.appendChild(btn);
   });
+
+  const activeBtn = subBar.querySelector('.subtab-btn.active');
+  if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+    requestAnimationFrame(() => {
+      try { activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (e) {}
+    });
+  }
+  if (!subBar.dataset.wheelScrollBound) {
+    subBar.dataset.wheelScrollBound = '1';
+    subBar.addEventListener('wheel', (e) => {
+      if (subBar.scrollWidth > subBar.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        subBar.scrollLeft += e.deltaY;
+        e.preventDefault();
+      }
+    }, { passive: false });
+  }
 
   // 3. Actualizar Placeholder del buscador
   const nomSub = I18N[l]?.subs?.[subObjActual.id] || subObjActual.nombre;
@@ -718,11 +829,6 @@ function renderizarVistaWatchlistsDedicada() {
   }
 
   // 4. Renderizar Items de la subcategoría seleccionada
-  const items = obtenerItemsWatchlistActuales();
-  if (titEl) {
-    titEl.innerHTML = `<span class="emoji-dyn">${subObjActual.emoji}</span> Watchlist: ${nomSub} (${items.length})`;
-  }
-
   grid.innerHTML = '';
   if (!items.length) {
     grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:36px 20px; color:var(--muted); background:var(--card); border-radius:2px; border:1px solid var(--border); line-height:1.6;">${l === 'en' ? `No pending items in <strong>Watchlist: ${nomSub}</strong>.<br><span style="font-size:0.85rem;">Use the search bar above to add one to this list or explore Discover!</span>` : `No tienes elementos pendientes en <strong>Watchlist: ${nomSub}</strong>.<br><span style="font-size:0.85rem;">¡Usa el buscador de arriba para agregar uno a esta lista o explora Discover!</span>`}</div>`;

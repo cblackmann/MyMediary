@@ -3165,7 +3165,7 @@ function abrirVistaRegistrosAmigo(email, nickname, catInicial = 'todas', subInic
 
   const title = document.getElementById('amigo-regs-modal-title');
   const grid = document.getElementById('amigo-regs-grid');
-  if (title) title.innerHTML = `${getHeroIcon("book-open", "", 19)} <span>${l === 'en' ? `Records of ${amNick}` : `Registros de ${amNick}`}</span>`;
+  if (title) title.textContent = l === 'en' ? `Records of ${amNick}` : `Registros de ${amNick}`;
   const firstCat = (typeof obtenerCategoriasOrdenadas === 'function' ? obtenerCategoriasOrdenadas(true)[0] : 'Peliculas') || 'Peliculas';
   amigoRegsFiltroCat = (catInicial && catInicial !== 'todas') ? catInicial : firstCat;
   amigoRegsFiltroSub = (subInicial && subInicial !== 'todas') ? subInicial : '';

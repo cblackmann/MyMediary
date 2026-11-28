@@ -164,7 +164,7 @@
   <link rel="stylesheet" href="./styles/responsive.css?v=267">
   <link rel="stylesheet" href="./styles/themes.css?v=267">
   <link rel="stylesheet" href="./styles/profile-stats.css">
-  <link rel="stylesheet" href="./styles/calendar.css?v=286">
+  <link rel="stylesheet" href="./styles/calendar.css?v=288">
 </head>
 <body>
 <header class="app-header-integrated">
@@ -540,10 +540,9 @@
 
     <!-- VISTA SUBPESTAÑA: REGISTROS DE AMIGO -->
     <div id="vista-registros-amigo" style="display:none;">
-      <h3 id="amigo-regs-modal-title" style="margin:0 0 10px 0; font-size:1.05rem; font-weight:800; display:flex; align-items:center; gap:8px; color:var(--text);">
-        <svg style="width:19px;height:19px;color:var(--accent);flex-shrink:0;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"/></svg>
+      <h2 id="amigo-regs-modal-title" class="watchlists-header-title" style="margin-bottom:12px;">
         <span data-i18n="amigo_regs_title">Registros</span>
-      </h3>
+      </h2>
 
       <!-- Filtro Categorías (Índice superior con scroll horizontal, sin "Todas") -->
       <div class="all-watchlists-bar" id="amigo-regs-cat-tabs" style="margin-bottom:8px;"></div>
@@ -674,27 +673,24 @@
 
 <!-- VISTA DEDICADA DE WATCHLISTS -->
 <div id="vista-watchlists" style="display:none;">
-  <div class="watchlists-header-bar">
-    <button type="button" class="btn-wl-volver btn-mediary-back" id="btn-wl-volver" onclick="volverDesdeWatchlists()" title="Volver" aria-label="Volver" data-i18n-title="wl_btn_back" data-i18n-aria-label="wl_btn_back">
-      <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;">
-        <path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/>
-      </svg>
-    </button>
-    <h2 class="watchlists-header-title">
-      <span data-i18n="wl_section_title">Mis Watchlists</span>
-    </h2>
-    <div class="watchlists-actions-wrap">
-      <button type="button" class="btn-wl-action" id="btn-ruleta-amigo-wl" onclick="abrirModalRuletaPeliculas()">
-        <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z"/></svg><span data-i18n="btn_roulette_friend">Ruleta con Amigo</span>
-      </button>
-    </div>
-  </div>
+  <h2 class="watchlists-header-title" style="margin-bottom:12px;">
+    <span data-i18n="wl_section_title">Mis Watchlists</span>
+  </h2>
 
   <!-- SELECTOR DE CATEGORÍA DE WATCHLIST -->
-  <div class="all-watchlists-bar" id="wl-categorias-bar" style="margin-bottom:12px;"></div>
+  <div class="all-watchlists-bar" id="wl-categorias-bar" style="margin-bottom:8px;"></div>
 
-  <!-- SELECTOR DE SUBCATEGORÍA DE WATCHLIST (PÍLDORAS CON CONTADORES EXACTOS) -->
-  <div class="subtabs" id="wl-subtabs-bar" style="margin-bottom:14px;"></div>
+  <!-- BARRA SUPERIOR DEBAJO DEL ÍNDICE: VOLVER + SUBCATEGORÍAS -->
+  <div class="cat-top-bars-wrap" id="wl-top-bars-wrap">
+    <div class="cat-subtabs-bar-wrap" id="wl-subtabs-bar-wrap">
+      <div class="cat-back-wrap cat-subtabs-back-fixed">
+        <button type="button" class="btn-wl-volver-flat btn-subtabs-back-listas" id="btn-wl-volver" onclick="volverDesdeWatchlists()" title="Volver" aria-label="Volver" data-i18n-title="wl_btn_back" data-i18n-aria-label="wl_btn_back">
+          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
+        </button>
+      </div>
+      <div class="subtabs subtabs-flat-bar" id="wl-subtabs-bar"></div>
+    </div>
+  </div>
 
   <!-- BUSCADOR EN VIVO DENTRO DE LA WATCHLIST ACTIVA -->
   <div class="search-row" id="box-buscador-wl" style="margin-bottom:14px;">
@@ -704,9 +700,6 @@
     </div>
   </div>
 
-  <div class="history-header" style="margin-bottom:12px; margin-top:14px;">
-    <div class="history-title" id="titulo-wl-dedicada" data-i18n="wl_default_title">Watchlist (0)</div>
-  </div>
   <div class="watchlist-grid" id="grid-watchlist-dedicada"></div>
 
   <!-- BOTÓN FLOTANTE DE RULETA EN WATCHLISTS -->
@@ -1799,7 +1792,7 @@
 <div id="cfg-update-pwa-wrap" style="margin:14px 0; padding:12px 14px; background:rgba(56,189,248,0.06); border:1px dashed rgba(56,189,248,0.3); border-radius:3px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
   <div style="min-width:0;">
     <strong style="font-size:0.86rem; color:var(--text); display:block;" data-i18n="pwa_update_title">Actualización de la App</strong>
-    <span style="font-size:0.74rem; color:var(--muted); display:block; margin-top:1px;" data-i18n="pwa_update_sub">Versión v287 • Forzar descarga de novedades</span>
+    <span style="font-size:0.74rem; color:var(--muted); display:block; margin-top:1px;" data-i18n="pwa_update_sub">Versión v288 • Forzar descarga de novedades</span>
   </div>
   <button type="button" class="cfg-link-toggle-btn" id="btn-update-pwa" onclick="forzarActualizacionApp()" style="height:auto; padding:6px 14px; background:var(--accent); color:var(--accent-contrast); font-weight:700;" data-i18n="pwa_update_btn">
     <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;margin-right:4px;"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>Actualizar
@@ -3033,7 +3026,7 @@
   <script defer src="./js/core/supabase-api.js"></script>
   <script defer src="./js/features/auth.js"></script>
   <script defer src="./js/features/profile.js"></script>
-  <script defer src="./js/features/friends.js?v=287"></script>
+  <script defer src="./js/features/friends.js?v=288"></script>
   <script defer src="./js/features/notifications.js"></script>
   <script defer src="./js/features/roulette.js"></script>
   <script defer src="./js/features/home.js"></script>
@@ -3044,7 +3037,7 @@
   <script defer src="./js/integrations/lastfm.js"></script>
   <script defer src="./js/integrations/playstation.js"></script>
   <script defer src="./js/features/navigation.js?v=282"></script>
-  <script defer src="./js/features/catalog.js?v=285"></script>
+  <script defer src="./js/features/catalog.js?v=288"></script>
   <script defer src="./js/features/calendar.js?v=287"></script>
   <script defer src="./js/main.js"></script>
 </body>
