@@ -1709,7 +1709,7 @@ function renderizarSubcategoriasResumenInicio() {
     return 0;
   });
 
-  cont.innerHTML = subcatsFiltradas.map(s => {
+  const htmlPills = subcatsFiltradas.map(s => {
     const metaCol = (typeof obtenerMetaColorCategoria === 'function') ? obtenerMetaColorCategoria(s.cat, s.sub) : null;
     const catClass = metaCol ? `home-indice-${metaCol.key}` : '';
     return `
@@ -1719,6 +1719,9 @@ function renderizarSubcategoriasResumenInicio() {
       </button>
     `;
   }).join('');
+  cont.innerHTML = htmlPills;
+  const contDisc = document.getElementById('discover-subcats-summary-pills');
+  if (contDisc) contDisc.innerHTML = htmlPills;
 }
 
 function renderizarRachasActualesInicio() {

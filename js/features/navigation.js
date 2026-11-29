@@ -310,7 +310,7 @@ function inicializarManejoBotonAtras() {
     }
 
     // Pestañas principales de navegación horizontal
-    const PESTANAS_PRINCIPALES = ['inicio', 'listas', 'amigos', 'perfil'];
+    const PESTANAS_PRINCIPALES = ['inicio', 'listas', 'discover', 'amigos', 'perfil'];
 
     // 1. REGLA 1: Si estamos en una pestaña principal (Listas, Amigos, Perfil),
     // retroceder debe volver a Inicio con animación fluida de scroll lateral entre pestañas,
@@ -621,6 +621,7 @@ function inicializarNavegacionHorizontalTabs() {
   const PESTANAS_PRINCIPALES_NAV = [
     { id: 'inicio', nav: (p) => irInicio(p) },
     { id: 'listas', nav: (p) => abrirVistaDashboardListas(p) },
+    { id: 'discover', nav: (p) => abrirVistaDiscover(p) },
     { id: 'amigos', nav: (p) => abrirVistaAmigos(p) },
     { id: 'perfil', nav: (p) => abrirVistaPerfil(p) }
   ];
@@ -742,6 +743,7 @@ function inicializarNavegacionHorizontalTabs() {
   function obtenerElementoVistaTab(id) {
     if (id === 'inicio') return document.getElementById('vista-inicio');
     if (id === 'listas') return document.getElementById('vista-listas-extendida');
+    if (id === 'discover') return document.getElementById('vista-discover');
     if (id === 'amigos') return document.getElementById('vista-amigos');
     if (id === 'perfil') return document.getElementById('vista-perfil');
     return null;
@@ -1353,7 +1355,7 @@ function abrirFichaTecnica(id) {
 const cerrarModalFicha = () => {
   const m = document.getElementById('modal-ficha-tecnica');
   if (m) m.style.display = 'none';
-  if (['inicio', 'listas', 'amigos', 'perfil'].includes(estado.categoria)) {
+  if (['inicio', 'listas', 'discover', 'amigos', 'perfil'].includes(estado.categoria)) {
     if (typeof actualizarVisibilidadMenuInferior === 'function') actualizarVisibilidadMenuInferior(true);
   }
 };
@@ -1425,6 +1427,9 @@ function cambiarCat(cat, subDestino = null, pushNav = true) {
     actualizarVisibilidadCamposEspeciales();
     configurarFormularioFechas();
     filtrarYMostrarHistorial();
+    if (typeof renderizarDiscoverEnCategoria === 'function') {
+      renderizarDiscoverEnCategoria(cat);
+    }
     if (typeof animarEntradaSubtab === 'function' && vCat) {
       animarEntradaSubtab(vCat);
     }

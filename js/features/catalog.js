@@ -1040,6 +1040,7 @@ function precargarDiscoverEnSegundoPlano(seed, resetearLimites = false) {
           if (estado.discoverData) estado.discoverData.comics = [...COMICS_FALLBACK_DEFAULT];
         }
         if (estado.categoria === 'discover' || estado.categoria === 'inicio') renderizarDiscoverVista();
+        else if (typeof renderizarDiscoverEnCategoria === 'function') renderizarDiscoverEnCategoria(estado.categoria);
       }
     } catch(e) {}
   }
@@ -1065,6 +1066,7 @@ function precargarDiscoverEnSegundoPlano(seed, resetearLimites = false) {
     const stEl = document.getElementById('discover-status-txt');
     if (stEl) stEl.textContent = tLang(`Actualizado ${d.timestamp || 'ahora'}`, `Updated ${d.timestamp || 'just now'}`);
     if (estado.categoria === 'discover' || estado.categoria === 'inicio') renderizarDiscoverVista();
+    else if (typeof renderizarDiscoverEnCategoria === 'function') renderizarDiscoverEnCategoria(estado.categoria);
   }).obtenerDescubrimientos(seed || estado.discoverSeed, gustos);
 }
 function iniciarLoopAutoActualizacionDiscover() { if (timerAutoDiscover) clearInterval(timerAutoDiscover); timerAutoDiscover = setInterval(() => { if (!document.hidden && estado.discoverAutoRefresh && (estado.categoria === 'discover' || estado.categoria === 'inicio')) { estado.discoverSeed = (estado.discoverSeed % 4) + 1;
@@ -1121,6 +1123,7 @@ function abrirVistaDiscover(pushNav = true) {
   const vAmRegs = document.getElementById('vista-registros-amigo'); if (vAmRegs) vAmRegs.style.display = 'none';
   const vDis = document.getElementById('vista-discover'); if (vDis) vDis.style.display = 'block';
   if (typeof animarCambioTabVista === 'function') animarCambioTabVista('discover');
+  if (typeof renderizarSubcategoriasResumenInicio === 'function') renderizarSubcategoriasResumenInicio();
   actualizarBotonesFiltroDiscoverUI();
   if (estado.userEmail && (!estado.amigosActividad || !Object.keys(estado.amigosActividad).length)) {
     cargarActividadAmigos();
@@ -1274,6 +1277,170 @@ function renderizarDiscoverVista() {
   box.appendChild(discFrag);
   aplicarEstilosGlobales();
 }
+
+function renderizarDiscoverEnCategoria(cat) {
+  const box = document.getElementById('categoria-discover-dedicado');
+  if (!box) return;
+  const catMap = {
+    Peliculas: ['peliculas', 'documentales'],
+    Series: ['series', 'docuseries'],
+    Musica: ['musica'],
+    Juegos: ['juegos'],
+    Lecturas: ['libros', 'comics', 'mangas']
+  };
+  const keys = catMap[cat];
+  if (!keys || (typeof esSubcategoriaWatchlist === 'function' && esSubcategoriaWatchlist(estado.subcategoria))) {
+    box.style.display = 'none';
+    box.innerHTML = '';
+    return;
+  }
+  box.style.display = 'block';
+  if (!estado.discoverData) {
+    box.innerHTML = '';
+    if (typeof precargarDiscoverEnSegundoPlano === 'function') {
+      precargarDiscoverEnSegundoPlano(estado.discoverSeed || 1);
+    }
+    return;
+  }
+
+  const l = userPrefs.lang || 'es';
+  const secTitulos = {
+    peliculas: l === 'en' ? 'Trending & Popular Movies' : 'Películas en Tendencia y Populares',
+    documentales: l === 'en' ? 'Featured Documentaries' : 'Documentales Destacados',
+    series: l === 'en' ? 'Trending & Acclaimed Series' : 'Series en Tendencia y Aclamadas',
+    docuseries: l === 'en' ? 'Acclaimed Docuseries' : 'Docuseries Aclamadas',
+    musica: l === 'en' ? 'Trending Music & Albums' : 'Música en Tendencia y Álbumes',
+    juegos: l === 'en' ? 'Trending & Acclaimed Games' : 'Juegos en Tendencia y Aclamados',
+    libros: l === 'en' ? 'Bestsellers & Featured Books' : 'Libros Más Leídos y Novedades',
+    comics: l === 'en' ? 'Graphic Novels & Comics' : 'Cómics y Novelas Gráficas',
+    mangas: l === 'en' ? 'Popular & Trending Manga' : 'Mangas Más Leídos y Populares'
+  };
+  const subMap = {
+    peliculas: 'Películas',
+    documentales: 'Documentales',
+    series: 'Series Completas',
+    docuseries: 'Series Documentales',
+    musica: 'Discos',
+    juegos: 'Videojuegos',
+    libros: 'Libros',
+    comics: 'Cómics',
+    mangas: 'Mangas'
+  };
+
+  box.innerHTML = `
+    <hr class="home-section-divider">
+    <div class="home-clean-section-header" style="justify-content:space-between;">
+      <div class="home-clean-title">
+        <span class="emoji-dyn"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg></span>
+        <span data-i18n="nav_discover">Discover</span>
+      </div>
+    </div>
+    <div id="categoria-discover-tracks"></div>
+  `;
+
+  const tracksCont = box.querySelector('#categoria-discover-tracks');
+  const frag = document.createDocumentFragment();
+  let totalRendered = 0;
+
+  keys.forEach(key => {
+    let items = estado.discoverData[key] || [];
+    if (key === 'musica' && !items.length && (estado.discoverData.discos || estado.discoverData.artistas)) {
+      items = [...(estado.discoverData.discos || []), ...(estado.discoverData.artistas || [])];
+    }
+    if (key === 'comics') {
+      items = (items || []).filter(it => {
+        if (!it || !it.titulo || !it.poster) return false;
+        const anio = parseInt(it.anio, 10);
+        if (anio && anio < 2018) return false;
+        const t = (it.titulo || '').toLowerCase();
+        if (t.includes('sensibility') || t.includes('treasure island') || t.includes('land of oz') || t.includes('war of the worlds') || t.includes('screwtape') || t.includes('coloring book')) return false;
+        return true;
+      });
+      if (!items.length) items = [...COMICS_FALLBACK_DEFAULT];
+    }
+    if (!items.length) return;
+    totalRendered++;
+
+    const sub = subMap[key] || '';
+    const secWrapper = document.createElement('div');
+    secWrapper.className = 'discover-carousel-wrapper';
+
+    const header = document.createElement('div');
+    header.className = 'discover-carousel-header';
+    header.innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="discover-section-title" style="margin:0;padding:0;">${secTitulos[key] || key}</span>
+      </div>
+      <div class="discover-carousel-controls">
+        <button type="button" class="btn-carousel-nav" title="${l === 'en' ? 'Previous' : 'Anterior'}">‹</button>
+        <button type="button" class="btn-carousel-nav" title="${l === 'en' ? 'Next' : 'Siguiente'}">›</button>
+      </div>
+    `;
+    const [btnPrev, btnNext] = header.querySelectorAll('.btn-carousel-nav');
+    secWrapper.appendChild(header);
+
+    const track = document.createElement('div');
+    track.className = 'discover-carousel-track';
+    btnPrev.onclick = () => track.scrollBy({ left: -Math.max(280, track.clientWidth * 0.8), behavior: 'smooth' });
+    btnNext.onclick = () => track.scrollBy({ left: Math.max(280, track.clientWidth * 0.8), behavior: 'smooth' });
+
+    const dGridFrag = document.createDocumentFragment();
+    items.slice(0, 20).forEach(it => {
+      const card = document.createElement('div');
+      card.className = 'discover-card';
+      const titOrig = it.tituloOriginal || it.titulo || tLang('Sin título', 'Untitled');
+      const titEn = (it.tituloIngles && it.tituloIngles.toLowerCase() !== titOrig.toLowerCase()) ? it.tituloIngles : '';
+      const posterFallback = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='240' fill='%23334155'><rect width='100%' height='100%'/></svg>";
+      const yaEnLista = estaEnWatchlist(it);
+      const creadorConRol = formatearCreadorConRol(cat, sub, it.creador);
+      const btnAddTxt = yaEnLista ? (l === 'en' ? `${getHeroIcon('check', '', 13)} In List` : `${getHeroIcon('check', '', 13)} En Lista`) : (l === 'en' ? `${getHeroIcon('plus', '', 13)} Watchlist` : `${getHeroIcon('plus', '', 13)} Lista`);
+      const btnLogTitle = l === 'en' ? 'Log in my history now' : 'Registrar ahora en mi historial';
+
+      card.innerHTML = `
+        ${it.motivo ? `<div class="discover-rec-badge">${formatearMotivoHeroicon(it.motivo)}</div>` : ''}
+        ${it.anio ? `<div class="discover-year-badge">${it.anio}</div>` : ''}
+        <img class="discover-poster" loading="lazy" src="${it.poster || posterFallback}">
+        <div class="discover-body">
+          <div>
+            <div class="discover-item-title">${titOrig}</div>
+            ${titEn ? `<div class="discover-item-en-sub">(${titEn})</div>` : ''}
+            <div class="discover-item-meta">
+              ${creadorConRol ? `<span class="discover-creator-tag">${creadorConRol}</span>` : ''}
+              ${it.anio ? `<span class="discover-year-sub">(${it.anio})</span>` : ''}
+            </div>
+            ${renderizarInsigniasAmigosDiscover(it, cat)}
+          </div>
+          <div class="discover-actions">
+            <button type="button" class="btn-add-discover ${yaEnLista ? 'added' : ''}">${btnAddTxt}</button>
+            <button type="button" class="btn-log-discover" title="${btnLogTitle}"><svg style="width:15px;height:15px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg></button>
+          </div>
+        </div>
+      `;
+      const btnAdd = card.querySelector('.btn-add-discover');
+      btnAdd.onclick = () => {
+        if (btnAdd.classList.contains('added')) return;
+        btnAdd.classList.add('added');
+        btnAdd.innerHTML = l === 'en' ? '<svg style="width:13px;height:13px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg> Added' : '<svg style="width:13px;height:13px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg> Agregado';
+        agregarAWatchlistDirecto(it, btnAdd);
+      };
+      card.querySelector('.btn-log-discover').onclick = () => registrarDirectoDesdeDiscover(it);
+      dGridFrag.appendChild(card);
+    });
+
+    track.appendChild(dGridFrag);
+    secWrapper.appendChild(track);
+    frag.appendChild(secWrapper);
+  });
+
+  if (!totalRendered) {
+    box.style.display = 'none';
+    box.innerHTML = '';
+    return;
+  }
+  tracksCont.appendChild(frag);
+  aplicarEstilosGlobales();
+}
+window.renderizarDiscoverEnCategoria = renderizarDiscoverEnCategoria;
 // --- FUNCIONES WATCHLIST ---
 function obtenerItemsWatchlistActuales() {
   if (estado.categoria === 'watchlists') {
