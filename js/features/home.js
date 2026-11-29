@@ -1720,8 +1720,25 @@ function renderizarSubcategoriasResumenInicio() {
     `;
   }).join('');
   cont.innerHTML = htmlPills;
+
   const contDisc = document.getElementById('discover-subcats-summary-pills');
-  if (contDisc) contDisc.innerHTML = htmlPills;
+  if (contDisc) {
+    if (!estado.discoverIndiceCat && subcatsFiltradas.length) {
+      estado.discoverIndiceCat = subcatsFiltradas[0].cat;
+      estado.discoverIndiceSub = subcatsFiltradas[0].sub;
+    }
+    contDisc.innerHTML = subcatsFiltradas.map(s => {
+      const metaCol = (typeof obtenerMetaColorCategoria === 'function') ? obtenerMetaColorCategoria(s.cat, s.sub) : null;
+      const catClass = metaCol ? `home-indice-${metaCol.key}` : '';
+      const isAct = (estado.discoverIndiceCat === s.cat && estado.discoverIndiceSub === s.sub);
+      return `
+        <button type="button" class="home-indice-btn ${catClass} ${isAct ? 'active' : ''}" data-dcat="${s.cat}" data-dsub="${s.sub}" onclick="seleccionarIndiceDiscover('${s.cat}', '${s.sub}')" title="${s.label}">
+          <span class="home-indice-icon emoji-dyn">${s.emoji}</span>
+          <span class="home-indice-name">${s.label}</span>
+        </button>
+      `;
+    }).join('');
+  }
 }
 
 function renderizarRachasActualesInicio() {

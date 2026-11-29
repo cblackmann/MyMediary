@@ -1155,9 +1155,99 @@ function formatearMotivoHeroicon(motivo) {
   const iconSvg = (typeof getHeroIcon === 'function') ? getHeroIcon(iconName, '', 12) : '';
   return `${iconSvg} ${txt}`;
 }
+function seleccionarIndiceDiscover(cat, sub) {
+  estado.discoverIndiceCat = cat;
+  estado.discoverIndiceSub = sub;
+  document.querySelectorAll('#discover-subcats-summary-pills .home-indice-btn').forEach(btn => {
+    const match = btn.dataset.dcat === cat && btn.dataset.dsub === sub;
+    btn.classList.toggle('active', match);
+  });
+  const inp = document.getElementById('input-search-discover');
+  if (inp) {
+    const l = userPrefs.lang || 'es';
+    const subLabel = I18N[l]?.subs?.[sub] || sub || (I18N[l]?.cats?.[cat] || cat);
+    inp.placeholder = l === 'en' ? `Search ${subLabel}...` : `Buscar ${subLabel}...`;
+    if (inp.value && inp.value.trim().length >= 2) {
+      buscarEnVivoDiscover(inp.value);
+    } else {
+      const resEl = document.getElementById('search-results-discover');
+      if (resEl) { resEl.innerHTML = ''; resEl.style.display = 'none'; }
+    }
+  }
+  renderizarDiscoverVista();
+}
+window.seleccionarIndiceDiscover = seleccionarIndiceDiscover;
+
+function buscarEnVivoDiscover(q) {
+  clearTimeout(timerDebounce);
+  const res = document.getElementById('search-results-discover');
+  if (!res) return;
+  estado.ultimoTerminoBuscado = q;
+  if (!q || q.trim().length < 2) { res.style.display = 'none'; return; }
+  const qClean = q.trim().toLowerCase();
+  const cat = estado.discoverIndiceCat || 'Peliculas';
+  const sub = estado.discoverIndiceSub || 'Películas';
+  const cacheKey = `${cat}_${sub}_${qClean}`;
+  if (_CLIENT_SEARCH_CACHE.has(cacheKey)) {
+    mostrarResultadosBuscadorDiscover(_CLIENT_SEARCH_CACHE.get(cacheKey));
+    return;
+  }
+  if (res.style.display !== 'block') {
+    res.innerHTML = `<div style="padding:14px; color:var(--muted); font-size:.9rem;">${tLang('Buscando...', 'Searching...')}</div>`;
+    res.style.display = 'block';
+  }
+  const currentReqId = ++_searchRequestId;
+  timerDebounce = setTimeout(() => {
+    google.script.run.withSuccessHandler(items => {
+      if (currentReqId === _searchRequestId) {
+        if (items && items.length && _CLIENT_SEARCH_CACHE.size < 400) _CLIENT_SEARCH_CACHE.set(cacheKey, items);
+        mostrarResultadosBuscadorDiscover(items);
+      }
+    }).buscarEnServidor(q.trim(), cat, sub);
+  }, 120);
+}
+window.buscarEnVivoDiscover = buscarEnVivoDiscover;
+
+function mostrarResultadosBuscadorDiscover(items) {
+  const res = document.getElementById('search-results-discover');
+  if (!res) return;
+  res.innerHTML = '';
+  if (!items?.length) {
+    res.innerHTML = `<div style="padding:14px; color:var(--muted); font-size:.9rem; text-align:center;">${tLang('No se encontraron coincidencias.', 'No matches found.')}</div>`;
+    res.style.display = 'block';
+    return;
+  }
+  const cat = estado.discoverIndiceCat || 'Peliculas';
+  const sub = estado.discoverIndiceSub || 'Películas';
+  const frag = document.createDocumentFragment();
+  items.forEach(it => {
+    const itemConCat = { ...it, categoria: cat, subcategoria: sub };
+    const d = document.createElement('div');
+    d.className = 'result-item';
+    const crVal = (typeof esCreadorValido === 'function' ? esCreadorValido(it.creador, cat, sub) : it.creador) ? String(it.creador).trim() : '';
+    const metaCr = [crVal, it.anio ? '(' + it.anio + ')' : ''].filter(Boolean).join(' ');
+    d.innerHTML = `<img class="result-thumb" loading="lazy" src="${it.poster||'data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'45\' height=\'65\' fill=\'%23334155\'><rect width=\'100%\' height=\'100%\'/></svg>'}" onerror="this.onerror=null;this.src='data:image/svg+xml,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'45\\' height=\\'65\\' fill=\\'%23334155\\'><rect width=\\'100%\\' height=\\'100%\\'/></svg>'"><div style="flex:1;"><div style="font-weight:600;">${it.tituloOriginal || it.titulo || ''}</div>${it.tituloIngles ? `<div style="font-size:.78rem; color:var(--muted); font-style:italic;">(${it.tituloIngles})</div>` : ''}<div style="font-size:.8rem; color:var(--muted);">${metaCr}</div>${obtenerBadgeAmigoActividad(it.tituloOriginal || it.titulo, cat)}</div><button type="button" class="btn-wl-play btn-item-add-wl" style="max-width:90px;">${tLang('+ Lista', '+ List')}</button>`;
+    const btn = d.querySelector('.btn-item-add-wl');
+    if (btn) {
+      btn.onclick = e => {
+        e.stopPropagation();
+        agregarAWatchlistDirecto(itemConCat, btn);
+      };
+    }
+    d.onclick = e => {
+      e.stopPropagation();
+      res.style.display = 'none';
+      registrarDirectoDesdeDiscover(itemConCat);
+    };
+    frag.appendChild(d);
+  });
+  res.appendChild(frag);
+  res.style.display = 'block';
+}
+
 function renderizarDiscoverVista() {
   const box = document.getElementById('contenedor-discover-secciones');
-  if (!estado.discoverData) return;
+  if (!box || !estado.discoverData) return;
   box.innerHTML = '';
   const l = userPrefs.lang || 'es';
   const secTitulos = {
@@ -1182,10 +1272,21 @@ function renderizarDiscoverVista() {
     { key: 'comics', titulo: secTitulos.comics, cat: 'Lecturas', sub: 'Cómics' },
     { key: 'mangas', titulo: secTitulos.mangas, cat: 'Lecturas', sub: 'Mangas' }
   ];
-  const activas = estado.discoverCatsActivas || TODAS_CATS_DISCOVER;
+  const selCat = estado.discoverIndiceCat || 'Peliculas';
+  const selSub = estado.discoverIndiceSub || 'Películas';
+  let keysPermitidas = ['peliculas', 'documentales'];
+  if (selCat === 'Peliculas') keysPermitidas = ['peliculas', 'documentales'];
+  else if (selCat === 'Series') keysPermitidas = ['series', 'docuseries'];
+  else if (selCat === 'Musica') keysPermitidas = ['musica'];
+  else if (selCat === 'Juegos') keysPermitidas = ['juegos'];
+  else if (selCat === 'Lecturas') {
+    if (selSub === 'Cómics') keysPermitidas = ['comics'];
+    else if (selSub === 'Mangas') keysPermitidas = ['mangas'];
+    else keysPermitidas = ['libros'];
+  }
   const discFrag = document.createDocumentFragment();
   secciones.forEach(sec => {
-    if (!activas.includes(sec.key)) return;
+    if (!keysPermitidas.includes(sec.key)) return;
     let items = estado.discoverData[sec.key] || [];
     if (sec.key === 'musica' && !items.length && (estado.discoverData.discos || estado.discoverData.artistas)) {
       items = [...(estado.discoverData.discos || []), ...(estado.discoverData.artistas || [])];

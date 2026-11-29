@@ -1359,8 +1359,8 @@ const cerrarModalFicha = () => {
     if (typeof actualizarVisibilidadMenuInferior === 'function') actualizarVisibilidadMenuInferior(true);
   }
 };
-function resetearBuscadoresYFormularios() { ['input-search', 'input-buscar-artista-concierto'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-['search-results', 'search-results-artistas'].forEach(id => { const el = document.getElementById(id); if (el) { el.innerHTML = ''; el.style.display = 'none'; } });
+function resetearBuscadoresYFormularios() { ['input-search', 'input-buscar-artista-concierto', 'input-search-discover'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+['search-results', 'search-results-artistas', 'search-results-discover'].forEach(id => { const el = document.getElementById(id); if (el) { el.innerHTML = ''; el.style.display = 'none'; } });
 ocultarFormulario(); cerrarModalManual(); cerrarModalFicha(); cerrarModalNuevoArtista(); cerrarModalShuffle(); cerrarModalAgregadoRapido(); limpiarCarruselTimers(); }
 function limpiarCarruselTimers() { carruselIntervalos.forEach(t => clearInterval(t)); carruselIntervalos = []; }
 function cambiarCat(cat, subDestino = null, pushNav = true) {
