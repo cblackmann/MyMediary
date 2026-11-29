@@ -1410,11 +1410,14 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
             const fechaFmt = fechaRaw && typeof formatearFechaBonita === 'function' ? formatearFechaBonita(fechaRaw) : fechaRaw;
             const starsHtml = a.calificacion ? `<div class="prod-detail-friend-stars">${'★'.repeat(Math.round(Number(a.calificacion)))}${'☆'.repeat(Math.max(0, 5 - Math.round(Number(a.calificacion))))}</div>` : '';
             const commHtml = a.comentario ? `<p class="prod-detail-friend-comment">"${esc(a.comentario)}"</p>` : '';
+            const avHtml = a.amigoAvatar && (a.amigoAvatar.startsWith('http') || a.amigoAvatar.startsWith('data:'))
+              ? `<img loading="lazy" decoding="async" src="${esc(a.amigoAvatar)}" alt="${esc(a.amigo)}" class="prod-detail-friend-avatar-img">`
+              : `<span>${esc(a.amigoAvatar || '🦊')}</span>`;
             return `
               <div class="prod-detail-friend-item">
                 <div class="prod-detail-friend-head">
                   <span class="prod-detail-friend-user">
-                    <span>${a.amigoAvatar || '🦊'}</span>
+                    <span class="prod-detail-friend-avatar">${avHtml}</span>
                     <span>${esc(a.amigo)}</span>
                   </span>
                   ${fechaFmt ? `<span class="prod-detail-friend-date">${esc(fechaFmt)}</span>` : ''}
@@ -1430,15 +1433,10 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
   };
 
   vProd.innerHTML = `
-    <div class="prod-detail-topbar">
-      <button type="button" class="btn-toggle-filter" id="btn-prod-detail-back" style="display:inline-flex; align-items:center; gap:6px;">
-        ${typeof getHeroIcon === 'function' ? getHeroIcon('arrow-left', '', 16) : '←'}
-        <span>${tLang('Volver', 'Back')}</span>
-      </button>
-      <span style="font-size:0.82rem; font-weight:700; color:var(--muted);">${esc(sub || cat)}</span>
-    </div>
-
     <div class="prod-detail-hero">
+      <button type="button" class="btn-cal-volver btn-mediary-back prod-detail-back-btn" id="btn-prod-detail-back" title="${tLang('Volver', 'Back')}" aria-label="${tLang('Volver', 'Back')}">
+        <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
+      </button>
       ${poster ? `<img id="prod-detail-backdrop" class="prod-detail-backdrop is-blurred-fallback" src="${esc(poster)}" alt="">` : `<div id="prod-detail-backdrop-empty" style="width:100%;height:100%;background:linear-gradient(135deg, var(--card), var(--bg));"></div>`}
       <div class="prod-detail-hero-gradient"></div>
     </div>
@@ -1521,8 +1519,25 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
     };
   }
 
+  vProd.style.setProperty('--prod-hero-opacity', '1');
+  vProd.style.setProperty('--prod-hero-blur', '0px');
+  if (window._prodDetailScrollHandler) {
+    window.removeEventListener('scroll', window._prodDetailScrollHandler);
+  }
+  window._prodDetailScrollHandler = () => {
+    if (!vProd || vProd.style.display === 'none') {
+      window.removeEventListener('scroll', window._prodDetailScrollHandler);
+      return;
+    }
+    const y = Math.max(0, window.scrollY || window.pageYOffset || 0);
+    const ratio = Math.min(1, y / 210);
+    vProd.style.setProperty('--prod-hero-opacity', String(Math.max(0, 1 - ratio * 1.05).toFixed(3)));
+    vProd.style.setProperty('--prod-hero-blur', `${(ratio * 14).toFixed(1)}px`);
+  };
+  window.addEventListener('scroll', window._prodDetailScrollHandler, { passive: true });
+
   if (typeof SERVER_API !== 'undefined' && typeof SERVER_API.obtenerDetalleTecnicoModal === 'function') {
-    SERVER_API.obtenerDetalleTecnicoModal(titulo, creadorInicial, cat, sub).then(det => {
+    SERVER_API.obtenerDetalleTecnicoModal(titulo, creadorInicial, cat, sub, anio).then(det => {
       if (window._prodDetailToken !== token || !det || vProd.style.display === 'none') return;
 
       if (det.backdrop) {

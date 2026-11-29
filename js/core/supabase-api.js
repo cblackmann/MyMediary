@@ -996,7 +996,7 @@ const igdb = await getIgdbGames_(t, 1); if (igdb?.[0]?.cover?.url) return ('http
 return ''; } else if (cat === 'Lecturas') { const ol = await getJson_(`https://openlibrary.org/search.json?q=${qC}&limit=1`);
 if (ol?.docs?.[0]?.cover_i) return `https://covers.openlibrary.org/b/id/${ol.docs[0].cover_i}-L.jpg`; const gb = await getJson_(`https://www.googleapis.com/books/v1/volumes?q=${qC}&maxResults=1`); return (gb?.items?.[0]?.volumeInfo?.imageLinks?.thumbnail || '').replace('http://', 'https://'); }
 } catch (e) {}
-return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub) {
+return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio = '') {
   const normCat = cat || '';
   const normSub = (sub || '').toLowerCase();
   let tipoFicha = 'peliculas';
@@ -1056,12 +1056,45 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub) {
     duracionHoras: ''
   };
 
-  const cleanTit = String(titulo || '').replace(/\s*\[S\d+\]$/i, '').split(':')[0].trim();
+  const cleanTit = String(titulo || '').replace(/\s*\[S\d+\]$/i, '').replace(/\s*\(\d{4}\)$/, '').trim();
   const q = encodeURIComponent(cleanTit);
+  const yearStr = String(anio || '').match(/\b(19\d{2}|20\d{2})\b/)?.[1] || '';
+  const _normMatch = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+  const targetTitN = _normMatch(cleanTit);
+  const targetCreN = _normMatch(creador);
+  const _pickBestMatch = (items, getTitle, getCreator, getYear) => {
+    if (!Array.isArray(items) || !items.length) return null;
+    let best = items[0], bestScore = -999;
+    items.forEach((item, idx) => {
+      let score = Math.max(0, 10 - idx);
+      const tList = [].concat(getTitle ? getTitle(item) : []).filter(Boolean);
+      const tNorms = tList.map(_normMatch).filter(Boolean);
+      if (tNorms.includes(targetTitN)) score += 100;
+      else if (tNorms.some(tn => tn.startsWith(targetTitN) || targetTitN.startsWith(tn))) score += 45;
+      else if (tNorms.some(tn => tn.includes(targetTitN) || targetTitN.includes(tn))) score += 20;
+      if (targetCreN && getCreator) {
+        const cNorm = _normMatch(getCreator(item));
+        if (cNorm && (cNorm.includes(targetCreN) || targetCreN.includes(cNorm))) score += 65;
+      }
+      if (yearStr && getYear) {
+        const y = String(getYear(item) || '').match(/\b(19\d{2}|20\d{2})\b/)?.[1] || '';
+        if (y === yearStr) score += 55;
+        else if (y && Math.abs(Number(y) - Number(yearStr)) <= 1) score += 20;
+        else if (y && Math.abs(Number(y) - Number(yearStr)) > 2) score -= 25;
+      }
+      if (score > bestScore) { bestScore = score; best = item; }
+    });
+    return best;
+  };
 
   try {
     if (tipoFicha === 'peliculas') {
-      const m = (await getJson_(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_K}&query=${q}&language=${tmdbLang}`))?.results?.[0];
+      const mRes = await getJson_(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_K}&query=${q}&language=${tmdbLang}${yearStr ? `&year=${yearStr}` : ''}`);
+      let mList = mRes?.results || [];
+      if (!mList.length && yearStr) {
+        mList = (await getJson_(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_K}&query=${q}&language=${tmdbLang}`))?.results || [];
+      }
+      const m = _pickBestMatch(mList.slice(0, 6), x => [x.title, x.original_title], null, x => x.release_date);
       if (m) {
         res.poster = m.poster_path ? `https://image.tmdb.org/t/p/w342${m.poster_path}` : '';
         const [det, creds] = await Promise.all([
@@ -1094,7 +1127,9 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub) {
         }
       }
     } else if (tipoFicha === 'series') {
-      const s = (await getJson_(`https://api.tvmaze.com/search/shows?q=${q}`))?.[0]?.show;
+      const tvRes = await getJson_(`https://api.tvmaze.com/search/shows?q=${q}`);
+      const sPick = _pickBestMatch((tvRes || []).slice(0, 6).map(x => x.show).filter(Boolean), x => x.name, null, x => x.premiered);
+      const s = sPick;
       if (s) {
         res.poster = s.image?.original || s.image?.medium || '';
         res.estreno = s.premiered ? fmtFecha_(s.premiered) : (s.premiered || noReg);
@@ -1128,7 +1163,8 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub) {
           res.duracionHoras = ((8 * (s.averageRuntime || s.runtime)) / 60).toFixed(1);
         }
 
-        const tmdbTv = (await getJson_(`https://api.themoviedb.org/3/search/tv?api_key=${TMDB_K}&query=${q}&language=${tmdbLang}`))?.results?.[0];
+        const tmdbTvList = (await getJson_(`https://api.themoviedb.org/3/search/tv?api_key=${TMDB_K}&query=${q}&language=${tmdbLang}${yearStr ? `&first_air_date_year=${yearStr}` : ''}`))?.results || [];
+        const tmdbTv = _pickBestMatch(tmdbTvList.slice(0, 6), x => [x.name, x.original_name], null, x => x.first_air_date);
         if (tmdbTv) {
           const tmdbDet = await getJson_(`https://api.themoviedb.org/3/tv/${tmdbTv.id}?api_key=${TMDB_K}&append_to_response=credits&language=${tmdbLang}`);
           const bdTv = tmdbDet?.backdrop_path || tmdbTv.backdrop_path;
@@ -1157,14 +1193,15 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub) {
       }
     } else if (tipoFicha === 'discos') {
       const qDisc = encodeURIComponent(`${cleanTit} ${creador || ''}`.trim());
+      const mbQuery = creador ? `releasegroup:"${cleanTit}" AND artist:"${creador}"` : `releasegroup:"${cleanTit}"`;
       const [itData, dzData, mbRgData] = await Promise.all([
-        getJson_(`https://itunes.apple.com/search?term=${qDisc}&entity=album&limit=1`),
-        getJson_(`https://api.deezer.com/search/album?q=${qDisc}&limit=1`),
-        getJson_(`https://musicbrainz.org/ws/2/release-group?query=${encodeURIComponent(cleanTit)}&fmt=json&limit=1`).catch(() => null)
+        getJson_(`https://itunes.apple.com/search?term=${qDisc}&entity=album&limit=5`),
+        getJson_(`https://api.deezer.com/search/album?q=${qDisc}&limit=5`),
+        getJson_(`https://musicbrainz.org/ws/2/release-group?query=${encodeURIComponent(mbQuery)}&fmt=json&limit=5`).catch(() => null)
       ]);
-      const it = itData?.results?.[0];
-      const dz = dzData?.data?.[0];
-      const mbRg = mbRgData?.['release-groups']?.[0];
+      const it = _pickBestMatch(itData?.results || [], x => x.collectionName, x => x.artistName, x => x.releaseDate);
+      const dz = _pickBestMatch(dzData?.data || [], x => x.title, x => x.artist?.name, null);
+      const mbRg = _pickBestMatch(mbRgData?.['release-groups'] || [], x => x.title, x => (x['artist-credit'] || []).map(a => a.name).join(' '), x => x['first-release-date']);
       const [dzDet, mbRgDet] = await Promise.all([
         dz?.id ? getJson_(`https://api.deezer.com/album/${dz.id}`) : Promise.resolve(null),
         mbRg?.id ? getJson_(`https://musicbrainz.org/ws/2/release-group/${mbRg.id}?inc=ratings&fmt=json`).catch(() => null) : Promise.resolve(null)
@@ -1190,11 +1227,12 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub) {
     } else if (tipoFicha === 'artistas') {
       const qArt = encodeURIComponent(String(cleanTit || creador || '').trim());
       const [mbRes, dzRes, wikiRes] = await Promise.all([
-        getJson_(`https://musicbrainz.org/ws/2/artist?query=artist:${qArt}&fmt=json&limit=1`),
-        getJson_(`https://api.deezer.com/search/artist?q=${qArt}&limit=1`),
+        getJson_(`https://musicbrainz.org/ws/2/artist?query=artist:${qArt}&fmt=json&limit=5`),
+        getJson_(`https://api.deezer.com/search/artist?q=${qArt}&limit=5`),
         getJson_(`https://${wikiLang}.wikipedia.org/api/rest_v1/page/summary/${qArt}`)
       ]);
-      const artObj = mbRes?.artists?.[0];
+      const artObj = _pickBestMatch(mbRes?.artists || [], x => x.name, null, null);
+      const dzArtObj = _pickBestMatch(dzRes?.data || [], x => x.name, null, null);
       let integrantes = [];
       if (artObj?.id) {
         const mbRel = await getJson_(`https://musicbrainz.org/ws/2/artist/${artObj.id}?inc=artist-rels+ratings&fmt=json`);
@@ -1216,7 +1254,7 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub) {
           integrantes.push(`${roleTxt}: ${name}`);
         }
       }
-      if (dzRes?.data?.[0]?.picture_big) res.poster = dzRes.data[0].picture_big;
+      if (dzArtObj?.picture_big) res.poster = dzArtObj.picture_big;
       if (!integrantes.length) {
         const mainRole = wikiRes?.description || tLang('Voz principal, composición e instrumentos', 'Lead vocals, songwriting & instruments');
         integrantes.push(`${mainRole}: ${titulo || creador}`);
@@ -1225,15 +1263,15 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub) {
       res.integrantes = integrantes;
       res.sinopsis = wikiRes?.extract || (artObj?.disambiguation ? tLang(`Artista musical (${artObj.disambiguation})`, `Music artist (${artObj.disambiguation})`) : tLang('Artista musical.', 'Music artist.'));
     } else if (tipoFicha === 'juegos') {
-      const cleanTit = String(titulo || '').replace(/\s*\[S\d+\]$/i, '').split(':')[0].trim();
       const [steamSearch, igdbData, rawgSearch] = await Promise.all([
         getSteamJson_(`https://store.steampowered.com/api/storesearch/?term=${q}&l=${steamLang}&cc=US`).catch(() => null),
-        getIgdbGames_(cleanTit, 1).catch(() => null),
-        getJson_(`https://api.rawg.io/api/games?key=${RAWG_K}&search=${q}&page_size=1`).catch(() => null)
+        getIgdbGames_(cleanTit, 5).catch(() => null),
+        getJson_(`https://api.rawg.io/api/games?key=${RAWG_K}&search=${q}&page_size=5`).catch(() => null)
       ]);
 
       let steamDet = null;
-      const steamAppId = steamSearch?.items?.[0]?.id;
+      const steamItem = _pickBestMatch(steamSearch?.items || [], x => x.name, null, null);
+      const steamAppId = steamItem?.id;
       if (steamAppId) {
         const sDetails = await getSteamJson_(`https://store.steampowered.com/api/appdetails?appids=${steamAppId}&l=${steamLang}`).catch(() => null);
         if (sDetails && sDetails[steamAppId]?.success) {
@@ -1241,8 +1279,8 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub) {
         }
       }
 
-      const igdbGame = (Array.isArray(igdbData) && igdbData.length) ? igdbData[0] : null;
-      const g = rawgSearch?.results?.[0];
+      const igdbGame = _pickBestMatch(Array.isArray(igdbData) ? igdbData : [], x => x.name, null, x => x.first_release_date ? new Date(x.first_release_date * 1000).getFullYear() : '');
+      const g = _pickBestMatch(rawgSearch?.results || [], x => x.name, null, x => x.released);
       let rawgDet = null, rawgTeam = null;
       if (g?.id) {
         [rawgDet, rawgTeam] = await Promise.all([
@@ -1301,12 +1339,14 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub) {
       const rawgSin = rawgDet?.description_raw ? rawgDet.description_raw.substring(0, 360) + '...' : null;
       res.sinopsis = steamSin || igdbSin || rawgSin || res.sinopsis;
     } else if (tipoFicha === 'libros') {
+      const qLibro = creador ? encodeURIComponent(`intitle:${cleanTit} inauthor:${creador}`) : q;
       const [gb, olBook] = await Promise.all([
-        getJson_(`https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=1`).catch(() => null),
-        getJson_(`https://openlibrary.org/search.json?title=${q}&limit=1`).catch(() => null)
+        getJson_(`https://www.googleapis.com/books/v1/volumes?q=${qLibro}&maxResults=5`).catch(() => null),
+        getJson_(`https://openlibrary.org/search.json?title=${q}${creador ? `&author=${encodeURIComponent(creador)}` : ''}&limit=5`).catch(() => null)
       ]);
-      const b = gb?.items?.[0]?.volumeInfo || {};
-      const d = olBook?.docs?.[0] || {};
+      const gbPick = _pickBestMatch(gb?.items || [], x => x.volumeInfo?.title, x => (x.volumeInfo?.authors || []).join(' '), x => x.volumeInfo?.publishedDate);
+      const b = gbPick?.volumeInfo || {};
+      const d = _pickBestMatch(olBook?.docs || [], x => x.title, x => (x.author_name || []).join(' '), x => x.first_publish_year) || {};
       res.poster = (b.imageLinks?.thumbnail || b.imageLinks?.smallThumbnail || '').replace('http://', 'https://') || (d?.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg` : '');
       res.fechaSalida = b.publishedDate ? fmtFecha_(b.publishedDate) : (d?.first_publish_year ? String(d.first_publish_year) : noReg);
       res.escritor = b.authors?.join(', ') || d?.author_name?.slice(0, 2).join(', ') || creador || tLang('Autor desconocido', 'Unknown author');
@@ -1318,15 +1358,16 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub) {
       if (bRate) { res.rating5 = Number(bRate); res.rating = res.rating5.toFixed(1); res.ratingSource = 'Google Books'; }
     } else if (tipoFicha === 'comics') {
       const [cvRes, mvRes, olDoc, gbItem] = await Promise.all([
-        COMICVINE_K ? getJson_(`https://comicvine.gamespot.com/api/search/?api_key=${COMICVINE_K}&resources=volume,issue&query=${q}&limit=1`).catch(() => null) : Promise.resolve(null),
-        MARVEL_K ? getJson_(`https://gateway.marvel.com/v1/public/comics?titleStartsWith=${q}&apikey=${MARVEL_K}&limit=1`).catch(() => null) : Promise.resolve(null),
-        getJson_(`https://openlibrary.org/search.json?title=${q}&limit=1`).catch(() => null),
-        getJson_(`https://www.googleapis.com/books/v1/volumes?q=${q}+comic&maxResults=1`).catch(() => null)
+        COMICVINE_K ? getJson_(`https://comicvine.gamespot.com/api/search/?api_key=${COMICVINE_K}&resources=volume,issue&query=${q}&limit=5`).catch(() => null) : Promise.resolve(null),
+        MARVEL_K ? getJson_(`https://gateway.marvel.com/v1/public/comics?titleStartsWith=${q}&apikey=${MARVEL_K}&limit=5`).catch(() => null) : Promise.resolve(null),
+        getJson_(`https://openlibrary.org/search.json?title=${q}&limit=5`).catch(() => null),
+        getJson_(`https://www.googleapis.com/books/v1/volumes?q=${q}+comic&maxResults=5`).catch(() => null)
       ]);
-      const cv = cvRes?.results?.[0];
-      const mv = mvRes?.data?.results?.[0];
-      const d = olDoc?.docs?.[0];
-      const b = gbItem?.items?.[0]?.volumeInfo || {};
+      const cv = _pickBestMatch(cvRes?.results || [], x => x.name, x => x.publisher?.name, x => x.start_year || x.cover_date);
+      const mv = _pickBestMatch(mvRes?.data?.results || [], x => x.title, null, x => (x.dates || []).find(dt => dt.type === 'onsaleDate')?.date);
+      const d = _pickBestMatch(olDoc?.docs || [], x => x.title, x => (x.author_name || []).join(' '), x => x.first_publish_year);
+      const gbPickC = _pickBestMatch(gbItem?.items || [], x => x.volumeInfo?.title, x => (x.volumeInfo?.authors || []).join(' '), x => x.volumeInfo?.publishedDate);
+      const b = gbPickC?.volumeInfo || {};
 
       if (mv) {
         res.editorial = 'Marvel Comics';
@@ -1368,8 +1409,8 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub) {
       const cRate = b.averageRating || d?.ratings_average;
       if (cRate) { res.rating5 = Number(cRate); res.rating = res.rating5.toFixed(1); }
     } else if (tipoFicha === 'manga') {
-      const kRes = await getJson_(`https://kitsu.io/api/edge/manga?filter[text]=${q}&include=genres,categories,staff.person&page[limit]=1`);
-      const mItem = kRes?.data?.[0];
+      const kRes = await getJson_(`https://kitsu.io/api/edge/manga?filter[text]=${q}&include=genres,categories,staff.person&page[limit]=5`);
+      const mItem = _pickBestMatch(kRes?.data || [], x => [x.attributes?.canonicalTitle, x.attributes?.titles?.en, x.attributes?.titles?.en_jp], null, x => x.attributes?.startDate);
       const a = mItem?.attributes || {};
       let mangakas = [];
       if (kRes?.included?.length) {
