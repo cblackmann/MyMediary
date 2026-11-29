@@ -385,7 +385,6 @@ function cerrarModalGenerico(overlay) {
     'modal-ruleta-amigo': typeof cerrarModalRuleta === 'function' ? cerrarModalRuleta : null,
     'modal-registros-amigo': typeof cerrarModalRegistrosAmigo === 'function' ? cerrarModalRegistrosAmigo : null,
     'modal-amigo-registro-detalle': typeof cerrarModalDetalleActividadAmigo === 'function' ? cerrarModalDetalleActividadAmigo : null,
-    'modal-privacidad-amigos': typeof cerrarModalPrivacidadAmigos === 'function' ? cerrarModalPrivacidadAmigos : null,
     'modal-configuracion': typeof cerrarModalConfiguracion === 'function' ? cerrarModalConfiguracion : null,
     'modal-conectar-google': typeof cerrarModalConectarGoogle === 'function' ? cerrarModalConectarGoogle : null,
     'modal-agregar-estreno': typeof cerrarModalAgregarEstreno === 'function' ? cerrarModalAgregarEstreno : null,

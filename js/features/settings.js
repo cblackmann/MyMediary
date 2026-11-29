@@ -379,11 +379,71 @@ function seleccionarThemeVisual(val) {
   }
 }
 
+function _obtenerTituloSubmenuConfig(panelId) {
+  const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
+  const map = {
+    cuenta: isEn ? 'Account' : 'Cuenta',
+    privacidad: isEn ? 'Privacy' : 'Privacidad',
+    estilo: isEn ? 'Style' : 'Estilo',
+    notificaciones: isEn ? 'Notifications' : 'Notificaciones',
+    idioma: isEn ? 'Language' : 'Idioma'
+  };
+  return map[panelId] || (isEn ? 'Settings' : 'Configuración');
+}
+
+function navegarSubmenuConfig(panelId) {
+  if (typeof cerrarDropdownsConfig === 'function') cerrarDropdownsConfig();
+  const home = document.getElementById('cfg-submenu-home');
+  if (home) home.style.display = 'none';
+  document.querySelectorAll('#modal-configuracion .cfg-submenu-panel').forEach(p => {
+    p.style.display = 'none';
+  });
+  const target = document.getElementById('cfg-panel-' + panelId);
+  if (target) target.style.display = 'block';
+
+  const backBtn = document.getElementById('btn-cfg-submenu-back');
+  const gearIcon = document.getElementById('cfg-header-gear-icon');
+  const titleEl = document.getElementById('cfg-modal-header-title');
+  if (backBtn) backBtn.style.display = 'inline-flex';
+  if (gearIcon) gearIcon.style.display = 'none';
+  if (titleEl) titleEl.textContent = _obtenerTituloSubmenuConfig(panelId);
+
+  if (panelId === 'privacidad' && typeof sincronizarPrivacidadEnConfig === 'function') {
+    sincronizarPrivacidadEnConfig();
+  }
+  const box = document.querySelector('#modal-configuracion .modal-box');
+  if (box) box.scrollTop = 0;
+}
+
+function volverMenuPrincipalConfig(silent) {
+  if (typeof cerrarDropdownsConfig === 'function') cerrarDropdownsConfig();
+  document.querySelectorAll('#modal-configuracion .cfg-submenu-panel').forEach(p => {
+    p.style.display = 'none';
+  });
+  const home = document.getElementById('cfg-submenu-home');
+  if (home) home.style.display = 'flex';
+
+  const backBtn = document.getElementById('btn-cfg-submenu-back');
+  const gearIcon = document.getElementById('cfg-header-gear-icon');
+  const titleEl = document.getElementById('cfg-modal-header-title');
+  if (backBtn) backBtn.style.display = 'none';
+  if (gearIcon) gearIcon.style.display = 'inline-block';
+  if (titleEl) {
+    const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
+    titleEl.textContent = isEn ? 'Settings' : 'Configuración';
+  }
+  if (!silent) {
+    const box = document.querySelector('#modal-configuracion .modal-box');
+    if (box) box.scrollTop = 0;
+  }
+}
+
 function abrirModalConfiguracion() {
   if (typeof cargarTodasFuentesMediary === 'function') cargarTodasFuentesMediary();
   if (typeof actualizarIndicadorUsoAlmacenamiento === 'function') setTimeout(actualizarIndicadorUsoAlmacenamiento, 50); 
   try {
     cerrarDropdownsConfig();
+    volverMenuPrincipalConfig(true);
     _cfgAppGestionActiva = null;
     const linkPanel = document.getElementById('cfg-link-options-panel');
     if (linkPanel) linkPanel.style.display = 'none';
@@ -407,6 +467,7 @@ function abrirModalConfiguracion() {
     if (igdbTokInp) igdbTokInp.value = window.IGDB_TOKEN || IGDB_TOKEN || '';
     actualizarTarjetasVisualesConfig(); 
     if (typeof sincronizarSwitchesNotificaciones === 'function') sincronizarSwitchesNotificaciones();
+    if (typeof sincronizarPrivacidadEnConfig === 'function') sincronizarPrivacidadEnConfig();
     if (typeof actualizarUISpotify === 'function') actualizarUISpotify();
     if (typeof actualizarUISteam === 'function') actualizarUISteam();
     if (typeof actualizarUILastFm === 'function') actualizarUILastFm();
