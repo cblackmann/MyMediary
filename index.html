@@ -164,7 +164,7 @@
   <link rel="stylesheet" href="./styles/responsive.css?v=267">
   <link rel="stylesheet" href="./styles/themes.css?v=267">
   <link rel="stylesheet" href="./styles/profile-stats.css">
-  <link rel="stylesheet" href="./styles/calendar.css?v=305">
+  <link rel="stylesheet" href="./styles/calendar.css?v=308">
 </head>
 <body>
 <header class="app-header-integrated">
@@ -347,15 +347,21 @@
 
       <hr class="home-section-divider">
 
-      <!-- BOTONES CUADRADOS: EXPLORAR COLECCIONES Y MODO SWIPE -->
+      <!-- BOTONES EN FORMATO PORTADA: EXPLORAR COLECCIONES Y MODO SWIPE -->
       <div class="discover-feature-squares" id="discover-feature-squares">
         <button type="button" class="discover-feature-sq-btn" id="btn-discover-colecciones-open" onclick="abrirIndiceColeccionesDiscover()">
-          <svg class="h-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/></svg>
-          <span data-i18n="btn_discover_collections">Explorar Colecciones</span>
+          <img id="btn-discover-colecciones-img" class="discover-feature-poster-img" src="" alt="" style="display:none;">
+          <div class="discover-feature-poster-overlay">
+            <svg class="h-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/></svg>
+            <span data-i18n="btn_discover_collections">Explorar Colecciones</span>
+          </div>
         </button>
         <button type="button" class="discover-feature-sq-btn" id="btn-discover-swipe-open" onclick="abrirModoSwipeDiscover()">
-          <svg class="h-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/></svg>
-          <span data-i18n="btn_discover_swipe">Modo Swipe</span>
+          <img id="btn-discover-swipe-img" class="discover-feature-poster-img" src="" alt="" style="display:none;">
+          <div class="discover-feature-poster-overlay">
+            <svg class="h-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/></svg>
+            <span data-i18n="btn_discover_swipe">Modo Swipe</span>
+          </div>
         </button>
       </div>
 
@@ -3121,7 +3127,7 @@
   <script defer src="./js/integrations/playstation.js"></script>
   <script defer src="./js/features/navigation.js?v=305"></script>
   <script defer src="./js/features/catalog.js?v=305"></script>
-  <script defer src="./js/features/discover-extra.js?v=307"></script>
+  <script defer src="./js/features/discover-extra.js?v=308"></script>
   <script defer src="./js/features/calendar.js?v=298"></script>
   <script defer src="./js/main.js"></script>
 </body>

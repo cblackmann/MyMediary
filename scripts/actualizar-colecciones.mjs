@@ -49,10 +49,10 @@ async function fetchTmdbCollection(id, titulo, query, desc, tipo = 'Saga') {
       sinopsis: m.overview || '',
       poster: m.poster_path ? `https://image.tmdb.org/t/p/w342${m.poster_path}` : ''
     }))
-    .sort(sortByYearAsc)
-    .map(({ _date, ...rest }) => rest);
-  if (!items.length) return null;
-  return { id: `col_tmdb_${id}`, titulo, tipo, query, desc, items };
+  const finalItems = items.sort(sortByYearAsc).map(({ _date, ...rest }) => rest);
+  if (!finalItems.length) return null;
+  const coverPoster = data.poster_path ? `https://image.tmdb.org/t/p/w342${data.poster_path}` : (finalItems[0]?.poster || '');
+  return { id: `col_tmdb_${id}`, titulo, tipo, query, desc, coverPoster, items: finalItems };
 }
 
 async function fetchTmdbDirector(name, desc) {
@@ -79,13 +79,16 @@ async function fetchTmdbDirector(name, desc) {
   });
   items.sort(sortByYearAsc);
   if (!items.length) return null;
+  const finalItems = items.slice(0, 24).map(({ _date, ...rest }) => rest);
+  const coverPoster = person.profile_path ? `https://image.tmdb.org/t/p/w342${person.profile_path}` : (finalItems[0]?.poster || '');
   return {
     id: `col_dir_${person.id}`,
     titulo: person.name || name,
     tipo: 'Creador',
     query: person.name || name,
     desc,
-    items: items.slice(0, 24).map(({ _date, ...rest }) => rest)
+    coverPoster,
+    items: finalItems
   };
 }
 
@@ -103,11 +106,14 @@ async function fetchTmdbSeriesList(titulo, query, desc, tipo = 'Saga', creatorFi
     poster: `https://image.tmdb.org/t/p/w342${t.poster_path}`
   })).sort(sortByYearAsc).map(({ _date, ...rest }) => rest);
   if (!items.length) return null;
-  return { id: `col_tv_${query.toLowerCase().replace(/[^a-z0-9]/g, '')}`, titulo, tipo, query, desc, items };
+  return { id: `col_tv_${query.toLowerCase().replace(/[^a-z0-9]/g, '')}`, titulo, tipo, query, desc, coverPoster: items[0]?.poster || '', items };
 }
 
 async function fetchMusicArtistAlbums(artist, desc) {
-  const it = await getJson(`https://itunes.apple.com/search?term=${encodeURIComponent(artist)}&entity=album&limit=25`);
+  const [it, dzArt] = await Promise.all([
+    getJson(`https://itunes.apple.com/search?term=${encodeURIComponent(artist)}&entity=album&limit=25`),
+    getJson(`https://api.deezer.com/search/artist?q=${encodeURIComponent(artist)}&limit=1`)
+  ]);
   const seen = new Set();
   const items = [];
   (it?.results || []).forEach(al => {
@@ -130,13 +136,16 @@ async function fetchMusicArtistAlbums(artist, desc) {
   });
   items.sort(sortByYearAsc);
   if (!items.length) return null;
+  const finalItems = items.slice(0, 18).map(({ _date, ...rest }) => rest);
+  const coverPoster = dzArt?.data?.[0]?.picture_big || finalItems[0]?.poster || '';
   return {
     id: `col_mus_${artist.toLowerCase().replace(/[^a-z0-9]/g, '')}`,
     titulo: artist,
     tipo: 'Creador',
     query: artist,
     desc,
-    items: items.slice(0, 18).map(({ _date, ...rest }) => rest)
+    coverPoster,
+    items: finalItems
   };
 }
 
@@ -163,7 +172,7 @@ async function fetchRawgGames(titulo, query, desc, tipo = 'Saga', mode = 'search
     .sort(sortByYearAsc)
     .map(({ _date, ...rest }) => rest);
   if (!items.length) return null;
-  return { id: `col_gm_${query.toLowerCase().replace(/[^a-z0-9]/g, '')}`, titulo, tipo, query, desc, items: items.slice(0, 18) };
+  return { id: `col_gm_${query.toLowerCase().replace(/[^a-z0-9]/g, '')}`, titulo, tipo, query, desc, coverPoster: items[0]?.poster || '', items: items.slice(0, 18) };
 }
 
 async function fetchBooks(titulo, query, desc, tipo = 'Creador') {
@@ -187,7 +196,8 @@ async function fetchBooks(titulo, query, desc, tipo = 'Creador') {
   });
   items.sort(sortByYearAsc);
   if (!items.length) return null;
-  return { id: `col_bk_${query.toLowerCase().replace(/[^a-z0-9]/g, '')}`, titulo, tipo, query, desc, items: items.slice(0, 16).map(({ _date, ...rest }) => rest) };
+  const finalItems = items.slice(0, 16).map(({ _date, ...rest }) => rest);
+  return { id: `col_bk_${query.toLowerCase().replace(/[^a-z0-9]/g, '')}`, titulo, tipo, query, desc, coverPoster: finalItems[0]?.poster || '', items: finalItems };
 }
 
 async function fetchManga(titulo, query, desc, tipo = 'Creador') {
@@ -211,7 +221,7 @@ async function fetchManga(titulo, query, desc, tipo = 'Creador') {
     .sort(sortByYearAsc)
     .map(({ _date, ...rest }) => rest);
   if (!items.length) return null;
-  return { id: `col_mg_${query.toLowerCase().replace(/[^a-z0-9]/g, '')}`, titulo, tipo, query, desc, items };
+  return { id: `col_mg_${query.toLowerCase().replace(/[^a-z0-9]/g, '')}`, titulo, tipo, query, desc, coverPoster: items[0]?.poster || '', items };
 }
 
 async function discoverTrendingCollections(existingIds) {

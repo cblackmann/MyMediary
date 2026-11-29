@@ -82,11 +82,12 @@ let _EXT_COLECCIONES_PROMISE = null;
 function cargarColeccionesExternasBot() {
   if (_EXT_COLECCIONES_DATA) return Promise.resolve(_EXT_COLECCIONES_DATA);
   if (_EXT_COLECCIONES_PROMISE) return _EXT_COLECCIONES_PROMISE;
-  _EXT_COLECCIONES_PROMISE = fetch('./data/colecciones.json?v=307')
+  _EXT_COLECCIONES_PROMISE = fetch('./data/colecciones.json?v=308')
     .then(r => (r.ok ? r.json() : null))
     .then(data => {
       if (data && data.categorias) {
         _EXT_COLECCIONES_DATA = data;
+        if (typeof actualizarPortadasBotonesDiscover === 'function') actualizarPortadasBotonesDiscover();
       }
       return _EXT_COLECCIONES_DATA;
     })
@@ -251,7 +252,52 @@ function ejecutarBotColeccionesManual() {
   }
 }
 
-function renderizarColeccionesDiscover() {}
+function obtenerCoverDeCategoriaDiscover() {
+  const cat = estado.discoverIndiceCat || 'Peliculas';
+  const sub = estado.discoverIndiceSub || '';
+  const d = estado.discoverData || {};
+  let pool = [];
+  if (cat === 'Peliculas') pool = [...(d.peliculas || []), ...(d.documentales || [])];
+  else if (cat === 'Series') pool = [...(d.series || []), ...(d.docuseries || [])];
+  else if (cat === 'Musica') pool = [...(d.musica || [])];
+  else if (cat === 'Juegos') pool = [...(d.juegos || [])];
+  else if (cat === 'Lecturas') {
+    if (sub === 'Cómics') pool = [...(d.comics || [])];
+    else if (sub === 'Mangas') pool = [...(d.mangas || [])];
+    else pool = [...(d.libros || [])];
+  }
+  const key = obtenerClaveColeccionesCat();
+  const extCols = (_EXT_COLECCIONES_DATA?.categorias?.[key]) || [];
+  const colPoster = extCols.find(c => c.coverPoster)?.coverPoster || extCols.find(c => c.items?.[0]?.poster)?.items?.[0]?.poster || '';
+  const swipePoster = pool.find(x => x && x.poster)?.poster || extCols[1]?.coverPoster || colPoster || '';
+  return { colPoster: colPoster || swipePoster, swipePoster: swipePoster || colPoster };
+}
+
+function actualizarPortadasBotonesDiscover() {
+  const { colPoster, swipePoster } = obtenerCoverDeCategoriaDiscover();
+  const imgCol = document.getElementById('btn-discover-colecciones-img');
+  const imgSwp = document.getElementById('btn-discover-swipe-img');
+  if (imgCol) {
+    if (colPoster) {
+      imgCol.src = colPoster;
+      imgCol.style.display = 'block';
+    } else {
+      imgCol.style.display = 'none';
+    }
+  }
+  if (imgSwp) {
+    if (swipePoster) {
+      imgSwp.src = swipePoster;
+      imgSwp.style.display = 'block';
+    } else {
+      imgSwp.style.display = 'none';
+    }
+  }
+}
+
+function renderizarColeccionesDiscover() {
+  actualizarPortadasBotonesDiscover();
+}
 
 function cerrarIndiceColeccionesDiscover() {
   const vCols = document.getElementById('vista-discover-colecciones');
@@ -279,13 +325,77 @@ function abrirIndiceColeccionesDiscover(pushNav = true) {
     if (el) el.style.display = 'none';
   });
 
-  const cols = obtenerColeccionesParaCategoria();
   const cat = estado.discoverIndiceCat || 'Peliculas';
   const sub = estado.discoverIndiceSub || 'Películas';
   const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+  const lblCreadores = cat === 'Peliculas'
+    ? tLang('Directores', 'Directors')
+    : (cat === 'Musica'
+      ? tLang('Artistas', 'Artists')
+      : (cat === 'Juegos'
+        ? tLang('Estudios y Directores', 'Studios & Directors')
+        : (cat === 'Lecturas' ? tLang('Autores', 'Authors') : tLang('Creadores', 'Creators'))));
+
+  const renderColsContent = () => {
+    const key = obtenerClaveColeccionesCat();
+    const extCols = (_EXT_COLECCIONES_DATA?.categorias?.[key]) || [];
+    let cols = obtenerColeccionesParaCategoria();
+    if (extCols.length) {
+      const extMap = new Map(extCols.map(c => [c.titulo.toLowerCase(), c]));
+      cols = cols.map(c => {
+        const match = extMap.get(String(c.titulo || '').toLowerCase());
+        if (match) {
+          return {
+            ...c,
+            coverPoster: c.coverPoster || match.coverPoster || match.items?.[0]?.poster || '',
+            items: (c.items && c.items.length) ? c.items : (match.items || [])
+          };
+        }
+        return c;
+      });
+    }
+
+    const sagas = cols.filter(c => String(c.tipo || '').toLowerCase().includes('saga'));
+    const directores = cols.filter(c => !String(c.tipo || '').toLowerCase().includes('saga'));
+
+    const bodyEl = document.getElementById('discover-collections-sections');
+    if (!bodyEl) return;
+    bodyEl.innerHTML = '';
+
+    const buildGrid = (tituloSec, lista) => {
+      if (!lista.length) return;
+      const h = document.createElement('div');
+      h.className = 'discover-collections-section-title';
+      h.textContent = tituloSec;
+      bodyEl.appendChild(h);
+
+      const grid = document.createElement('div');
+      grid.className = 'discover-collections-grid';
+      lista.forEach(col => {
+        const posterUrl = col.coverPoster || col.items?.[0]?.poster || '';
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'discover-col-card';
+        card.innerHTML = `
+          ${posterUrl ? `<img class="discover-col-poster-img" loading="lazy" src="${esc(posterUrl)}" alt="${esc(col.titulo)}">` : ''}
+          <div class="discover-col-poster-overlay">
+            <span class="discover-col-title">${esc(col.titulo)}</span>
+            <span class="discover-col-desc">${esc(col.desc)}</span>
+          </div>
+        `;
+        card.onclick = () => abrirColeccionDiscover(col);
+        grid.appendChild(card);
+      });
+      bodyEl.appendChild(grid);
+    };
+
+    buildGrid(lblCreadores, directores);
+    buildGrid(tLang('Sagas', 'Sagas'), sagas);
+  };
+
   vCols.innerHTML = `
-    <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px;">
       <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
         <button type="button" class="btn-cal-volver btn-mediary-back" id="btn-cols-volver" title="${tLang('Volver', 'Back')}">
           <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
@@ -300,25 +410,15 @@ function abrirIndiceColeccionesDiscover(pushNav = true) {
         <span>${tLang('Bot Curador', 'Curator Bot')}</span>
       </button>
     </div>
-    <div class="discover-collections-grid" id="discover-collections-grid"></div>
+    <div id="discover-collections-sections"></div>
   `;
 
-  const grid = document.getElementById('discover-collections-grid');
-  cols.forEach(col => {
-    const card = document.createElement('button');
-    card.type = 'button';
-    card.className = 'discover-col-card';
-    const tipoLbl = col.tipo === 'Saga'
-      ? tLang('Saga', 'Saga')
-      : (col.tipo === 'Creador' ? tLang('Creador', 'Creator') : col.tipo);
-    card.innerHTML = `
-      <span class="discover-col-type">${esc(tipoLbl)}</span>
-      <span class="discover-col-title">${esc(col.titulo)}</span>
-      <span class="discover-col-desc">${esc(col.desc)}</span>
-    `;
-    card.onclick = () => abrirColeccionDiscover(col);
-    grid.appendChild(card);
-  });
+  renderColsContent();
+  if (!_EXT_COLECCIONES_DATA) {
+    cargarColeccionesExternasBot().then(() => {
+      if (vCols.style.display === 'block') renderColsContent();
+    });
+  }
 
   vCols.style.display = 'block';
   if (typeof animarEntradaSubtab === 'function') animarEntradaSubtab(vCols);
