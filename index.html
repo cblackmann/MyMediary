@@ -164,7 +164,7 @@
   <link rel="stylesheet" href="./styles/responsive.css?v=267">
   <link rel="stylesheet" href="./styles/themes.css?v=267">
   <link rel="stylesheet" href="./styles/profile-stats.css">
-  <link rel="stylesheet" href="./styles/calendar.css?v=290">
+  <link rel="stylesheet" href="./styles/calendar.css?v=292">
 </head>
 <body>
 <header class="app-header-integrated">
@@ -365,33 +365,33 @@
       <div class="dashboard-vertical-list" id="grid-stats"></div>
     </div> <div id="vista-discover" style="display:none;"></div> <!-- VISTA AMIGOS (PESTAÑA EXCLUSIVA) -->
     <div id="vista-amigos" style="display:none;">
-      <!-- ACCIONES SUPERIORES -->
-      <div class="amigos-top-bar" style="display:flex; justify-content:center; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
-        <button type="button" class="btn-toggle-filter" onclick="copiarMiIdUsuario()" style="height:36px; padding:0 14px; font-size:0.82rem; font-weight:600; display:inline-flex; align-items:center; gap:6px;"><span class="emoji-dyn"><svg style="width:14px;height:14px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z"/></svg></span> <span data-i18n="btn_copiar_mi_id">Copiar mi ID</span></button>
-        <button type="button" class="btn-toggle-filter" onclick="cargarAmigosYSolicitudes(true)" style="height:36px; padding:0 14px; font-size:0.82rem; font-weight:600; display:inline-flex; align-items:center; gap:6px;"><span class="emoji-dyn"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg></span> <span data-i18n="btn_actualizar">Actualizar</span></button>
-      </div>
-
-      <hr class="home-section-divider">
-
       <!-- 1. SECCIÓN: MIS AMIGOS -->
       <div class="home-clean-section" id="seccion-mis-amigos">
-        <div class="home-clean-section-header">
+        <div class="home-clean-section-header" style="justify-content:space-between;">
           <div class="home-clean-title">
             <span class="emoji-dyn"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z"/></svg></span>
             <span data-i18n="amigos_my_friends_title">Mis Amigos</span>
             <span class="pill-count" style="font-size:0.75rem; background:rgba(56,189,248,0.15); color:var(--accent); border-radius:2px; padding:1px 8px; font-weight:800;"><span id="count-mis-amigos">0</span></span>
           </div>
+          <div class="amigos-header-actions">
+            <button type="button" class="btn-amigos-header-icon" onclick="copiarMiIdUsuario()" title="Copiar mi ID" aria-label="Copiar mi ID" data-i18n-title="btn_copiar_mi_id" data-i18n-aria-label="btn_copiar_mi_id">
+              <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75"/></svg>
+            </button>
+            <button type="button" class="btn-amigos-header-icon" onclick="cargarAmigosYSolicitudes(true)" title="Actualizar" aria-label="Actualizar" data-i18n-title="btn_actualizar" data-i18n-aria-label="btn_actualizar">
+              <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+            </button>
+          </div>
         </div>
 
         <!-- i. Agregar amigo por ID (solo cuadro de texto y botón) -->
-        <div style="display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; max-width:540px; margin:0 auto 12px;">
+        <div class="amigos-add-row">
           <input type="search" id="input-buscar-amigo-id" class="form-input" style="flex:1; min-width:200px;" placeholder="Ej: CARLOS-7910 o CJ-1234" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-i18n-placeholder="ph_friend_id_input">
           <button type="button" class="btn-save" style="width:auto; min-height:44px; padding:0 20px;" onclick="enviarSolicitudAmistadPorId()" data-i18n="btn_enviar_solicitud"><svg style="width:14px;height:14px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5v15m7.5-7.5h-15"/></svg> Enviar Solicitud</button>
         </div>
         <div id="msg-buscar-amigo-feedback" style="display:none; font-size:0.82rem; margin-top:-6px; margin-bottom:12px; padding:8px 12px; border-radius:3px; text-align:center;"></div>
 
         <!-- Solicitudes de amistad recibidas (si existen) -->
-        <div id="seccion-solicitudes-pendientes" style="display:none; margin-bottom:14px;">
+        <div id="seccion-solicitudes-pendientes" style="display:none; margin-bottom:16px;">
           <div class="home-clean-section-header">
             <div class="home-clean-title" style="color:#fbbf24; font-size:1.02rem;">
               <span class="emoji-dyn"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.25 13.5h3.86a2.25 2.25 0 0 1 2.012 1.244l.256.512a2.25 2.25 0 0 0 2.013 1.244h3.218a2.25 2.25 0 0 0 2.013-1.244l.256-.512a2.25 2.25 0 0 1 2.013-1.244h3.859m-19.5.338V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18v-4.162c0-.224-.034-.447-.1-.661L19.24 5.338a2.25 2.25 0 0 0-2.15-1.588H6.911a2.25 2.25 0 0 0-2.15 1.588L2.35 13.177a2.25 2.25 0 0 0-.1.661Z"/></svg></span>
@@ -403,23 +403,8 @@
         </div>
 
         <!-- ii. Tarjetas de mis amigos -->
-        <div id="lista-mis-amigos" style="display:flex; flex-direction:column; gap:12px; width:100%; margin-bottom:14px;">
+        <div id="lista-mis-amigos" class="amigos-cards-grid">
           <div style="color:var(--muted); font-size:0.88rem; padding:20px 0; text-align:center;" data-i18n="friends_no_added_yet">No tienes amigos agregados aún. ¡Comparte tu ID para conectarse!</div>
-        </div>
-      </div>
-
-      <hr class="home-section-divider">
-
-      <!-- 4. ÚLTIMOS AGREGADOS DE AMIGOS -->
-      <div class="home-clean-section" id="seccion-feed-amigos">
-        <div class="home-clean-section-header">
-          <div class="home-clean-title">
-            <span class="emoji-dyn"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg></span>
-            <span data-i18n="feed_amigos_title">Últimos Agregados de Amigos</span>
-          </div>
-        </div>
-        <div id="lista-feed-amigos" style="display:flex; flex-direction:column; gap:12px; width:100%;">
-          <div style="color:var(--muted); font-size:0.86rem; padding:20px 0; text-align:center;" data-i18n="friends_loading_news">Cargando novedades de tus amigos...</div>
         </div>
       </div>
     </div>
@@ -3078,7 +3063,7 @@
   <script defer src="./js/core/supabase-api.js"></script>
   <script defer src="./js/features/auth.js"></script>
   <script defer src="./js/features/profile.js"></script>
-  <script defer src="./js/features/friends.js?v=290"></script>
+  <script defer src="./js/features/friends.js?v=292"></script>
   <script defer src="./js/features/notifications.js?v=289"></script>
   <script defer src="./js/features/roulette.js"></script>
   <script defer src="./js/features/home.js"></script>

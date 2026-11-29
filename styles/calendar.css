@@ -2374,6 +2374,186 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
   }
 }
 
+/* ================================================================
+   FRIENDS TAB REFINED LAYOUT & CARDS
+   ================================================================ */
+.amigos-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.btn-amigos-header-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color 0.16s ease, background 0.16s ease, transform 0.12s ease;
+}
+
+.btn-amigos-header-icon:hover {
+  color: var(--text);
+  background: rgba(148, 163, 184, 0.12);
+}
+
+.btn-amigos-header-icon:active {
+  transform: scale(0.93);
+}
+
+.btn-amigos-header-icon .h-icon {
+  width: 19px;
+  height: 19px;
+}
+
+.amigos-add-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  max-width: 560px;
+  margin: 0 auto 16px;
+}
+
+.amigos-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+  width: 100%;
+  margin-bottom: 14px;
+}
+
+.amigo-wide-card.amigo-card-modern {
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.amigo-wide-card.amigo-card-modern:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+}
+
+.amigo-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  position: relative;
+  z-index: 2;
+}
+
+.amigo-card-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.amigo-card-avatar-lg {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  overflow: hidden;
+  background: var(--bg);
+  display: grid;
+  place-items: center;
+  font-size: 1.55rem;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.amigo-card-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.amigo-card-meta .amigo-card-nick {
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+}
+
+.amigo-card-meta .amigo-card-bio {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.amigo-card-top .amigo-card-avg-badge {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.amigo-card-top .amigo-card-avg-val {
+  font-weight: 800;
+  line-height: 1;
+}
+
+.amigo-card-footer {
+  position: relative;
+  z-index: 2;
+}
+
+.amigo-card-footer .amigo-card-regs-btn {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 0.82rem;
+  margin: 0;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 700;
+  width: 100%;
+  box-sizing: border-box;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.amigo-card-footer .amigo-card-regs-btn:hover {
+  border-color: var(--accent);
+}
+
+
 
 
 

@@ -2623,40 +2623,30 @@ function renderizarListaAmigos(amigos) {
     }
 
     return `
-      <div class="amigo-wide-card ${coverClass}" style="${coverStyle} border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:12px; transition:var(--tr); box-shadow:0 2px 8px rgba(0,0,0,0.06); position:relative; overflow:hidden;">
-        <!-- Fila superior: Foto + Nickname interactivo + Bio a la izquierda; Calificación promedio en la esquina superior derecha -->
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; position:relative; z-index:2;">
-          <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
-            <!-- Foto de perfil interactiva -->
-            <div class="friend-avatar-wrap" data-avatar-zoom="${a.avatar || '🦊'}" data-avatar-name="${nickEscaped}" onclick="verPerfilDeAmigo('${emailEscaped}')" style="width:52px; height:52px; border-radius:50%; border:2px solid var(--accent); overflow:hidden; background:var(--bg); display:grid; place-items:center; font-size:1.6rem; flex-shrink:0; cursor:pointer;" title="${l === 'en' ? 'View profile' : 'Ver perfil'}">
+      <div class="amigo-wide-card amigo-card-modern ${coverClass}" style="${coverStyle}">
+        <div class="amigo-card-top">
+          <div class="amigo-card-identity">
+            <div class="friend-avatar-wrap amigo-card-avatar-lg" data-avatar-zoom="${a.avatar || '🦊'}" data-avatar-name="${nickEscaped}" onclick="verPerfilDeAmigo('${emailEscaped}')" title="${l === 'en' ? 'View profile' : 'Ver perfil'}">
               ${avatarHtml}
             </div>
-            <!-- Nickname interactivo (más grande, sin ID) y Bio -->
-            <div style="min-width:0; flex:1;">
-              <div class="amigo-card-nick" style="font-size:1.15rem; font-weight:800; color:var(--text); cursor:pointer; text-decoration:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.25;" onclick="verPerfilDeAmigo('${emailEscaped}')" title="${l === 'en' ? 'View profile' : 'Ver perfil'}">${a.nickname}</div>
-              <div class="amigo-card-bio" style="font-size:0.8rem; color:var(--muted); margin-top:3px; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${a.bio || (l === 'en' ? 'Collecting stories on Mediary' : 'Coleccionando historias en Mediary')}</div>
+            <div class="amigo-card-meta">
+              <div class="amigo-card-nick" onclick="verPerfilDeAmigo('${emailEscaped}')" title="${l === 'en' ? 'View profile' : 'Ver perfil'}">${a.nickname}</div>
+              <div class="amigo-card-bio">${a.bio || (l === 'en' ? 'Collecting stories on Mediary' : 'Coleccionando historias en Mediary')}</div>
             </div>
           </div>
 
-          <!-- Calificación promedio en la esquina superior derecha -->
-          <div class="amigo-card-avg-badge" style="background:var(--bg); border:1px solid var(--border); border-radius:2px; padding:4px 10px; font-size:0.82rem; display:inline-flex; align-items:center; gap:5px; flex-shrink:0; box-shadow:0 1px 3px rgba(0,0,0,0.06);" title="${l === 'en' ? 'Average Rating' : 'Calificación Promedio'}">
-            <span class="amigo-card-avg-star" style="font-size:0.95rem; line-height:1;">${getHeroIcon('star', '', 14)}</span>
-            <span class="amigo-card-avg-val" style="font-weight:800; line-height:1;">${avgRating}</span>
+          <div class="amigo-card-avg-badge" title="${l === 'en' ? 'Average Rating' : 'Calificación Promedio'}">
+            <span class="amigo-card-avg-star">${getHeroIcon('star', '', 13)}</span>
+            <span class="amigo-card-avg-val">${avgRating}</span>
           </div>
         </div>
 
-        <!-- Botón intermedio: "Ver Registros (N)" -->
-        <button type="button" class="btn-today-pill amigo-card-regs-btn" style="height:36px; padding:0 14px; font-size:0.82rem; margin:0; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:2px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px; font-weight:700; width:100%; transition:var(--tr); box-sizing:border-box; position:relative; z-index:2;" onclick="abrirModalRegistrosAmigo('${emailEscaped}', '${nickEscaped}')" title="${l === 'en' ? 'View friend records' : 'Ver registros de ' + nickEscaped}">
-          <span>${getHeroIcon('book-open', '', 16)}</span>
-          <span>${l === 'en' ? `View Records (${totalRegs})` : `Ver Registros (${totalRegs})`}</span>
-        </button>
-
-        <!-- Botón inferior: "Mezclar Watchlists" con colores de acento claros y alta legibilidad -->
-        <button type="button" class="ruleta-btn-girar-banner" style="height:38px; padding:0 14px; font-size:0.82rem; margin:0; width:100%; border-radius:3px; display:inline-flex; align-items:center; justify-content:center; gap:8px; font-weight:700; background:var(--accent); color:var(--accent-contrast); border:none; box-shadow:0 2px 8px rgba(var(--accent-rgb),0.25); cursor:pointer; box-sizing:border-box; position:relative; z-index:2;" onclick="abrirModalRuleta('Peliculas', '${emailEscaped}')" title="${l === 'en' ? 'Mix Watchlists with ' + nickEscaped : 'Mezclar Watchlists con ' + nickEscaped}">
-          <span>${getHeroIcon('film', '', 16)}</span>
-          <span>${l === 'en' ? 'Mix Watchlists' : 'Mezclar Watchlists'}</span>
-          <span>${getHeroIcon('arrow-path-rounded-square', '', 16)}</span>
-        </button>
+        <div class="amigo-card-footer">
+          <button type="button" class="btn-today-pill amigo-card-regs-btn" onclick="abrirModalRegistrosAmigo('${emailEscaped}', '${nickEscaped}')" title="${l === 'en' ? 'View friend records' : 'Ver registros de ' + nickEscaped}">
+            <span>${getHeroIcon('book-open', '', 15)}</span>
+            <span>${l === 'en' ? `View Records (${totalRegs})` : `Ver Registros (${totalRegs})`}</span>
+          </button>
+        </div>
       </div>
     `;
   }).join('');
