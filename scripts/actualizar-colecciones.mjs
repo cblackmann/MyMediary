@@ -10,34 +10,57 @@ const OUT_FILE = path.join(ROOT, 'data', 'colecciones.json');
 const TMDB_K = process.env.TMDB_API_KEY || '15d2ea6d0dc1d476efbca3eba2b9bbfb';
 const RAWG_K = process.env.RAWG_API_KEY || 'c542e67aec3a4340908f9de9e86038af';
 
-async function getJson(url, timeoutMs = 12000, retries = 1) {
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), timeoutMs);
-    try {
-      const r = await fetch(url, {
-        signal: ctrl.signal,
-        headers: { 'User-Agent': 'MyMediary-CollectionsBot/1.0' }
-      });
-      if (!r.ok) {
-        if (attempt < retries && (r.status === 429 || r.status >= 500)) {
-          await new Promise(res => setTimeout(res, 600));
+let _activeFetches = 0;
+const _fetchQueue = [];
+const MAX_CONCURRENT_FETCHES = 16;
+
+function acquireFetchSlot() {
+  if (_activeFetches < MAX_CONCURRENT_FETCHES) {
+    _activeFetches++;
+    return Promise.resolve();
+  }
+  return new Promise(resolve => _fetchQueue.push(() => { _activeFetches++; resolve(); }));
+}
+
+function releaseFetchSlot() {
+  _activeFetches--;
+  const next = _fetchQueue.shift();
+  if (next) next();
+}
+
+async function getJson(url, timeoutMs = 15000, retries = 2) {
+  await acquireFetchSlot();
+  try {
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        const r = await fetch(url, {
+          signal: ctrl.signal,
+          headers: { 'User-Agent': 'MyMediary-CollectionsBot/1.0' }
+        });
+        if (!r.ok) {
+          if (attempt < retries && (r.status === 429 || r.status >= 500)) {
+            await new Promise(res => setTimeout(res, 600 * (attempt + 1)));
+            continue;
+          }
+          return null;
+        }
+        return await r.json();
+      } catch {
+        if (attempt < retries) {
+          await new Promise(res => setTimeout(res, 500 * (attempt + 1)));
           continue;
         }
         return null;
+      } finally {
+        clearTimeout(t);
       }
-      return await r.json();
-    } catch {
-      if (attempt < retries) {
-        await new Promise(res => setTimeout(res, 400));
-        continue;
-      }
-      return null;
-    } finally {
-      clearTimeout(t);
     }
+    return null;
+  } finally {
+    releaseFetchSlot();
   }
-  return null;
 }
 
 const sortByYearAsc = (a, b) => {
@@ -234,21 +257,130 @@ async function fetchTmdbDirector(name, desc) {
   };
 }
 
-async function fetchTmdbSeriesList(titulo, query, desc, tipo = 'Saga', creatorFilter = '') {
-  const s = await getJson(`https://api.themoviedb.org/3/search/tv?api_key=${TMDB_K}&query=${encodeURIComponent(query)}&language=es-ES`);
-  const list = (s?.results || []).filter(t => t.poster_path).slice(0, 12);
-  const items = list.map(t => ({
-    idRef: `tmdb_${t.id}`,
-    tituloOriginal: t.name || t.original_name || '',
-    tituloIngles: '',
-    creador: creatorFilter || '',
-    anio: t.first_air_date ? t.first_air_date.substring(0, 4) : '',
-    _date: t.first_air_date || '9999',
-    sinopsis: t.overview || '',
-    poster: `https://image.tmdb.org/t/p/w342${t.poster_path}`
-  })).sort(sortByYearAsc).map(({ _date, ...rest }) => rest);
+const TV_EXCLUDED_GENRES = new Set([10767, 10763, 10764]); // Talk, News, Reality
+
+function mapTvDetailToItem(detEn, detEs, fallbackCreator = '') {
+  if (!detEn?.id || !detEn.first_air_date || !detEn.poster_path) return null;
+  const genres = Array.isArray(detEn.genres) ? detEn.genres.map(g => g.id) : [];
+  if (genres.some(g => TV_EXCLUDED_GENRES.has(g))) return null;
+  if (genres.includes(99) && Number(detEn.vote_count || 0) < 150) return null;
+  if (['Talk Show', 'News', 'Reality', 'Video'].includes(detEn.type)) return null;
+  if (Number(detEn.vote_count || 0) < 15) return null;
+
+  const origRaw = detEn.original_name || detEs?.original_name || detEn.name || '';
+  const tituloOriginal = isLatinScript(origRaw) ? origRaw : (detEn.name || detEs?.name || origRaw);
+  const localized = detEs?.name || detEn.name || '';
+  const tituloIngles = (localized && localized !== tituloOriginal) ? localized : '';
+  const creators = (detEn.created_by || []).map(c => c.name).filter(Boolean);
+  const creador = creators.length ? creators.slice(0, 2).join(', ') : fallbackCreator;
+
+  return {
+    idRef: `tmdb_${detEn.id}`,
+    tituloOriginal,
+    tituloIngles,
+    creador,
+    anio: detEn.first_air_date.substring(0, 4),
+    _date: detEn.first_air_date,
+    sinopsis: detEs?.overview || detEn.overview || '',
+    poster: `https://image.tmdb.org/t/p/w342${detEn.poster_path}`
+  };
+}
+
+async function fetchTmdbTvCreator(names, titulo, desc) {
+  const nameList = Array.isArray(names) ? names : [names];
+  const people = [];
+  for (const n of nameList) {
+    const s = await getJson(`https://api.themoviedb.org/3/search/person?api_key=${TMDB_K}&query=${encodeURIComponent(n)}&language=en-US`);
+    const results = s?.results || [];
+    const person = results.find(r => r.name?.toLowerCase() === n.toLowerCase()) || results[0];
+    if (person?.id) people.push(person);
+  }
+  if (!people.length) return null;
+
+  const personIds = new Set(people.map(p => p.id));
+  const creditsList = await Promise.all(
+    people.map(p => getJson(`https://api.themoviedb.org/3/person/${p.id}/tv_credits?api_key=${TMDB_K}&language=en-US`))
+  );
+
+  const candidateIds = new Set();
+  const explicitCreatorIds = new Set();
+  const allowedJobs = new Set(['Creator', 'Original Series Creator', 'Showrunner', 'Developer', 'Executive Producer', 'Writer', 'Director', 'Series Director']);
+  for (const creds of creditsList) {
+    for (const c of (creds?.crew || [])) {
+      if (!c?.id || !c.first_air_date || !c.poster_path) continue;
+      if (allowedJobs.has(c.job)) candidateIds.add(c.id);
+      if (['Creator', 'Original Series Creator', 'Showrunner', 'Developer'].includes(c.job)) {
+        explicitCreatorIds.add(c.id);
+      }
+    }
+  }
+
+  const idsArr = Array.from(candidateIds);
+  const items = [];
+  const BATCH = 15;
+  for (let i = 0; i < idsArr.length; i += BATCH) {
+    const chunk = idsArr.slice(i, i + BATCH);
+    const pairs = await Promise.all(
+      chunk.map(tid => Promise.all([
+        getJson(`https://api.themoviedb.org/3/tv/${tid}?api_key=${TMDB_K}&language=en-US`),
+        getJson(`https://api.themoviedb.org/3/tv/${tid}?api_key=${TMDB_K}&language=es-ES`)
+      ]))
+    );
+    for (const [detEn, detEs] of pairs) {
+      if (!detEn?.id) continue;
+      const isCreatedBy = (detEn.created_by || []).some(cb => personIds.has(cb.id)) || explicitCreatorIds.has(detEn.id);
+      if (!isCreatedBy) continue;
+      const item = mapTvDetailToItem(detEn, detEs, titulo);
+      if (item) items.push(item);
+    }
+  }
+
+  items.sort(sortByYearAsc);
   if (!items.length) return null;
-  return { id: `col_tv_${query.toLowerCase().replace(/[^a-z0-9]/g, '')}`, titulo, tipo, query, desc, coverPoster: items[0]?.poster || '', items };
+  const finalItems = items.map(({ _date, ...rest }) => rest);
+  const profilePerson = people.find(p => p.profile_path);
+  const coverPoster = profilePerson ? `https://image.tmdb.org/t/p/w342${profilePerson.profile_path}` : (finalItems[0]?.poster || '');
+
+  return {
+    id: `col_tv_dir_${people[0].id}`,
+    titulo,
+    tipo: 'Creador',
+    query: titulo,
+    desc,
+    coverPoster,
+    items: finalItems
+  };
+}
+
+async function fetchTmdbTvCuratedList({ id, titulo, query, desc, tvIds = [], coverTvId = null, tipo = 'Saga' }) {
+  const uniqueIds = Array.from(new Set(tvIds));
+  const items = [];
+  let coverPoster = '';
+  const BATCH = 15;
+
+  for (let i = 0; i < uniqueIds.length; i += BATCH) {
+    const chunk = uniqueIds.slice(i, i + BATCH);
+    const pairs = await Promise.all(
+      chunk.map(tid => Promise.all([
+        getJson(`https://api.themoviedb.org/3/tv/${tid}?api_key=${TMDB_K}&language=en-US`),
+        getJson(`https://api.themoviedb.org/3/tv/${tid}?api_key=${TMDB_K}&language=es-ES`)
+      ]))
+    );
+    for (const [detEn, detEs] of pairs) {
+      if (!detEn?.id) continue;
+      if (detEn.id === coverTvId && detEn.poster_path) {
+        coverPoster = `https://image.tmdb.org/t/p/w342${detEn.poster_path}`;
+      }
+      const item = mapTvDetailToItem(detEn, detEs, '');
+      if (item) items.push(item);
+    }
+  }
+
+  items.sort(sortByYearAsc);
+  if (!items.length) return null;
+  const finalItems = items.map(({ _date, ...rest }) => rest);
+  if (!coverPoster) coverPoster = finalItems[0]?.poster || '';
+  return { id, titulo, tipo, query: query || titulo, desc, coverPoster, items: finalItems };
 }
 
 async function fetchMusicArtistAlbums(artist, desc) {
@@ -599,11 +731,191 @@ async function main() {
   ];
 
   const seriesTasks = [
-    fetchTmdbSeriesList('Vince Gilligan', 'Breaking Bad', 'Breaking Bad & Better Call Saul', 'Creador', 'Vince Gilligan'),
-    fetchTmdbSeriesList('Star Wars (Series)', 'Mandalorian', 'Series del universo Star Wars', 'Saga'),
-    fetchTmdbSeriesList('Juego de Tronos', 'Game of Thrones', 'Westeros y House of the Dragon', 'Saga'),
-    fetchTmdbSeriesList('Mike Flanagan', 'Haunting of Hill House', 'Terror psicológico', 'Creador', 'Mike Flanagan'),
-    fetchTmdbSeriesList('David Fincher', 'Mindhunter', 'Suspenso y crimen', 'Creador', 'David Fincher')
+    // Categoría 1: Creadores y Showrunners (20)
+    fetchTmdbTvCreator('Vince Gilligan', 'Vince Gilligan', 'Series creadas por Vince Gilligan en orden'),
+    fetchTmdbTvCreator('Damon Lindelof', 'Damon Lindelof', 'Series creadas por Damon Lindelof en orden'),
+    fetchTmdbTvCreator('David Simon', 'David Simon', 'Series creadas por David Simon en orden'),
+    fetchTmdbTvCreator('Michael Schur', 'Michael Schur', 'Comedias creadas por Michael Schur en orden'),
+    fetchTmdbTvCreator('Shonda Rhimes', 'Shonda Rhimes', 'Series creadas por Shonda Rhimes en orden'),
+    fetchTmdbTvCreator('Phoebe Waller-Bridge', 'Phoebe Waller-Bridge', 'Series creadas por Phoebe Waller-Bridge en orden'),
+    fetchTmdbTvCreator('Mike Flanagan', 'Mike Flanagan', 'Terror y drama creado por Mike Flanagan en orden'),
+    fetchTmdbTvCreator('Jesse Armstrong', 'Jesse Armstrong', 'Series creadas por Jesse Armstrong en orden'),
+    fetchTmdbTvCreator('Amy Sherman-Palladino', 'Amy Sherman-Palladino', 'Series creadas por Amy Sherman-Palladino en orden'),
+    fetchTmdbTvCreator('David Chase', 'David Chase', 'Series creadas por David Chase en orden'),
+    fetchTmdbTvCreator('Aaron Sorkin', 'Aaron Sorkin', 'Series creadas por Aaron Sorkin en orden'),
+    fetchTmdbTvCreator('Ryan Murphy', 'Ryan Murphy', 'Series creadas por Ryan Murphy en orden'),
+    fetchTmdbTvCreator('Taylor Sheridan', 'Taylor Sheridan', 'Series creadas por Taylor Sheridan en orden'),
+    fetchTmdbTvCreator('Matthew Weiner', 'Matthew Weiner', 'Series creadas por Matthew Weiner en orden'),
+    fetchTmdbTvCreator('Sally Wainwright', 'Sally Wainwright', 'Series creadas por Sally Wainwright en orden'),
+    fetchTmdbTvCreator('Greg Daniels', 'Greg Daniels', 'Comedias y series creadas por Greg Daniels en orden'),
+    fetchTmdbTvCreator(['Lisa Joy', 'Jonathan Nolan'], 'Lisa Joy & Jonathan Nolan', 'Series creadas por Lisa Joy y Jonathan Nolan'),
+    fetchTmdbTvCreator('Charlie Brooker', 'Charlie Brooker', 'Series creadas por Charlie Brooker en orden'),
+    fetchTmdbTvCreator('Bill Lawrence', 'Bill Lawrence', 'Series creadas por Bill Lawrence en orden'),
+    fetchTmdbTvCreator(['Marta Kauffman', 'David Crane'], 'Marta Kauffman & David Crane', 'Comedias creadas por Marta Kauffman y David Crane'),
+
+    // Categoría 2: Sagas y Universos (10)
+    fetchTmdbTvCuratedList({
+      id: 'col_tv_saga_breaking_bad',
+      titulo: 'Universo Breaking Bad',
+      query: 'Breaking Bad',
+      desc: 'Breaking Bad y Better Call Saul en orden de estreno',
+      tvIds: [1396, 60059],
+      coverTvId: 1396
+    }),
+    fetchTmdbTvCuratedList({
+      id: 'col_tv_saga_westeros',
+      titulo: 'Universo Westeros (Game of Thrones)',
+      query: 'Game of Thrones',
+      desc: 'Game of Thrones y House of the Dragon en orden',
+      tvIds: [1399, 94997],
+      coverTvId: 1399
+    }),
+    fetchTmdbTvCuratedList({
+      id: 'col_tv_saga_star_wars',
+      titulo: 'Universo Star Wars (Series)',
+      query: 'Star Wars',
+      desc: 'Series animadas y live-action de Star Wars en orden',
+      tvIds: [4194, 60554, 82856, 105971, 115036, 92830, 83867, 114461, 114479, 202879],
+      coverTvId: 82856
+    }),
+    fetchTmdbTvCuratedList({
+      id: 'col_tv_saga_marvel',
+      titulo: 'Universo Marvel (Series)',
+      query: 'Marvel',
+      desc: 'Series oficiales del universo Marvel en orden',
+      tvIds: [61889, 38472, 67178, 85271, 88396, 84958, 91363, 88329, 92749, 92782, 92783, 138501, 202555],
+      coverTvId: 84958
+    }),
+    fetchTmdbTvCuratedList({
+      id: 'col_tv_saga_walking_dead',
+      titulo: 'Universo The Walking Dead',
+      query: 'The Walking Dead',
+      desc: 'Serie principal y spin-offs oficiales en orden',
+      tvIds: [1402, 62286, 94305, 136248, 194583, 211684, 206586],
+      coverTvId: 1402
+    }),
+    fetchTmdbTvCuratedList({
+      id: 'col_tv_saga_yellowstone',
+      titulo: 'Universo Yellowstone',
+      query: 'Yellowstone',
+      desc: 'Yellowstone, 1883 y 1923 en orden de estreno',
+      tvIds: [73586, 118357, 157744],
+      coverTvId: 73586
+    }),
+    fetchTmdbTvCuratedList({
+      id: 'col_tv_saga_witcher',
+      titulo: 'Universo The Witcher',
+      query: 'The Witcher',
+      desc: 'Series oficiales del Continente en orden',
+      tvIds: [71912, 106541],
+      coverTvId: 71912
+    }),
+    fetchTmdbTvCuratedList({
+      id: 'col_tv_saga_doctor_who',
+      titulo: 'Universo Doctor Who',
+      query: 'Doctor Who',
+      desc: 'Serie clásica, era moderna y spin-offs oficiales',
+      tvIds: [121, 57243, 424, 203, 239770],
+      coverTvId: 57243
+    }),
+    fetchTmdbTvCuratedList({
+      id: 'col_tv_saga_star_trek',
+      titulo: 'Universo Star Trek',
+      query: 'Star Trek',
+      desc: 'Series principales de la flota estelar en orden',
+      tvIds: [253, 655, 580, 1855, 314, 67198, 85949, 103516],
+      coverTvId: 655
+    }),
+    fetchTmdbTvCuratedList({
+      id: 'col_tv_saga_avatar',
+      titulo: 'Universo Avatar',
+      query: 'Avatar',
+      desc: 'La Leyenda de Aang, Korra y live-action en orden',
+      tvIds: [246, 33880, 82452],
+      coverTvId: 246
+    }),
+
+    // Categoría 2: Grupos por Género (10)
+    fetchTmdbTvCuratedList({
+      id: 'col_tv_gen_sitcoms',
+      titulo: 'Sitcoms Icónicas',
+      query: 'Sitcom',
+      desc: 'Comedias televisivas imprescindibles en orden',
+      tvIds: [1400, 1668, 3452, 4589, 2316, 8592, 18347, 48891, 61662, 125935],
+      coverTvId: 2316
+    }),
+    fetchTmdbTvCuratedList({
+      id: 'col_tv_gen_crimen',
+      titulo: 'Crimen y Drama Criminal',
+      query: 'Crime',
+      desc: 'Grandes dramas criminales de la televisión',
+      tvIds: [1398, 1438, 1396, 60059, 46648, 60622, 67744, 60574, 63351, 69740],
+      coverTvId: 1398
+    }),
+    fetchTmdbTvCuratedList({
+      id: 'col_tv_gen_scifi',
+      titulo: 'Ciencia Ficción y Distopías',
+      query: 'Sci-Fi',
+      desc: 'Mundos futuristas, misterio y distopías en orden',
+      tvIds: [4087, 1972, 4607, 1705, 42009, 63639, 63247, 70523, 95396, 125988],
+      coverTvId: 95396
+    }),
+    fetchTmdbTvCuratedList({
+      id: 'col_tv_gen_fantasia',
+      titulo: 'Fantasía Épica y Sobrenatural',
+      query: 'Fantasy',
+      desc: 'Reinos mágicos, mitología y mundos sobrenaturales',
+      tvIds: [95, 1622, 1399, 66732, 71912, 68507, 85720, 90802, 94997, 84773],
+      coverTvId: 66732
+    }),
+    fetchTmdbTvCuratedList({
+      id: 'col_tv_gen_terror',
+      titulo: 'Terror y Suspenso Psicológico',
+      query: 'Horror',
+      desc: 'Horror atmosférico y thrillers psicológicos en orden',
+      tvIds: [1920, 1413, 40008, 54671, 72844, 92507, 97400, 117488, 124364],
+      coverTvId: 72844
+    }),
+    fetchTmdbTvCuratedList({
+      id: 'col_tv_gen_medico',
+      titulo: 'Drama Médico',
+      query: 'Medical',
+      desc: 'Series hospitalarias y drama médico en orden',
+      tvIds: [4588, 4556, 1408, 1416, 18125, 39793, 59659, 71712, 133478, 250307],
+      coverTvId: 1408
+    }),
+    fetchTmdbTvCuratedList({
+      id: 'col_tv_gen_politico',
+      titulo: 'Drama Político y Legal',
+      query: 'Political',
+      desc: 'Poder, tribunales e intriga política en orden',
+      tvIds: [688, 1435, 37680, 1407, 40075, 39269, 1425, 46533, 76331, 205050],
+      coverTvId: 76331
+    }),
+    fetchTmdbTvCuratedList({
+      id: 'col_tv_gen_animacion',
+      titulo: 'Animación para Adultos',
+      query: 'Adult Animation',
+      desc: 'Sátira, ciencia ficción y animación adulta en orden',
+      tvIds: [456, 2190, 615, 10283, 32726, 60625, 61222, 86831, 95557, 94605],
+      coverTvId: 94605
+    }),
+    fetchTmdbTvCuratedList({
+      id: 'col_tv_gen_miniseries',
+      titulo: 'Miniseries Imprescindibles',
+      query: 'Miniseries',
+      desc: 'Historias cerradas y miniseries aclamadas en orden',
+      tvIds: [4613, 1427, 1431, 61569, 66276, 66292, 70574, 87108, 79788, 87739],
+      coverTvId: 87108
+    }),
+    fetchTmdbTvCuratedList({
+      id: 'col_tv_gen_kdrama',
+      titulo: 'K-Dramas Esenciales',
+      query: 'K-Drama',
+      desc: 'Series coreanas esenciales en orden de estreno',
+      tvIds: [64010, 65143, 67915, 78173, 75820, 94796, 70593, 93405, 99966, 136283],
+      coverTvId: 93405
+    })
   ];
 
   const musicaTasks = [

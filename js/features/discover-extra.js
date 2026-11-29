@@ -52,12 +52,46 @@ const COLECCIONES_DISCOVER_BASE = {
     { id: 'col_saga_shrek', titulo: 'Shrek', tipo: 'Saga', query: 'Shrek', desc: 'Saga animada' }
   ],
   Series: [
-    { id: 'col_gilligan', titulo: 'Vince Gilligan', tipo: 'Creador', query: 'Breaking Bad', desc: 'Breaking Bad & Better Call Saul' },
-    { id: 'col_flanagan', titulo: 'Mike Flanagan', tipo: 'Creador', query: 'Haunting of Hill House', desc: 'Terror psicológico' },
-    { id: 'col_fincher', titulo: 'David Fincher', tipo: 'Creador', query: 'Mindhunter', desc: 'Suspenso y crimen' },
-    { id: 'col_sw_tv', titulo: 'Star Wars (Series)', tipo: 'Saga', query: 'Mandalorian', desc: 'Andor, Ahsoka y más' },
-    { id: 'col_got', titulo: 'Juego de Tronos', tipo: 'Saga', query: 'Game of Thrones', desc: 'Westeros y House of the Dragon' },
-    { id: 'col_stranger', titulo: 'Misterio & Sci-Fi', tipo: 'Saga', query: 'Stranger Things', desc: 'Fenómenos y suspenso' }
+    { id: 'col_tv_vincegilligan', titulo: 'Vince Gilligan', tipo: 'Creador', query: 'Vince Gilligan', desc: 'Series creadas por Vince Gilligan en orden' },
+    { id: 'col_tv_damonlindelof', titulo: 'Damon Lindelof', tipo: 'Creador', query: 'Damon Lindelof', desc: 'Series creadas por Damon Lindelof en orden' },
+    { id: 'col_tv_davidsimon', titulo: 'David Simon', tipo: 'Creador', query: 'David Simon', desc: 'Series creadas por David Simon en orden' },
+    { id: 'col_tv_michaelschur', titulo: 'Michael Schur', tipo: 'Creador', query: 'Michael Schur', desc: 'Comedias creadas por Michael Schur en orden' },
+    { id: 'col_tv_shondarhimes', titulo: 'Shonda Rhimes', tipo: 'Creador', query: 'Shonda Rhimes', desc: 'Series creadas por Shonda Rhimes en orden' },
+    { id: 'col_tv_phoebewallerbridge', titulo: 'Phoebe Waller-Bridge', tipo: 'Creador', query: 'Phoebe Waller-Bridge', desc: 'Series creadas por Phoebe Waller-Bridge en orden' },
+    { id: 'col_tv_mikeflanagan', titulo: 'Mike Flanagan', tipo: 'Creador', query: 'Mike Flanagan', desc: 'Terror y drama creado por Mike Flanagan en orden' },
+    { id: 'col_tv_jessearmstrong', titulo: 'Jesse Armstrong', tipo: 'Creador', query: 'Jesse Armstrong', desc: 'Series creadas por Jesse Armstrong en orden' },
+    { id: 'col_tv_amyshermanpalladino', titulo: 'Amy Sherman-Palladino', tipo: 'Creador', query: 'Amy Sherman-Palladino', desc: 'Series creadas por Amy Sherman-Palladino en orden' },
+    { id: 'col_tv_davidchase', titulo: 'David Chase', tipo: 'Creador', query: 'David Chase', desc: 'Series creadas por David Chase en orden' },
+    { id: 'col_tv_aaronsorkin', titulo: 'Aaron Sorkin', tipo: 'Creador', query: 'Aaron Sorkin', desc: 'Series creadas por Aaron Sorkin en orden' },
+    { id: 'col_tv_ryanmurphy', titulo: 'Ryan Murphy', tipo: 'Creador', query: 'Ryan Murphy', desc: 'Series creadas por Ryan Murphy en orden' },
+    { id: 'col_tv_taylorsheridan', titulo: 'Taylor Sheridan', tipo: 'Creador', query: 'Taylor Sheridan', desc: 'Series creadas por Taylor Sheridan en orden' },
+    { id: 'col_tv_matthewweiner', titulo: 'Matthew Weiner', tipo: 'Creador', query: 'Matthew Weiner', desc: 'Series creadas por Matthew Weiner en orden' },
+    { id: 'col_tv_sallywainwright', titulo: 'Sally Wainwright', tipo: 'Creador', query: 'Sally Wainwright', desc: 'Series creadas por Sally Wainwright en orden' },
+    { id: 'col_tv_gregdaniels', titulo: 'Greg Daniels', tipo: 'Creador', query: 'Greg Daniels', desc: 'Comedias y series creadas por Greg Daniels en orden' },
+    { id: 'col_tv_joynolan', titulo: 'Lisa Joy & Jonathan Nolan', tipo: 'Creador', query: 'Lisa Joy & Jonathan Nolan', desc: 'Series creadas por Lisa Joy y Jonathan Nolan' },
+    { id: 'col_tv_charliebrooker', titulo: 'Charlie Brooker', tipo: 'Creador', query: 'Charlie Brooker', desc: 'Series creadas por Charlie Brooker en orden' },
+    { id: 'col_tv_billlawrence', titulo: 'Bill Lawrence', tipo: 'Creador', query: 'Bill Lawrence', desc: 'Series creadas por Bill Lawrence en orden' },
+    { id: 'col_tv_kauffmancrane', titulo: 'Marta Kauffman & David Crane', tipo: 'Creador', query: 'Marta Kauffman & David Crane', desc: 'Comedias creadas por Marta Kauffman y David Crane' },
+    { id: 'col_tv_saga_breaking_bad', titulo: 'Universo Breaking Bad', tipo: 'Saga', query: 'Breaking Bad', desc: 'Breaking Bad y Better Call Saul en orden de estreno' },
+    { id: 'col_tv_saga_westeros', titulo: 'Universo Westeros (Game of Thrones)', tipo: 'Saga', query: 'Game of Thrones', desc: 'Game of Thrones y House of the Dragon en orden' },
+    { id: 'col_tv_saga_star_wars', titulo: 'Universo Star Wars (Series)', tipo: 'Saga', query: 'Star Wars', desc: 'Series animadas y live-action de Star Wars en orden' },
+    { id: 'col_tv_saga_marvel', titulo: 'Universo Marvel (Series)', tipo: 'Saga', query: 'Marvel', desc: 'Series oficiales del universo Marvel en orden' },
+    { id: 'col_tv_saga_walking_dead', titulo: 'Universo The Walking Dead', tipo: 'Saga', query: 'The Walking Dead', desc: 'Serie principal y spin-offs oficiales en orden' },
+    { id: 'col_tv_saga_yellowstone', titulo: 'Universo Yellowstone', tipo: 'Saga', query: 'Yellowstone', desc: 'Yellowstone, 1883 y 1923 en orden de estreno' },
+    { id: 'col_tv_saga_witcher', titulo: 'Universo The Witcher', tipo: 'Saga', query: 'The Witcher', desc: 'Series oficiales del Continente en orden' },
+    { id: 'col_tv_saga_doctor_who', titulo: 'Universo Doctor Who', tipo: 'Saga', query: 'Doctor Who', desc: 'Serie clásica, era moderna y spin-offs oficiales' },
+    { id: 'col_tv_saga_star_trek', titulo: 'Universo Star Trek', tipo: 'Saga', query: 'Star Trek', desc: 'Series principales de la flota estelar en orden' },
+    { id: 'col_tv_saga_avatar', titulo: 'Universo Avatar', tipo: 'Saga', query: 'Avatar', desc: 'La Leyenda de Aang, Korra y live-action en orden' },
+    { id: 'col_tv_gen_sitcoms', titulo: 'Sitcoms Icónicas', tipo: 'Saga', query: 'Sitcom', desc: 'Comedias televisivas imprescindibles en orden' },
+    { id: 'col_tv_gen_crimen', titulo: 'Crimen y Drama Criminal', tipo: 'Saga', query: 'Crime', desc: 'Grandes dramas criminales de la televisión' },
+    { id: 'col_tv_gen_scifi', titulo: 'Ciencia Ficción y Distopías', tipo: 'Saga', query: 'Sci-Fi', desc: 'Mundos futuristas, misterio y distopías en orden' },
+    { id: 'col_tv_gen_fantasia', titulo: 'Fantasía Épica y Sobrenatural', tipo: 'Saga', query: 'Fantasy', desc: 'Reinos mágicos, mitología y mundos sobrenaturales' },
+    { id: 'col_tv_gen_terror', titulo: 'Terror y Suspenso Psicológico', tipo: 'Saga', query: 'Horror', desc: 'Horror atmosférico y thrillers psicológicos en orden' },
+    { id: 'col_tv_gen_medico', titulo: 'Drama Médico', tipo: 'Saga', query: 'Medical', desc: 'Series hospitalarias y drama médico en orden' },
+    { id: 'col_tv_gen_politico', titulo: 'Drama Político y Legal', tipo: 'Saga', query: 'Political', desc: 'Poder, tribunales e intriga política en orden' },
+    { id: 'col_tv_gen_animacion', titulo: 'Animación para Adultos', tipo: 'Saga', query: 'Adult Animation', desc: 'Sátira, ciencia ficción y animación adulta en orden' },
+    { id: 'col_tv_gen_miniseries', titulo: 'Miniseries Imprescindibles', tipo: 'Saga', query: 'Miniseries', desc: 'Historias cerradas y miniseries aclamadas en orden' },
+    { id: 'col_tv_gen_kdrama', titulo: 'K-Dramas Esenciales', tipo: 'Saga', query: 'K-Drama', desc: 'Series coreanas esenciales en orden de estreno' }
   ],
   Musica: [
     { id: 'col_radiohead', titulo: 'Radiohead', tipo: 'Creador', query: 'Radiohead', desc: 'Rock alternativo esencial' },
@@ -118,7 +152,7 @@ let _EXT_COLECCIONES_PROMISE = null;
 function cargarColeccionesExternasBot() {
   if (_EXT_COLECCIONES_DATA) return Promise.resolve(_EXT_COLECCIONES_DATA);
   if (_EXT_COLECCIONES_PROMISE) return _EXT_COLECCIONES_PROMISE;
-  _EXT_COLECCIONES_PROMISE = fetch('./data/colecciones.json?v=314')
+  _EXT_COLECCIONES_PROMISE = fetch('./data/colecciones.json?v=315')
     .then(r => (r.ok ? r.json() : null))
     .then(data => {
       if (data && data.categorias) {
