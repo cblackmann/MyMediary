@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mediary-pwa-v288';
+const CACHE_NAME = 'mediary-pwa-v289';
 const IMAGE_CACHE_NAME = 'mediary-images-v1';
 const MAX_IMAGE_ENTRIES = 120;
 

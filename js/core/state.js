@@ -1074,6 +1074,8 @@ function mostrarToastPersonalizado(txt) {
   if (old) old.remove();
   const tBox = document.createElement('div');
   tBox.className = 'toast-popup';
+  tBox.style.touchAction = 'none';
+  tBox.style.userSelect = 'none';
   let cleanTxt = String(txt || '').trim();
   let toastIcon = (typeof getHeroIcon === 'function') ? getHeroIcon('sparkles', '', 18) : '';
   const m = cleanTxt.match(/^(\p{Extended_Pictographic}|[\u2600-\u27bf\u2300-\u23ff\u2b50-\u2b55★☆✓✕✖➔➕➖✅🔐☁✂🎯👑🗑🏷📋⭐💬])+\s*/u);
@@ -1085,12 +1087,69 @@ function mostrarToastPersonalizado(txt) {
   cleanTxt = cleanTxt.replace(/[\p{Extended_Pictographic}\u2600-\u27bf\u2300-\u23ff\u2b50-\u2b55★☆✓✕✖➔➕➖✅🔐☁✂🎯👑🗑🏷📋⭐💬]/gu, '').trim();
   tBox.innerHTML = `<span class="emoji-dyn">${toastIcon}</span><span>${cleanTxt}</span>`;
   document.body.appendChild(tBox);
-  setTimeout(() => {
-    tBox.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+
+  let dismissed = false;
+  const dismissToast = (dx = 0, dy = -24) => {
+    if (dismissed) return;
+    dismissed = true;
+    tBox.style.transition = 'opacity 0.22s ease, transform 0.22s ease';
     tBox.style.opacity = '0';
-    tBox.style.transform = 'translateY(-20px)';
-    setTimeout(() => tBox.remove(), 400);
-  }, 3000);
+    tBox.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+    setTimeout(() => { try { tBox.remove(); } catch (_) {} }, 230);
+  };
+
+  let startX = 0, startY = 0, curDx = 0, curDy = 0, dragging = false;
+  const onStart = (x, y) => {
+    if (dismissed) return;
+    dragging = true;
+    startX = x;
+    startY = y;
+    curDx = 0;
+    curDy = 0;
+    tBox.style.transition = 'none';
+  };
+  const onMove = (x, y) => {
+    if (!dragging || dismissed) return;
+    curDx = x - startX;
+    curDy = Math.min(20, y - startY);
+    const dist = Math.max(Math.abs(curDx), Math.abs(Math.min(0, curDy)));
+    tBox.style.transform = `translate3d(${curDx}px, ${curDy}px, 0)`;
+    tBox.style.opacity = String(Math.max(0.25, 1 - dist / 140));
+  };
+  const onEnd = () => {
+    if (!dragging || dismissed) return;
+    dragging = false;
+    if (Math.abs(curDx) > 48 || curDy < -26) {
+      dismissToast(curDx !== 0 ? Math.sign(curDx) * 160 : 0, curDy < -26 ? -80 : curDy);
+    } else {
+      tBox.style.transition = 'transform 0.2s ease, opacity 0.2s ease';
+      tBox.style.transform = 'translate3d(0, 0, 0)';
+      tBox.style.opacity = '1';
+    }
+  };
+
+  tBox.addEventListener('touchstart', (e) => {
+    if (e.touches && e.touches[0]) onStart(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  tBox.addEventListener('touchmove', (e) => {
+    if (e.touches && e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  tBox.addEventListener('touchend', onEnd, { passive: true });
+  tBox.addEventListener('touchcancel', onEnd, { passive: true });
+
+  tBox.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') onStart(e.clientX, e.clientY);
+  });
+  tBox.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse' && dragging) onMove(e.clientX, e.clientY);
+  });
+  tBox.addEventListener('pointerup', (e) => {
+    if (e.pointerType === 'mouse') onEnd();
+  });
+
+  setTimeout(() => {
+    if (!dismissed && !dragging) dismissToast(0, -20);
+  }, 3200);
 }
 function esEnProgresoTexto(str) {
   if (!str) return false;

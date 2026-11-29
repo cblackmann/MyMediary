@@ -73,6 +73,10 @@ async function lanzarNotificacion({ id, tipo, titulo, mensaje, icono, accion }) 
   if (!lista.some(n => n.id === notifObj.id)) {
     lista.unshift(notifObj);
     guardarBandejaNotificaciones(lista);
+    if (document.visibilityState === 'visible' && typeof mostrarToastPersonalizado === 'function') {
+      const textoToast = mensaje ? `${titulo}: ${mensaje}` : titulo;
+      mostrarToastPersonalizado(textoToast);
+    }
   }
 
   // Notificación del sistema (Web / PWA)
