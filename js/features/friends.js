@@ -6,6 +6,7 @@ function cerrarModalPrivacidadAmigos() {}
 function guardarPrivacidadAmigos() { if (!estado.userEmail) return alert(userPrefs.lang === 'en' ? 'Sign in to save your privacy settings.' : 'Inicia sesión para guardar tu privacidad.'); const priv = { ocultarEstadisticas: !document.getElementById('priv-opt-stats').checked, ocultarWatchlist: !document.getElementById('priv-opt-wl').checked, ocultarFavoritos: !document.getElementById('priv-opt-favs').checked, ocultarRegistros: !document.getElementById('priv-opt-regs').checked, ocultarCalificaciones: !document.getElementById('priv-opt-calif').checked, ocultarComentarios: !document.getElementById('priv-opt-comentarios').checked }; if (!perfilUsuario.preferencias) perfilUsuario.preferencias = {}; perfilUsuario.preferencias.privacidad = priv; guardarPerfilLocal(); google.script.run.withSuccessHandler(res => { mostrarToastPersonalizado(userPrefs.lang === 'en' ? 'Privacy settings saved!' : '¡Preferencias de privacidad guardadas! '); }).guardarPrivacidadUsuario(estado.userEmail, priv); }
 function cargarActividadAmigos() {
   if (!estado.userEmail) return;
+  estado.amigosActividadCargada = true;
   google.script.run.withSuccessHandler(res => {
     if (res && res.exito) {
       estado.amigosActividad = res.actividad || {};

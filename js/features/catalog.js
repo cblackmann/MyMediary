@@ -1061,18 +1061,30 @@ function precargarDiscoverEnSegundoPlano(seed, resetearLimites = false) {
     if (!d.comics || !d.comics.length) {
       d.comics = [...COMICS_FALLBACK_DEFAULT];
     }
+    const hadDiscoverData = Boolean(estado.discoverData);
     estado.discoverData = d;
     try { localStorage.setItem('mediary_cache_disc_v3', JSON.stringify(d)); } catch(e) {}
     if (resetearLimites) estado.discoverLimites = {};
     const stEl = document.getElementById('discover-status-txt');
     if (stEl) stEl.textContent = tLang(`Actualizado ${d.timestamp || 'ahora'}`, `Updated ${d.timestamp || 'just now'}`);
-    if (estado.categoria === 'discover' || estado.categoria === 'inicio') renderizarDiscoverVista();
-    else if (typeof renderizarDiscoverEnCategoria === 'function') renderizarDiscoverEnCategoria(estado.categoria);
+    if ((estado.categoria === 'discover' || estado.categoria === 'inicio') && (!hadDiscoverData || resetearLimites)) {
+      renderizarDiscoverVista();
+    } else if (estado.categoria !== 'discover' && estado.categoria !== 'inicio' && typeof renderizarDiscoverEnCategoria === 'function') {
+      renderizarDiscoverEnCategoria(estado.categoria);
+    }
   }).obtenerDescubrimientos(seed || estado.discoverSeed, gustos);
 }
-function iniciarLoopAutoActualizacionDiscover() { if (timerAutoDiscover) clearInterval(timerAutoDiscover); timerAutoDiscover = setInterval(() => { if (!document.hidden && estado.discoverAutoRefresh && (estado.categoria === 'discover' || estado.categoria === 'inicio')) { estado.discoverSeed = (estado.discoverSeed % 4) + 1;
-const stEl = document.getElementById('discover-status-txt'); if (stEl) stEl.textContent = tLang('Actualizando tendencias...', 'Updating trends...'); precargarDiscoverEnSegundoPlano(estado.discoverSeed, false); }
-}, 45000); }
+function iniciarLoopAutoActualizacionDiscover() {
+  if (timerAutoDiscover) clearInterval(timerAutoDiscover);
+  timerAutoDiscover = setInterval(() => {
+    if (!document.hidden && estado.discoverAutoRefresh && estado.categoria === 'inicio') {
+      estado.discoverSeed = (estado.discoverSeed % 4) + 1;
+      const stEl = document.getElementById('discover-status-txt');
+      if (stEl) stEl.textContent = tLang('Actualizando tendencias...', 'Updating trends...');
+      precargarDiscoverEnSegundoPlano(estado.discoverSeed, false);
+    }
+  }, 45000);
+}
 function toggleAutoRefreshDiscover() {
   estado.discoverAutoRefresh = !estado.discoverAutoRefresh;
   const btn = document.getElementById('btn-discover-autoupdate');
@@ -1127,7 +1139,7 @@ function abrirVistaDiscover(pushNav = true) {
   if (typeof animarCambioTabVista === 'function') animarCambioTabVista('discover');
   if (typeof renderizarSubcategoriasResumenInicio === 'function') renderizarSubcategoriasResumenInicio();
   actualizarBotonesFiltroDiscoverUI();
-  if (estado.userEmail && (!estado.amigosActividad || !Object.keys(estado.amigosActividad).length)) {
+  if (estado.userEmail && !estado.amigosActividadCargada && (!estado.amigosActividad || !Object.keys(estado.amigosActividad).length)) {
     cargarActividadAmigos();
   }
   if (!estado.discoverData) {
@@ -1457,15 +1469,15 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
               : `<span>${esc(a.amigoAvatar || '🦊')}</span>`;
             return `
               <div class="prod-detail-friend-item">
-                <div class="prod-detail-friend-head">
-                  <span class="prod-detail-friend-user">
-                    <span class="prod-detail-friend-avatar">${avHtml}</span>
-                    <span>${esc(a.amigo)}</span>
-                  </span>
-                  ${fechaFmt ? `<span class="prod-detail-friend-date">${esc(fechaFmt)}</span>` : ''}
+                <div class="prod-detail-friend-avatar">${avHtml}</div>
+                <div class="prod-detail-friend-body">
+                  <div class="prod-detail-friend-head">
+                    <span class="prod-detail-friend-user">${esc(a.amigo)}</span>
+                    ${fechaFmt ? `<span class="prod-detail-friend-date">${esc(fechaFmt)}</span>` : ''}
+                  </div>
+                  ${starsHtml}
+                  ${commHtml}
                 </div>
-                ${starsHtml}
-                ${commHtml}
               </div>
             `;
           }).join('')}
@@ -1521,8 +1533,8 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
 
   vProd.innerHTML = `
     <div class="prod-detail-hero">
-      <button type="button" class="btn-cal-volver btn-mediary-back prod-detail-back-btn" id="btn-prod-detail-back" title="${tLang('Volver', 'Back')}" aria-label="${tLang('Volver', 'Back')}">
-        <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
+      <button type="button" class="prod-detail-back-btn" id="btn-prod-detail-back" title="${tLang('Volver', 'Back')}" aria-label="${tLang('Volver', 'Back')}">
+        <svg class="h-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
       </button>
       ${poster ? `<img id="prod-detail-backdrop" class="prod-detail-backdrop is-blurred-fallback" src="${esc(poster)}" alt="">` : `<div id="prod-detail-backdrop-empty" style="width:100%;height:100%;background:linear-gradient(135deg, var(--card), var(--bg));"></div>`}
       <div class="prod-detail-hero-gradient"></div>

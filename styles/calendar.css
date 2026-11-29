@@ -2695,8 +2695,8 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
   height: 158px;
   object-fit: cover;
   border-radius: 3px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  border: 0.5px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
   background: var(--card);
 }
 
@@ -2816,13 +2816,21 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
 }
 
 .prod-detail-friend-item {
-  padding: 10px 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
   border-bottom: 1px solid var(--border);
 }
 
 .prod-detail-friend-item:last-child {
   border-bottom: none;
   padding-bottom: 0;
+}
+
+.prod-detail-friend-body {
+  flex: 1;
+  min-width: 0;
 }
 
 .prod-detail-friend-head {
@@ -2834,17 +2842,14 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
 }
 
 .prod-detail-friend-user {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
   font-weight: 700;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   color: var(--text);
 }
 
 .prod-detail-friend-avatar {
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   overflow: hidden;
   display: inline-flex;
@@ -2853,7 +2858,7 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
   background: var(--card);
   border: 1px solid var(--border);
   flex-shrink: 0;
-  font-size: 0.9rem;
+  font-size: 1.25rem;
 }
 
 .prod-detail-friend-avatar-img {

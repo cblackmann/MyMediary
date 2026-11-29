@@ -1224,6 +1224,14 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
         res.rating5 = Number(mbRgDet.rating.value);
         res.rating = res.rating5.toFixed(1);
       }
+      res.backdrop = dzDet?.artist?.picture_xl || dzDet?.artist?.picture_big || dzDet?.artist?.picture_medium || '';
+      if (!res.backdrop && res.artista && res.artista !== tLang('Artista desconocido', 'Unknown artist')) {
+        const dzArtRes = await getJson_(`https://api.deezer.com/search/artist?q=${encodeURIComponent(res.artista)}&limit=3`).catch(() => null);
+        const dzArtPick = _pickBestMatch(dzArtRes?.data || [], x => x.name, null, null);
+        if (dzArtPick?.picture_xl || dzArtPick?.picture_big) {
+          res.backdrop = dzArtPick.picture_xl || dzArtPick.picture_big;
+        }
+      }
     } else if (tipoFicha === 'artistas') {
       const qArt = encodeURIComponent(String(cleanTit || creador || '').trim());
       const [mbRes, dzRes, wikiRes] = await Promise.all([
