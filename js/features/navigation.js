@@ -23,6 +23,7 @@ function abrirVistaPerfil(pushNav = true) {
     const vAmPerf = document.getElementById('vista-perfil-amigo'); if (vAmPerf) vAmPerf.style.display = 'none';
     const vAmRegs = document.getElementById('vista-registros-amigo'); if (vAmRegs) vAmRegs.style.display = 'none';
     const vProd = document.getElementById('vista-detalle-producto'); if (vProd) vProd.style.display = 'none';
+    const vColIdxD = document.getElementById('vista-discover-colecciones'); if (vColIdxD) vColIdxD.style.display = 'none';
     const vColD = document.getElementById('vista-discover-coleccion'); if (vColD) vColD.style.display = 'none';
     const vSwpD = document.getElementById('vista-discover-swipe'); if (vSwpD) vSwpD.style.display = 'none';
     const vPer = document.getElementById('vista-perfil'); if (vPer) vPer.style.display = 'block';
@@ -206,6 +207,7 @@ function registrarNavegacionApp(destino) {
 function obtenerElementoVistaActual() {
   const ids = [
     'vista-detalle-producto',
+    'vista-discover-colecciones',
     'vista-discover-coleccion',
     'vista-discover-swipe',
     'vista-registros-amigo',
@@ -237,6 +239,7 @@ function obtenerElementoVistaDestino(vista) {
   if (vista === 'amigos') return document.getElementById('vista-amigos');
   if (vista === 'perfil') return document.getElementById('vista-perfil');
   if (vista === 'discover') return document.getElementById('vista-discover');
+  if (vista === 'discover-colecciones') return document.getElementById('vista-discover-colecciones');
   if (vista === 'discover-coleccion') return document.getElementById('vista-discover-coleccion');
   if (vista === 'discover-swipe') return document.getElementById('vista-discover-swipe');
   if (vista === 'producto') return document.getElementById('vista-detalle-producto');
@@ -252,7 +255,10 @@ function ejecutarCambioVista(vista) {
   else if (vista === 'listas') abrirVistaDashboardListas(false);
   else if (vista === 'calendario') abrirVistaCalendario(false);
   else if (vista === 'discover') abrirVistaDiscover(false);
-  else if (vista === 'discover-coleccion') {
+  else if (vista === 'discover-colecciones') {
+    if (typeof abrirIndiceColeccionesDiscover === 'function') abrirIndiceColeccionesDiscover(false);
+    else if (typeof abrirVistaDiscover === 'function') abrirVistaDiscover(false);
+  } else if (vista === 'discover-coleccion') {
     if (typeof abrirColeccionDiscover === 'function' && window._coleccionDiscoverActual) {
       abrirColeccionDiscover(window._coleccionDiscoverActual, false);
     } else if (typeof abrirVistaDiscover === 'function') {

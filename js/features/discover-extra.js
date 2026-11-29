@@ -106,23 +106,53 @@ function obtenerColeccionesParaCategoria() {
   return base;
 }
 
-function renderizarColeccionesDiscover() {
-  const wrap = document.getElementById('discover-colecciones-wrap');
-  if (!wrap) return;
-  const cols = obtenerColeccionesParaCategoria();
-  if (!cols.length) {
-    wrap.innerHTML = '';
+function renderizarColeccionesDiscover() {}
+
+function cerrarIndiceColeccionesDiscover() {
+  const vCols = document.getElementById('vista-discover-colecciones');
+  if (vCols) vCols.style.display = 'none';
+  if (window.history && window.history.length > 1 && typeof appNavHistory !== 'undefined' && appNavHistory[appNavHistory.length - 1] === 'discover-colecciones') {
+    history.back();
     return;
   }
+  if (typeof abrirVistaDiscover === 'function') abrirVistaDiscover(false);
+}
+
+function abrirIndiceColeccionesDiscover(pushNav = true) {
+  const vCols = document.getElementById('vista-discover-colecciones');
+  if (!vCols) return;
+  estado.categoria = 'discover-colecciones';
+  estado.subcategoria = '';
+  if (pushNav && typeof registrarNavegacionApp === 'function') {
+    registrarNavegacionApp('discover-colecciones');
+  }
+  if (typeof actualizarVisibilidadMenuInferior === 'function') {
+    actualizarVisibilidadMenuInferior(false);
+  }
+  ['vista-inicio', 'vista-categoria', 'vista-discover', 'vista-discover-coleccion', 'vista-discover-swipe', 'vista-detalle-producto', 'vista-listas-extendida', 'vista-perfil', 'vista-amigos', 'vista-watchlists', 'vista-calendario', 'vista-perfil-amigo', 'vista-registros-amigo'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+
+  const cols = obtenerColeccionesParaCategoria();
+  const cat = estado.discoverIndiceCat || 'Peliculas';
+  const sub = estado.discoverIndiceSub || 'Películas';
   const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  wrap.innerHTML = `
-    <div class="discover-sec-title" style="margin-bottom:10px;">
-      ${typeof getHeroIcon === 'function' ? getHeroIcon('folder', '', 16) : ''}
-      <span>${tLang('Colecciones por creador y saga', 'Collections by creator & saga')}</span>
+
+  vCols.innerHTML = `
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
+      <button type="button" class="btn-cal-volver btn-mediary-back" id="btn-cols-volver" title="${tLang('Volver', 'Back')}">
+        <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
+      </button>
+      <div style="min-width:0; flex:1;">
+        <div style="font-size:0.75rem; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:0.04em;">${esc(sub || cat)}</div>
+        <h2 style="margin:2px 0 0; font-size:1.22rem; font-weight:800; color:var(--text);">${tLang('Colecciones', 'Collections')}</h2>
+      </div>
     </div>
-    <div class="discover-collections-track" id="discover-collections-track"></div>
+    <div class="discover-collections-grid" id="discover-collections-grid"></div>
   `;
-  const track = document.getElementById('discover-collections-track');
+
+  const grid = document.getElementById('discover-collections-grid');
   cols.forEach(col => {
     const card = document.createElement('button');
     card.type = 'button';
@@ -136,8 +166,15 @@ function renderizarColeccionesDiscover() {
       <span class="discover-col-desc">${esc(col.desc)}</span>
     `;
     card.onclick = () => abrirColeccionDiscover(col);
-    track.appendChild(card);
+    grid.appendChild(card);
   });
+
+  vCols.style.display = 'block';
+  if (typeof animarEntradaSubtab === 'function') animarEntradaSubtab(vCols);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  const btnBack = document.getElementById('btn-cols-volver');
+  if (btnBack) btnBack.onclick = () => cerrarIndiceColeccionesDiscover();
 }
 
 function cerrarColeccionDiscover() {
@@ -147,7 +184,7 @@ function cerrarColeccionDiscover() {
     history.back();
     return;
   }
-  if (typeof abrirVistaDiscover === 'function') abrirVistaDiscover(false);
+  abrirIndiceColeccionesDiscover(false);
 }
 
 function abrirColeccionDiscover(col, pushNav = true) {
@@ -163,7 +200,7 @@ function abrirColeccionDiscover(col, pushNav = true) {
   if (typeof actualizarVisibilidadMenuInferior === 'function') {
     actualizarVisibilidadMenuInferior(false);
   }
-  ['vista-inicio', 'vista-categoria', 'vista-discover', 'vista-discover-swipe', 'vista-detalle-producto', 'vista-listas-extendida', 'vista-perfil', 'vista-amigos', 'vista-watchlists', 'vista-calendario', 'vista-perfil-amigo', 'vista-registros-amigo'].forEach(id => {
+  ['vista-inicio', 'vista-categoria', 'vista-discover', 'vista-discover-colecciones', 'vista-discover-swipe', 'vista-detalle-producto', 'vista-listas-extendida', 'vista-perfil', 'vista-amigos', 'vista-watchlists', 'vista-calendario', 'vista-perfil-amigo', 'vista-registros-amigo'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });
@@ -383,7 +420,7 @@ function abrirModoSwipeDiscover(pushNav = true) {
   if (typeof actualizarVisibilidadMenuInferior === 'function') {
     actualizarVisibilidadMenuInferior(false);
   }
-  ['vista-inicio', 'vista-categoria', 'vista-discover', 'vista-discover-coleccion', 'vista-detalle-producto', 'vista-listas-extendida', 'vista-perfil', 'vista-amigos', 'vista-watchlists', 'vista-calendario', 'vista-perfil-amigo', 'vista-registros-amigo'].forEach(id => {
+  ['vista-inicio', 'vista-categoria', 'vista-discover', 'vista-discover-colecciones', 'vista-discover-coleccion', 'vista-detalle-producto', 'vista-listas-extendida', 'vista-perfil', 'vista-amigos', 'vista-watchlists', 'vista-calendario', 'vista-perfil-amigo', 'vista-registros-amigo'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });
@@ -575,6 +612,8 @@ function renderizarTarjetaSwipeActual() {
 }
 
 window.renderizarColeccionesDiscover = renderizarColeccionesDiscover;
+window.abrirIndiceColeccionesDiscover = abrirIndiceColeccionesDiscover;
+window.cerrarIndiceColeccionesDiscover = cerrarIndiceColeccionesDiscover;
 window.abrirColeccionDiscover = abrirColeccionDiscover;
 window.cerrarColeccionDiscover = cerrarColeccionDiscover;
 window.abrirModoSwipeDiscover = abrirModoSwipeDiscover;

@@ -1147,6 +1147,7 @@ function abrirVistaDiscover(pushNav = true) {
   const vAmPerf = document.getElementById('vista-perfil-amigo'); if (vAmPerf) vAmPerf.style.display = 'none';
   const vAmRegs = document.getElementById('vista-registros-amigo'); if (vAmRegs) vAmRegs.style.display = 'none';
   const vProd = document.getElementById('vista-detalle-producto'); if (vProd) vProd.style.display = 'none';
+  const vColIdx = document.getElementById('vista-discover-colecciones'); if (vColIdx) vColIdx.style.display = 'none';
   const vCol = document.getElementById('vista-discover-coleccion'); if (vCol) vCol.style.display = 'none';
   const vSwp = document.getElementById('vista-discover-swipe'); if (vSwp) vSwp.style.display = 'none';
   const vDis = document.getElementById('vista-discover'); if (vDis) vDis.style.display = 'block';
@@ -1381,7 +1382,7 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
   if (typeof actualizarVisibilidadMenuInferior === 'function') {
     actualizarVisibilidadMenuInferior(false);
   }
-  ['vista-inicio', 'vista-categoria', 'vista-discover', 'vista-discover-coleccion', 'vista-discover-swipe', 'vista-listas-extendida', 'vista-perfil', 'vista-amigos', 'vista-watchlists', 'vista-calendario', 'vista-perfil-amigo', 'vista-registros-amigo'].forEach(id => {
+  ['vista-inicio', 'vista-categoria', 'vista-discover', 'vista-discover-colecciones', 'vista-discover-coleccion', 'vista-discover-swipe', 'vista-listas-extendida', 'vista-perfil', 'vista-amigos', 'vista-watchlists', 'vista-calendario', 'vista-perfil-amigo', 'vista-registros-amigo'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });

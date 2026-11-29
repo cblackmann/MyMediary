@@ -164,7 +164,7 @@
   <link rel="stylesheet" href="./styles/responsive.css?v=267">
   <link rel="stylesheet" href="./styles/themes.css?v=267">
   <link rel="stylesheet" href="./styles/profile-stats.css">
-  <link rel="stylesheet" href="./styles/calendar.css?v=304">
+  <link rel="stylesheet" href="./styles/calendar.css?v=305">
 </head>
 <body>
 <header class="app-header-integrated">
@@ -347,6 +347,18 @@
 
       <hr class="home-section-divider">
 
+      <!-- BOTONES CUADRADOS: EXPLORAR COLECCIONES Y MODO SWIPE -->
+      <div class="discover-feature-squares" id="discover-feature-squares">
+        <button type="button" class="discover-feature-sq-btn" id="btn-discover-colecciones-open" onclick="abrirIndiceColeccionesDiscover()">
+          <svg class="h-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/></svg>
+          <span data-i18n="btn_discover_collections">Explorar Colecciones</span>
+        </button>
+        <button type="button" class="discover-feature-sq-btn" id="btn-discover-swipe-open" onclick="abrirModoSwipeDiscover()">
+          <svg class="h-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/></svg>
+          <span data-i18n="btn_discover_swipe">Modo Swipe</span>
+        </button>
+      </div>
+
       <!-- BUSCADOR EN DISCOVER PARA LA CATEGORÍA SELECCIONADA -->
       <div class="search-row" id="discover-search-row" style="margin-bottom:16px;">
         <div class="search-box">
@@ -364,18 +376,15 @@
           <div class="discover-controls" style="display:flex; justify-content:flex-start; align-items:center; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn-toggle-filter active" id="btn-discover-autoupdate" onclick="toggleAutoRefreshDiscover()" title="Actualización constante en segundo plano" style="font-size:0.78rem;" data-i18n-title="discover_auto_title" data-i18n="discover_auto_on"><svg style="width:14px;height:14px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg> Auto-actualizar: ON</button>
             <button type="button" class="btn-action-manual" style="height:34px; padding:0 14px; font-size:0.78rem;" onclick="recargarDiscoverManual()"><span data-i18n="btn_discover_explore"><svg style="width:14px;height:14px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg> Explorar nuevos</span></button>
-            <button type="button" class="btn-save" id="btn-discover-swipe-open" style="height:34px; padding:0 14px; font-size:0.78rem; display:inline-flex; align-items:center; gap:6px;" onclick="abrirModoSwipeDiscover()">
-              <svg style="width:14px;height:14px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/></svg>
-              <span data-i18n="btn_discover_swipe">Modo Swipe</span>
-            </button>
           </div>
         </div>
-        <div id="discover-colecciones-wrap" style="margin-bottom:18px;"></div>
         <div id="contenedor-discover-secciones">
           <div style="text-align:center; padding:40px; color:var(--muted);" data-i18n="discover_loading">Cargando recomendaciones recientes...</div>
         </div>
       </div>
     </div>
+    <!-- SUBPESTAÑA DEDICADA: ÍNDICE DE COLECCIONES DE DISCOVER -->
+    <div id="vista-discover-colecciones" style="display:none;"></div>
     <!-- SUBPESTAÑA DEDICADA: COLECCIÓN DE DISCOVER -->
     <div id="vista-discover-coleccion" style="display:none;"></div>
     <!-- SUBPESTAÑA DEDICADA: MODO SWIPE DE DISCOVER -->
@@ -3110,9 +3119,9 @@
   <script defer src="./js/integrations/steam.js"></script>
   <script defer src="./js/integrations/lastfm.js"></script>
   <script defer src="./js/integrations/playstation.js"></script>
-  <script defer src="./js/features/navigation.js?v=304"></script>
-  <script defer src="./js/features/catalog.js?v=304"></script>
-  <script defer src="./js/features/discover-extra.js?v=304"></script>
+  <script defer src="./js/features/navigation.js?v=305"></script>
+  <script defer src="./js/features/catalog.js?v=305"></script>
+  <script defer src="./js/features/discover-extra.js?v=305"></script>
   <script defer src="./js/features/calendar.js?v=298"></script>
   <script defer src="./js/main.js"></script>
 </body>
