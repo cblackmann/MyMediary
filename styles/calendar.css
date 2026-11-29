@@ -2097,10 +2097,13 @@ html[data-ui-style="modern"] #vista-calendario .btn-cal-volver-inicio:hover {
   }
 }
 
-/* Menú inferior flotante con transparencia y efecto Glass */
+/* Menú inferior flotante con transparencia y efecto Glass (compacto, solo íconos, 5 botones) */
 #mobile-bottom-nav.mobile-bottom-nav,
 [data-theme] #mobile-bottom-nav.mobile-bottom-nav,
 html[data-app-theme="minimalist"] #mobile-bottom-nav.mobile-bottom-nav {
+  height: 54px !important;
+  padding: 5px 8px !important;
+  border-radius: 30px !important;
   background: rgba(25, 31, 36, 0.26) !important;
   background: color-mix(in srgb, var(--card) 26%, transparent) !important;
   backdrop-filter: blur(24px) saturate(190%) !important;
@@ -2111,7 +2114,20 @@ html[data-app-theme="minimalist"] #mobile-bottom-nav.mobile-bottom-nav {
               inset 0 -1px 1px rgba(0, 0, 0, 0.06) !important;
 }
 
+#mobile-bottom-nav .mobile-nav-btn {
+  gap: 0 !important;
+  padding: 0 !important;
+}
+
+#mobile-bottom-nav .mobile-nav-btn .icon svg.h-icon {
+  width: 22px;
+  height: 22px;
+}
+
 #mobile-bottom-nav .mobile-nav-indicator {
+  top: 5px !important;
+  bottom: 5px !important;
+  border-radius: 24px !important;
   background: rgba(var(--accent-rgb, 56, 189, 248), 0.16) !important;
   background: color-mix(in srgb, var(--accent) 18%, transparent) !important;
   border: 1px solid color-mix(in srgb, var(--accent) 32%, rgba(255, 255, 255, 0.22)) !important;

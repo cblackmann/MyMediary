@@ -3014,6 +3014,7 @@ function volverDesdePerfilAmigo() {
     const mapaBtns = {
       'inicio': 'm-btn-inicio',
       'listas': 'm-btn-listas-ext',
+      'discover': 'm-btn-discover',
       'amigos': 'm-btn-amigos',
       'perfil': 'm-btn-perfil'
     };
@@ -3677,6 +3678,7 @@ function volverDesdeRegistrosAmigo() {
     const mapaBtns = {
       'inicio': 'm-btn-inicio',
       'listas': 'm-btn-listas-ext',
+      'discover': 'm-btn-discover',
       'amigos': 'm-btn-amigos',
       'perfil': 'm-btn-perfil'
     };

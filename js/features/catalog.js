@@ -1102,7 +1102,25 @@ function desplazarCarruselDiscover(secKey, dir) {
 window.desplazarCarruselDiscover = desplazarCarruselDiscover;
 
 function abrirVistaDiscover(pushNav = true) {
-  irInicio(pushNav);
+  if (pushNav) registrarNavegacionApp('discover');
+  guardarEstadoNavegacionActual('discover', '');
+  resetearBuscadoresYFormularios();
+  estado.categoria = 'discover';
+  estado.subcategoria = '';
+  if (typeof actualizarBarraNavegacionMovil === 'function') actualizarBarraNavegacionMovil('m-btn-discover');
+  if (typeof actualizarNavWebActiva === 'function') actualizarNavWebActiva();
+  if (typeof actualizarVisibilidadMenuInferior === 'function') actualizarVisibilidadMenuInferior(true);
+  const vIni = document.getElementById('vista-inicio'); if (vIni) vIni.style.display = 'none';
+  const vCat = document.getElementById('vista-categoria'); if (vCat) vCat.style.display = 'none';
+  const vList = document.getElementById('vista-listas-extendida'); if (vList) vList.style.display = 'none';
+  const vPerf = document.getElementById('vista-perfil'); if (vPerf) vPerf.style.display = 'none';
+  const vAm = document.getElementById('vista-amigos'); if (vAm) vAm.style.display = 'none';
+  const vWl = document.getElementById('vista-watchlists'); if (vWl) vWl.style.display = 'none';
+  const vCal = document.getElementById('vista-calendario'); if (vCal) vCal.style.display = 'none';
+  const vAmPerf = document.getElementById('vista-perfil-amigo'); if (vAmPerf) vAmPerf.style.display = 'none';
+  const vAmRegs = document.getElementById('vista-registros-amigo'); if (vAmRegs) vAmRegs.style.display = 'none';
+  const vDis = document.getElementById('vista-discover'); if (vDis) vDis.style.display = 'block';
+  if (typeof animarCambioTabVista === 'function') animarCambioTabVista('discover');
   actualizarBotonesFiltroDiscoverUI();
   if (estado.userEmail && (!estado.amigosActividad || !Object.keys(estado.amigosActividad).length)) {
     cargarActividadAmigos();
@@ -1112,10 +1130,7 @@ function abrirVistaDiscover(pushNav = true) {
   } else {
     renderizarDiscoverVista();
   }
-  setTimeout(() => {
-    const el = document.getElementById('seccion-discover-inicio');
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
-  }, 120);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function registrarDirectoDesdeDiscover(it) { let destCat = it.categoria || 'Peliculas'; let destSub = it.subcategoria || 'Películas'; if (destCat === 'Series' && destSub === 'Series Completas') destSub = 'Temporadas'; cambiarCat(destCat, destSub); setTimeout(() => { seleccionarItem({
 tituloOriginal: it.tituloOriginal || it.titulo, tituloIngles: it.tituloIngles || '', creador: it.creador || 'Desconocido', anio: it.anio || '', sinopsis: it.sinopsis || '', poster: it.poster || ''

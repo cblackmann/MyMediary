@@ -353,6 +353,7 @@ function inicializarManejoBotonAtras() {
       const mapaBtns = {
         'inicio': 'm-btn-inicio',
         'listas': 'm-btn-listas-ext',
+        'discover': 'm-btn-discover',
         'amigos': 'm-btn-amigos',
         'perfil': 'm-btn-perfil'
       };
@@ -831,7 +832,7 @@ window.actualizarVisibilidadMenuInferior = actualizarVisibilidadMenuInferior;
 window.__tabActualIndice = 0;
 function animarCambioTabVista(targetId) {
   if (window.__animacionAtrasEnCurso) return;
-  const tabs = ['inicio', 'listas', 'amigos', 'perfil'];
+  const tabs = ['inicio', 'listas', 'discover', 'amigos', 'perfil'];
   const nuevoIdx = tabs.indexOf(targetId);
   if (nuevoIdx === -1) return;
   const viejoIdx = (typeof window.__tabActualIndice === 'number') ? window.__tabActualIndice : 0;
