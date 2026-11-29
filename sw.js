@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mediary-pwa-v312';
+const CACHE_NAME = 'mediary-pwa-v313';
 const IMAGE_CACHE_NAME = 'mediary-images-v1';
 const MAX_IMAGE_ENTRIES = 120;
 
@@ -121,8 +121,8 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // Navegación (HTML de inicio): Network-First con fallback a caché para recibir actualizaciones de inmediato
-  const esNavegacion = e.request.mode === 'navigate' || url.endsWith('/index.html') || url === self.location.origin + '/' || url === self.location.origin;
+  // Navegación (HTML de inicio) y colecciones.json: Network-First con fallback a caché para recibir actualizaciones de inmediato
+  const esNavegacion = e.request.mode === 'navigate' || url.endsWith('/index.html') || url === self.location.origin + '/' || url === self.location.origin || url.includes('colecciones.json');
   if (esNavegacion) {
     e.respondWith(
       fetch(e.request).then(res => {

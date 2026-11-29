@@ -112,19 +112,23 @@ function obtenerClaveColeccionesCat() {
   return COLECCIONES_DISCOVER_BASE[cat] ? cat : 'Peliculas';
 }
 
-const BOT_COLECCIONES_KEY = 'mediary_bot_colecciones_v1';
+const BOT_COLECCIONES_KEY = 'mediary_bot_colecciones_v313';
 let _EXT_COLECCIONES_DATA = null;
 let _EXT_COLECCIONES_PROMISE = null;
 
 function cargarColeccionesExternasBot() {
   if (_EXT_COLECCIONES_DATA) return Promise.resolve(_EXT_COLECCIONES_DATA);
   if (_EXT_COLECCIONES_PROMISE) return _EXT_COLECCIONES_PROMISE;
-  _EXT_COLECCIONES_PROMISE = fetch('./data/colecciones.json?v=312')
+  _EXT_COLECCIONES_PROMISE = fetch('./data/colecciones.json?v=313')
     .then(r => (r.ok ? r.json() : null))
     .then(data => {
       if (data && data.categorias) {
         _EXT_COLECCIONES_DATA = data;
         if (typeof actualizarPortadasBotonesDiscover === 'function') actualizarPortadasBotonesDiscover();
+        const vCols = document.getElementById('vista-discover-colecciones');
+        if (vCols && vCols.style.display !== 'none' && typeof abrirIndiceColeccionesDiscover === 'function') {
+          abrirIndiceColeccionesDiscover(false);
+        }
       }
       return _EXT_COLECCIONES_DATA;
     })
@@ -264,6 +268,7 @@ function ejecutarBotColecciones(catOverride = null, subOverride = null, shuffleT
   const cache = leerBotColeccionesCache();
   cache[key] = {
     updatedAt: Date.now(),
+    extUpdatedAt: _EXT_COLECCIONES_DATA?.updatedAt || '',
     items: sorted.map(({ _score, ...rest }) => rest)
   };
   guardarBotColeccionesCache(cache);
@@ -275,7 +280,9 @@ function obtenerColeccionesParaCategoria() {
   const cache = leerBotColeccionesCache();
   const entry = cache[key];
   const SIX_HOURS = 6 * 60 * 60 * 1000;
-  if (entry && Array.isArray(entry.items) && entry.items.length && (Date.now() - (entry.updatedAt || 0) < SIX_HOURS)) {
+  const currentExtUpdatedAt = _EXT_COLECCIONES_DATA?.updatedAt || '';
+  const extMatches = !currentExtUpdatedAt || entry?.extUpdatedAt === currentExtUpdatedAt;
+  if (entry && Array.isArray(entry.items) && entry.items.length && extMatches && (Date.now() - (entry.updatedAt || 0) < SIX_HOURS)) {
     return entry.items;
   }
   return ejecutarBotColecciones();
