@@ -2717,46 +2717,141 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
   color: var(--muted);
 }
 
-.prod-detail-rating-pill {
+.prod-detail-rating-row {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: 6px;
-  background: rgba(245, 158, 11, 0.14);
-  border: 1px solid rgba(245, 158, 11, 0.35);
+  gap: 6px;
   color: var(--star-active, #fbbf24);
   font-weight: 800;
-  font-size: 0.8rem;
+  font-size: 0.88rem;
 }
 
-.prod-detail-rating-source {
+.prod-detail-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  letter-spacing: 1px;
+}
+
+.prod-detail-rating-num {
+  color: var(--text);
+  font-weight: 700;
+  font-size: 0.84rem;
+}
+
+.prod-detail-genres-line {
+  font-size: 0.84rem;
+  color: var(--muted);
+  margin: 14px 0 6px;
+  line-height: 1.45;
+}
+
+.prod-detail-section {
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+}
+
+.prod-detail-section-title {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 10px;
+}
+
+.prod-detail-synopsis-text {
+  font-size: 0.92rem;
+  color: var(--text);
+  line-height: 1.6;
+  margin: 0;
+}
+
+.prod-detail-credits-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.prod-detail-credit-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.prod-detail-credit-label {
+  color: var(--muted);
   font-weight: 600;
-  font-size: 0.7rem;
+  flex-shrink: 0;
+  min-width: 110px;
+}
+
+.prod-detail-credit-value {
+  color: var(--text);
+  font-weight: 600;
+  text-align: right;
+  flex: 1;
+}
+
+.prod-detail-friends-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.prod-detail-friend-item {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.prod-detail-friend-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.prod-detail-friend-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.prod-detail-friend-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.prod-detail-friend-date {
+  font-size: 0.78rem;
   color: var(--muted);
 }
 
-.prod-detail-genres {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 14px 0;
+.prod-detail-friend-stars {
+  color: var(--star-active, #fbbf24);
+  font-size: 0.84rem;
+  margin-bottom: 4px;
 }
 
-.prod-detail-genre-pill {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  font-size: 0.76rem;
-  font-weight: 600;
+.prod-detail-friend-comment {
+  font-size: 0.86rem;
   color: var(--text);
+  line-height: 1.45;
+  margin: 0;
+  opacity: 0.92;
 }
 
 .prod-detail-actions {
   display: flex;
   gap: 10px;
-  margin: 14px 0 18px;
+  padding: 18px 0 8px;
+  border-top: 1px solid var(--border);
   flex-wrap: wrap;
 }
 
@@ -2764,66 +2859,13 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
 .prod-detail-actions .btn-toggle-filter {
   flex: 1;
   min-width: 150px;
-  height: 42px;
+  height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   font-weight: 700;
   border-radius: 8px;
-}
-
-.prod-detail-info-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-.prod-detail-info-item {
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 10px 12px;
-}
-
-.prod-detail-info-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  margin-bottom: 3px;
-}
-
-.prod-detail-info-value {
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: var(--text);
-  line-height: 1.35;
-}
-
-.prod-detail-synopsis-box {
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 14px;
-}
-
-.prod-detail-synopsis-title {
-  font-size: 0.76rem;
-  font-weight: 800;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  margin-bottom: 6px;
-}
-
-.prod-detail-synopsis-text {
-  font-size: 0.88rem;
-  color: var(--text);
-  line-height: 1.55;
-  margin: 0;
 }
 
 

@@ -1340,6 +1340,22 @@ function abrirFichaTecnica(id) {
           (typeof amigoRegistrosCache !== 'undefined' && Array.isArray(amigoRegistrosCache) ? amigoRegistrosCache.find(r => String(r.id) === String(id)) : null);
   }
   if (!reg) return;
+  if (typeof abrirDetalleProductoDiscover === 'function') {
+    const esRegUsuario = Boolean(reg.id && (estado.registros || []).some(r => String(r.id) === String(reg.id)));
+    abrirDetalleProductoDiscover({
+      tituloOriginal: reg.titulo || '',
+      titulo: reg.titulo || '',
+      tituloIngles: reg.subtitulo || '',
+      creador: reg.creador || '',
+      anio: reg.anio || '',
+      poster: reg.poster || '',
+      sinopsis: reg.sinopsis || '',
+      categoria: reg.categoria || 'Peliculas',
+      subcategoria: reg.subcategoria || '',
+      registroId: esRegUsuario ? reg.id : null
+    });
+    return;
+  }
   document.getElementById('ficha-modal-title').textContent = reg.titulo;
   document.getElementById('ficha-modal-poster').src = optimizarUrlPoster(reg.poster, 'modal') || 'data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'125\' height=\'180\' fill=\'%23334155\'><rect width=\'100%\' height=\'100%\'/></svg>';
   const l = userPrefs.lang || 'es';
