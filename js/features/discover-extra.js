@@ -75,35 +75,158 @@ function obtenerClaveColeccionesCat() {
   return COLECCIONES_DISCOVER_BASE[cat] ? cat : 'Peliculas';
 }
 
+const BOT_COLECCIONES_KEY = 'mediary_bot_colecciones_v1';
+
+function leerBotColeccionesCache() {
+  try {
+    const raw = localStorage.getItem(BOT_COLECCIONES_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function guardarBotColeccionesCache(cache) {
+  try {
+    localStorage.setItem(BOT_COLECCIONES_KEY, JSON.stringify(cache));
+  } catch (e) {}
+}
+
+function ejecutarBotColecciones(catOverride = null, subOverride = null, shuffleTieBreak = false) {
+  const cat = catOverride || estado.discoverIndiceCat || 'Peliculas';
+  const sub = subOverride || estado.discoverIndiceSub || '';
+  const key = (() => {
+    if (cat === 'Lecturas') {
+      if (sub === 'Cómics') return 'Comics';
+      if (sub === 'Mangas') return 'Mangas';
+      return 'Libros';
+    }
+    return COLECCIONES_DISCOVER_BASE[cat] ? cat : 'Peliculas';
+  })();
+
+  const base = [...(COLECCIONES_DISCOVER_BASE[key] || [])];
+  const candidates = new Map();
+  const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+
+  const upsertCol = (col, bonusScore = 0) => {
+    const k = norm(col.titulo);
+    if (!k) return;
+    if (candidates.has(k)) {
+      const prev = candidates.get(k);
+      prev._score = Math.max(prev._score || 0, bonusScore);
+      return;
+    }
+    candidates.set(k, { ...col, _score: bonusScore });
+  };
+
+  base.forEach((col, idx) => upsertCol(col, 20 - idx * 0.2));
+
+  // 1. Analizar registros del usuario (creadores favoritos y sagas recurrentes)
+  const regs = (estado.registros || []).filter(r => r.categoria === cat);
+  const creatorScores = new Map();
+  regs.forEach(r => {
+    const c = String(r.creador || '').split(',')[0].trim();
+    if (!c || ['desconocido', 'unknown', 'no especificado', 'not specified'].includes(c.toLowerCase())) return;
+    const cal = Number(r.calificacion) || 3;
+    const pts = cal >= 4 ? 4 : (cal >= 3 ? 2 : 1);
+    creatorScores.set(c, (creatorScores.get(c) || 0) + pts);
+  });
+
+  Array.from(creatorScores.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4)
+    .forEach(([creador, pts]) => {
+      upsertCol({
+        id: `bot_user_${norm(creador)}`,
+        titulo: creador,
+        tipo: tLang('Para ti · Creador', 'For you · Creator'),
+        query: creador,
+        desc: tLang('Basado en tus favoritos', 'Based on your favorites')
+      }, 60 + pts);
+    });
+
+  // 2. Analizar algoritmo de Swipe (creadores que gustaron / no gustaron)
+  const swipePrefs = leerSwipePrefs();
+  Object.entries(swipePrefs.likedCreators || {}).forEach(([cNorm, score]) => {
+    for (const [, col] of candidates.entries()) {
+      if (norm(col.titulo) === cNorm || norm(col.query) === cNorm) {
+        col._score += score * 8;
+      }
+    }
+    if (score >= 2 && !candidates.has(cNorm)) {
+      upsertCol({
+        id: `bot_swipe_${cNorm}`,
+        titulo: cNorm.replace(/([a-z])([A-Z])/g, '$1 $2'),
+        tipo: tLang('Bot · Swipe', 'Bot · Swipe'),
+        query: cNorm,
+        desc: tLang('Detectado por tus swipes', 'Detected from your swipes')
+      }, 50 + score * 6);
+    }
+  });
+
+  // 3. Analizar tendencias actuales de Discover (extraer creadores con múltiples apariciones o mejor valorados)
+  const d = estado.discoverData || {};
+  let discPool = [];
+  if (cat === 'Peliculas') discPool = [...(d.peliculas || []), ...(d.documentales || [])];
+  else if (cat === 'Series') discPool = [...(d.series || []), ...(d.docuseries || [])];
+  else if (cat === 'Musica') discPool = [...(d.musica || [])];
+  else if (cat === 'Juegos') discPool = [...(d.juegos || [])];
+  else if (cat === 'Lecturas') {
+    if (key === 'Comics') discPool = [...(d.comics || [])];
+    else if (key === 'Mangas') discPool = [...(d.mangas || [])];
+    else discPool = [...(d.libros || [])];
+  }
+
+  const trendCreators = new Map();
+  discPool.forEach(it => {
+    const c = String(it.creador || '').split(',')[0].trim();
+    if (!c || c.length < 3 || ['desconocido', 'unknown'].includes(c.toLowerCase())) return;
+    trendCreators.set(c, (trendCreators.get(c) || 0) + 1);
+  });
+  Array.from(trendCreators.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .forEach(([creador, count]) => {
+      upsertCol({
+        id: `bot_trend_${norm(creador)}`,
+        titulo: creador,
+        tipo: tLang('Bot · Tendencia', 'Bot · Trending'),
+        query: creador,
+        desc: tLang('En tendencia ahora', 'Trending right now')
+      }, 30 + count * 4);
+    });
+
+  const sorted = Array.from(candidates.values()).sort((a, b) => {
+    const jitter = shuffleTieBreak ? (Math.random() - 0.5) * 18 : 0;
+    return (b._score - a._score) + jitter;
+  });
+
+  const cache = leerBotColeccionesCache();
+  cache[key] = {
+    updatedAt: Date.now(),
+    items: sorted.map(({ _score, ...rest }) => rest)
+  };
+  guardarBotColeccionesCache(cache);
+  return cache[key].items;
+}
+
 function obtenerColeccionesParaCategoria() {
   const key = obtenerClaveColeccionesCat();
-  const base = [...(COLECCIONES_DISCOVER_BASE[key] || [])];
-  const cat = estado.discoverIndiceCat || 'Peliculas';
-  const regs = (estado.registros || []).filter(r => r.categoria === cat && r.creador);
-  if (regs.length) {
-    const counts = new Map();
-    regs.forEach(r => {
-      const c = String(r.creador).split(',')[0].trim();
-      if (!c || c.toLowerCase() === 'desconocido' || c.toLowerCase() === 'unknown') return;
-      counts.set(c, (counts.get(c) || 0) + 1);
-    });
-    const topCreadores = Array.from(counts.entries())
-      .filter(([, n]) => n >= 2)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 2);
-    topCreadores.forEach(([creador]) => {
-      if (!base.some(b => b.titulo.toLowerCase() === creador.toLowerCase())) {
-        base.unshift({
-          id: `col_user_${creador.toLowerCase().replace(/[^a-z0-9]/g, '')}`,
-          titulo: creador,
-          tipo: tLang('Tu favorito', 'Your favorite'),
-          query: creador,
-          desc: tLang('Basado en tus registros', 'Based on your logs')
-        });
-      }
-    });
+  const cache = leerBotColeccionesCache();
+  const entry = cache[key];
+  const SIX_HOURS = 6 * 60 * 60 * 1000;
+  if (entry && Array.isArray(entry.items) && entry.items.length && (Date.now() - (entry.updatedAt || 0) < SIX_HOURS)) {
+    return entry.items;
   }
-  return base;
+  return ejecutarBotColecciones();
+}
+
+function ejecutarBotColeccionesManual() {
+  ejecutarBotColecciones(null, null, true);
+  abrirIndiceColeccionesDiscover(false);
+  if (typeof mostrarToastPersonalizado === 'function') {
+    mostrarToastPersonalizado(tLang('Colecciones actualizadas y ordenadas por el Bot', 'Collections updated and sorted by Bot'));
+  }
 }
 
 function renderizarColeccionesDiscover() {}
@@ -140,14 +263,20 @@ function abrirIndiceColeccionesDiscover(pushNav = true) {
   const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
   vCols.innerHTML = `
-    <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
-      <button type="button" class="btn-cal-volver btn-mediary-back" id="btn-cols-volver" title="${tLang('Volver', 'Back')}">
-        <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
-      </button>
-      <div style="min-width:0; flex:1;">
-        <div style="font-size:0.75rem; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:0.04em;">${esc(sub || cat)}</div>
-        <h2 style="margin:2px 0 0; font-size:1.22rem; font-weight:800; color:var(--text);">${tLang('Colecciones', 'Collections')}</h2>
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px;">
+      <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
+        <button type="button" class="btn-cal-volver btn-mediary-back" id="btn-cols-volver" title="${tLang('Volver', 'Back')}">
+          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
+        </button>
+        <div style="min-width:0; flex:1;">
+          <div style="font-size:0.75rem; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:0.04em;">${esc(sub || cat)}</div>
+          <h2 style="margin:2px 0 0; font-size:1.22rem; font-weight:800; color:var(--text);">${tLang('Colecciones', 'Collections')}</h2>
+        </div>
       </div>
+      <button type="button" class="btn-toggle-filter" id="btn-cols-bot-run" style="font-size:0.76rem; padding:6px 10px; display:inline-flex; align-items:center; gap:5px;" title="${tLang('Crear y reordenar colecciones', 'Create & sort collections')}">
+        <svg style="width:14px;height:14px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z"/></svg>
+        <span>${tLang('Bot Curador', 'Curator Bot')}</span>
+      </button>
     </div>
     <div class="discover-collections-grid" id="discover-collections-grid"></div>
   `;
@@ -175,6 +304,8 @@ function abrirIndiceColeccionesDiscover(pushNav = true) {
 
   const btnBack = document.getElementById('btn-cols-volver');
   if (btnBack) btnBack.onclick = () => cerrarIndiceColeccionesDiscover();
+  const btnBot = document.getElementById('btn-cols-bot-run');
+  if (btnBot) btnBot.onclick = () => ejecutarBotColeccionesManual();
 }
 
 function cerrarColeccionDiscover() {
