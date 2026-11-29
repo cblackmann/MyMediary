@@ -2627,6 +2627,206 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
   box-shadow: 0 0 0 1px var(--accent-border), 0 4px 12px rgba(0, 0, 0, 0.14);
 }
 
+/* ================================================================
+   SUBPESTAÑA DEDICADA DE DETALLE DE PRODUCTO (DISCOVER)
+   ================================================================ */
+.prod-detail-topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.prod-detail-hero {
+  position: relative;
+  width: 100%;
+  height: 210px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+.prod-detail-backdrop {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.prod-detail-backdrop.is-blurred-fallback {
+  filter: blur(18px) brightness(0.65);
+  transform: scale(1.15);
+}
+
+.prod-detail-hero-gradient {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.72) 100%);
+}
+
+.prod-detail-main-row {
+  display: flex;
+  gap: 16px;
+  align-items: flex-end;
+  padding: 0 12px;
+  margin-top: -58px;
+  position: relative;
+  z-index: 2;
+}
+
+.prod-detail-poster {
+  width: 108px;
+  min-width: 108px;
+  height: 160px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 2px solid var(--card);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  background: var(--card);
+}
+
+.prod-detail-title-col {
+  min-width: 0;
+  flex: 1;
+  padding-bottom: 4px;
+}
+
+.prod-detail-title {
+  margin: 0;
+  font-size: 1.32rem;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.2;
+}
+
+.prod-detail-subtitle {
+  font-size: 0.84rem;
+  color: var(--muted);
+  font-style: italic;
+  margin-top: 2px;
+}
+
+.prod-detail-meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.prod-detail-rating-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: var(--star-active, #fbbf24);
+  font-weight: 800;
+  font-size: 0.8rem;
+}
+
+.prod-detail-rating-source {
+  font-weight: 600;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.prod-detail-genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0;
+}
+
+.prod-detail-genre-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.prod-detail-actions {
+  display: flex;
+  gap: 10px;
+  margin: 14px 0 18px;
+  flex-wrap: wrap;
+}
+
+.prod-detail-actions .btn-save,
+.prod-detail-actions .btn-toggle-filter {
+  flex: 1;
+  min-width: 150px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 700;
+  border-radius: 8px;
+}
+
+.prod-detail-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.prod-detail-info-item {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.prod-detail-info-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 3px;
+}
+
+.prod-detail-info-value {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.35;
+}
+
+.prod-detail-synopsis-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+}
+
+.prod-detail-synopsis-title {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+
+.prod-detail-synopsis-text {
+  font-size: 0.88rem;
+  color: var(--text);
+  line-height: 1.55;
+  margin: 0;
+}
+
+
 
 
 

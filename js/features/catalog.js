@@ -581,6 +581,7 @@ function abrirMenuWatchlistGlobal(pushNav = true, catInicial = null, subInicial 
   const vCal = document.getElementById('vista-calendario'); if (vCal) vCal.style.display = 'none';
   const vAmPerf = document.getElementById('vista-perfil-amigo'); if (vAmPerf) vAmPerf.style.display = 'none';
   const vAmRegs = document.getElementById('vista-registros-amigo'); if (vAmRegs) vAmRegs.style.display = 'none';
+  const vProd = document.getElementById('vista-detalle-producto'); if (vProd) vProd.style.display = 'none';
   const vWl = document.getElementById('vista-watchlists');
   if (vWl) {
     vWl.style.display = 'block';
@@ -1121,6 +1122,7 @@ function abrirVistaDiscover(pushNav = true) {
   const vCal = document.getElementById('vista-calendario'); if (vCal) vCal.style.display = 'none';
   const vAmPerf = document.getElementById('vista-perfil-amigo'); if (vAmPerf) vAmPerf.style.display = 'none';
   const vAmRegs = document.getElementById('vista-registros-amigo'); if (vAmRegs) vAmRegs.style.display = 'none';
+  const vProd = document.getElementById('vista-detalle-producto'); if (vProd) vProd.style.display = 'none';
   const vDis = document.getElementById('vista-discover'); if (vDis) vDis.style.display = 'block';
   if (typeof animarCambioTabVista === 'function') animarCambioTabVista('discover');
   if (typeof renderizarSubcategoriasResumenInicio === 'function') renderizarSubcategoriasResumenInicio();
@@ -1237,12 +1239,201 @@ function mostrarResultadosBuscadorDiscover(items) {
     d.onclick = e => {
       e.stopPropagation();
       res.style.display = 'none';
-      registrarDirectoDesdeDiscover(itemConCat);
+      abrirDetalleProductoDiscover(itemConCat);
     };
     frag.appendChild(d);
   });
   res.appendChild(frag);
   res.style.display = 'block';
+}
+
+function cerrarDetalleProductoDiscover() {
+  const vProd = document.getElementById('vista-detalle-producto');
+  if (vProd) vProd.style.display = 'none';
+  if (window.history && window.history.length > 1 && typeof appNavHistory !== 'undefined' && appNavHistory.length > 1) {
+    history.back();
+    return;
+  }
+  abrirVistaDiscover(false);
+}
+
+function abrirDetalleProductoDiscover(item, pushNav = true) {
+  if (!item) return;
+  const vProd = document.getElementById('vista-detalle-producto');
+  if (!vProd) {
+    registrarDirectoDesdeDiscover(item);
+    return;
+  }
+  if (pushNav && typeof registrarNavegacionApp === 'function') {
+    registrarNavegacionApp('producto');
+  }
+  if (typeof actualizarVisibilidadMenuInferior === 'function') {
+    actualizarVisibilidadMenuInferior(false);
+  }
+  ['vista-inicio', 'vista-categoria', 'vista-discover', 'vista-listas-extendida', 'vista-perfil', 'vista-amigos', 'vista-watchlists', 'vista-calendario', 'vista-perfil-amigo', 'vista-registros-amigo'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+
+  const cat = item.categoria || 'Peliculas';
+  const sub = item.subcategoria || '';
+  const titulo = item.tituloOriginal || item.titulo || '';
+  const subtitulo = item.tituloIngles || '';
+  const poster = item.poster || '';
+  const anio = item.anio || '';
+  const creadorInicial = item.creador || '';
+  const sinopsisInicial = item.sinopsis || '';
+  const enWl = typeof estaEnWatchlist === 'function' ? estaEnWatchlist(item) : false;
+
+  const lblYaVi = cat === 'Juegos'
+    ? tLang('Ya lo jugué', 'Already played')
+    : (cat === 'Musica'
+      ? tLang('Ya lo escuché', 'Already listened')
+      : (cat === 'Lecturas' ? tLang('Ya lo leí', 'Already read') : tLang('Ya la vi', 'Already watched')));
+
+  const lblCreador = cat === 'Peliculas'
+    ? tLang('Director', 'Director')
+    : (cat === 'Series'
+      ? tLang('Showrunner / Creador', 'Showrunner / Creator')
+      : (cat === 'Juegos'
+        ? tLang('Desarrolladora', 'Developer')
+        : (cat === 'Musica' ? tLang('Artista', 'Artist') : tLang('Autor / Mangaka', 'Author / Mangaka'))));
+
+  const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const fallbackPosterSvg = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='108' height='160' fill='%23334155'><rect width='100%' height='100%'/></svg>";
+
+  const token = (window._prodDetailToken = (window._prodDetailToken || 0) + 1);
+  window._prodDetailCurrentItem = item;
+
+  vProd.innerHTML = `
+    <div class="prod-detail-topbar">
+      <button type="button" class="btn-toggle-filter" id="btn-prod-detail-back" style="display:inline-flex; align-items:center; gap:6px;">
+        ${typeof getHeroIcon === 'function' ? getHeroIcon('arrow-left', '', 16) : '←'}
+        <span>${tLang('Volver', 'Back')}</span>
+      </button>
+      <span style="font-size:0.82rem; font-weight:700; color:var(--muted);">${esc(sub || cat)}</span>
+    </div>
+
+    <div class="prod-detail-hero">
+      ${poster ? `<img id="prod-detail-backdrop" class="prod-detail-backdrop is-blurred-fallback" src="${esc(poster)}" alt="">` : `<div id="prod-detail-backdrop-empty" style="width:100%;height:100%;background:linear-gradient(135deg, var(--card), var(--bg));"></div>`}
+      <div class="prod-detail-hero-gradient"></div>
+    </div>
+
+    <div class="prod-detail-main-row">
+      <img class="prod-detail-poster" src="${esc(poster || fallbackPosterSvg)}" onerror="this.onerror=null;this.src='${fallbackPosterSvg}';" alt="${esc(titulo)}">
+      <div class="prod-detail-title-col">
+        <h2 class="prod-detail-title">${esc(titulo)}</h2>
+        ${subtitulo && subtitulo !== titulo ? `<div class="prod-detail-subtitle">${esc(subtitulo)}</div>` : ''}
+        <div class="prod-detail-meta-line" id="prod-detail-meta-line">
+          ${anio ? `<span>${esc(anio)}</span>` : ''}
+          <span id="prod-detail-rating-wrap"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="prod-detail-genres" id="prod-detail-genres"></div>
+
+    <div class="prod-detail-actions">
+      <button type="button" class="btn-save" id="prod-detail-btn-log">
+        ${typeof getHeroIcon === 'function' ? getHeroIcon('check', '', 17) : '✓'}
+        <span>${esc(lblYaVi)}</span>
+      </button>
+      <button type="button" class="btn-toggle-filter ${enWl ? 'is-in-wl' : ''}" id="prod-detail-btn-wl">
+        ${enWl ? (typeof getHeroIcon === 'function' ? getHeroIcon('check', '', 16) : '✓') : '+'}
+        <span>${enWl ? tLang('En Watchlist', 'In Watchlist') : tLang('Agregar a Watchlist', 'Add to Watchlist')}</span>
+      </button>
+    </div>
+
+    <div class="prod-detail-info-grid">
+      <div class="prod-detail-info-item">
+        <div class="prod-detail-info-label">${esc(lblCreador)}</div>
+        <div class="prod-detail-info-value" id="prod-detail-creator">${esc(creadorInicial || tLang('Cargando...', 'Loading...'))}</div>
+      </div>
+      <div class="prod-detail-info-item">
+        <div class="prod-detail-info-label">${tLang('Fecha de estreno', 'Release date')}</div>
+        <div class="prod-detail-info-value" id="prod-detail-release">${esc(anio || tLang('Cargando...', 'Loading...'))}</div>
+      </div>
+    </div>
+
+    <div class="prod-detail-synopsis-box">
+      <div class="prod-detail-synopsis-title">${tLang('Sinopsis', 'Synopsis')}</div>
+      <p class="prod-detail-synopsis-text" id="prod-detail-synopsis">${esc(sinopsisInicial || tLang('Cargando sinopsis...', 'Loading synopsis...'))}</p>
+    </div>
+  `;
+
+  vProd.style.display = 'block';
+  if (typeof animarEntradaSubtab === 'function') animarEntradaSubtab(vProd);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  const btnBack = document.getElementById('btn-prod-detail-back');
+  if (btnBack) btnBack.onclick = () => cerrarDetalleProductoDiscover();
+
+  const btnLog = document.getElementById('prod-detail-btn-log');
+  if (btnLog) {
+    btnLog.onclick = () => {
+      registrarDirectoDesdeDiscover(item);
+    };
+  }
+
+  const btnWl = document.getElementById('prod-detail-btn-wl');
+  if (btnWl) {
+    btnWl.onclick = () => {
+      agregarAWatchlistDirecto(item, btnWl);
+    };
+  }
+
+  if (typeof SERVER_API !== 'undefined' && typeof SERVER_API.obtenerDetalleTecnicoModal === 'function') {
+    SERVER_API.obtenerDetalleTecnicoModal(titulo, creadorInicial, cat, sub).then(det => {
+      if (window._prodDetailToken !== token || !det || vProd.style.display === 'none') return;
+
+      if (det.backdrop) {
+        const hero = vProd.querySelector('.prod-detail-hero');
+        if (hero) {
+          let img = document.getElementById('prod-detail-backdrop');
+          if (!img) {
+            const empty = document.getElementById('prod-detail-backdrop-empty');
+            if (empty) empty.remove();
+            img = document.createElement('img');
+            img.id = 'prod-detail-backdrop';
+            img.alt = '';
+            hero.insertBefore(img, hero.firstChild);
+          }
+          img.className = 'prod-detail-backdrop';
+          img.src = det.backdrop;
+        }
+      }
+
+      const ratingWrap = document.getElementById('prod-detail-rating-wrap');
+      if (ratingWrap && det.rating) {
+        ratingWrap.innerHTML = `<span class="prod-detail-rating-pill">${typeof getHeroIcon === 'function' ? getHeroIcon('star', '', 14) : '★'} ${esc(det.rating)} ${det.ratingSource ? `<span class="prod-detail-rating-source">(${esc(det.ratingSource)})</span>` : ''}</span>`;
+      }
+
+      const creatorEl = document.getElementById('prod-detail-creator');
+      const resolvedCreator = det.director || det.showrunner || det.desarrolladora || det.artista || det.escritores || det.escritor || det.mangaka || creadorInicial;
+      if (creatorEl && resolvedCreator) {
+        creatorEl.textContent = resolvedCreator;
+        item.creador = resolvedCreator;
+      }
+
+      const releaseEl = document.getElementById('prod-detail-release');
+      const resolvedRelease = det.estreno || det.fechaSalida || anio;
+      if (releaseEl && resolvedRelease) {
+        releaseEl.textContent = resolvedRelease;
+      }
+
+      const genresEl = document.getElementById('prod-detail-genres');
+      if (genresEl && det.genero) {
+        const parts = String(det.genero).split(',').map(g => g.trim()).filter(Boolean);
+        genresEl.innerHTML = parts.map(g => `<span class="prod-detail-genre-pill">${esc(g)}</span>`).join('');
+      }
+
+      const synEl = document.getElementById('prod-detail-synopsis');
+      if (synEl && det.sinopsis) {
+        synEl.textContent = det.sinopsis;
+        item.sinopsis = det.sinopsis;
+      }
+    }).catch(() => {});
+  }
 }
 
 function renderizarDiscoverVista() {

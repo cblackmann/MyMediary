@@ -186,6 +186,7 @@ function abrirVistaCalendario(pushNav = true) {
     const vWl = document.getElementById('vista-watchlists'); if (vWl) vWl.style.display = 'none';
     const vAmPerf = document.getElementById('vista-perfil-amigo'); if (vAmPerf) vAmPerf.style.display = 'none';
     const vAmRegs = document.getElementById('vista-registros-amigo'); if (vAmRegs) vAmRegs.style.display = 'none';
+    const vProd = document.getElementById('vista-detalle-producto'); if (vProd) vProd.style.display = 'none';
 
     const vCal = document.getElementById('vista-calendario');
     if (vCal) {

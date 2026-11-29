@@ -1025,6 +1025,9 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub) {
     titulo: titulo || '',
     subtitulo: '',
     poster: '',
+    backdrop: '',
+    rating: '',
+    ratingSource: '',
     estreno: noReg,
     fechaSalida: noReg,
     director: noEsp,
@@ -1055,11 +1058,19 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub) {
     if (tipoFicha === 'peliculas') {
       const m = (await getJson_(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_K}&query=${q}&language=${tmdbLang}`))?.results?.[0];
       if (m) {
-        res.poster = m.poster_path ? `https://image.tmdb.org/t/p/w185${m.poster_path}` : '';
+        res.poster = m.poster_path ? `https://image.tmdb.org/t/p/w342${m.poster_path}` : '';
         const [det, creds] = await Promise.all([
           getJson_(`https://api.themoviedb.org/3/movie/${m.id}?api_key=${TMDB_K}&language=${tmdbLang}`),
           getJson_(`https://api.themoviedb.org/3/movie/${m.id}/credits?api_key=${TMDB_K}`)
         ]);
+        const bdPath = det?.backdrop_path || m.backdrop_path;
+        if (bdPath) res.backdrop = `https://image.tmdb.org/t/p/w780${bdPath}`;
+        if (det?.genres?.length) res.genero = det.genres.map(g => g.name).slice(0, 4).join(', ');
+        const vote = det?.vote_average || m.vote_average;
+        if (vote && Number(vote) > 0) {
+          res.rating = Number(vote).toFixed(1);
+          res.ratingSource = 'TMDB / 10';
+        }
         res.estreno = fmtFecha_(det?.release_date || m.release_date) || noReg;
         res.sinopsis = det?.overview || m.overview || res.sinopsis;
         if (det?.runtime) res.duracionHoras = (det.runtime / 60).toFixed(1);
@@ -1078,6 +1089,11 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub) {
         res.poster = s.image?.original || s.image?.medium || '';
         res.estreno = s.premiered ? fmtFecha_(s.premiered) : (s.premiered || noReg);
         res.sinopsis = s.summary ? s.summary.replace(/<[^>]*>?/gm, '').trim() : res.sinopsis;
+        if (s.genres?.length) res.genero = s.genres.slice(0, 4).join(', ');
+        if (s.rating?.average) {
+          res.rating = Number(s.rating.average).toFixed(1);
+          res.ratingSource = 'TVMaze / 10';
+        }
         const [crew, cast, episodes] = await Promise.all([
           getJson_(`https://api.tvmaze.com/shows/${s.id}/crew`),
           getJson_(`https://api.tvmaze.com/shows/${s.id}/cast`),
@@ -1085,6 +1101,7 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub) {
         ]);
         const showrunners = Array.from(new Set((crew || []).filter(x => x.type === 'Creator' || x.type === 'Showrunner').map(x => x.person?.name).filter(Boolean)));
         const writers = Array.from(new Set((crew || []).filter(x => /writer|story|screenplay/i.test(x.type || '')).map(x => x.person?.name).filter(Boolean)));
+        const actors = Array.from(new Set((cast || []).slice(0, 5).map(x => x.person?.name).filter(Boolean)));
         const crVal = (typeof esCreadorValido === 'function' ? esCreadorValido(creador, 'Series', normSub) : creador) ? creador : '';
         res.showrunner = showrunners.length ? showrunners.join(', ') : (crVal || noEsp);
         res.escritores = writers.length ? writers.slice(0, 4).join(', ') : noEsps;
@@ -1100,20 +1117,25 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub) {
           res.duracionHoras = ((8 * (s.averageRuntime || s.runtime)) / 60).toFixed(1);
         }
 
-        if (res.showrunner === noEsp || res.escritores === noEsps) {
-          const tmdbTv = (await getJson_(`https://api.themoviedb.org/3/search/tv?api_key=${TMDB_K}&query=${q}&language=${tmdbLang}`))?.results?.[0];
-          if (tmdbTv) {
-            const tmdbDet = await getJson_(`https://api.themoviedb.org/3/tv/${tmdbTv.id}?api_key=${TMDB_K}&append_to_response=credits&language=${tmdbLang}`);
-            if (res.showrunner === noEsp && tmdbDet?.created_by?.length) {
-              res.showrunner = tmdbDet.created_by.map(x => x.name).join(', ');
-            }
-            if (res.escritores === noEsps && tmdbDet?.credits?.crew?.length) {
-              const tWrs = tmdbDet.credits.crew.filter(x => ['Writer', 'Story', 'Screenplay'].includes(x.job)).map(x => x.name);
-              if (tWrs.length) res.escritores = Array.from(new Set(tWrs)).slice(0, 4).join(', ');
-            }
-            if (res.protagonistas === noEsps && tmdbDet?.credits?.cast?.length) {
-              res.protagonistas = tmdbDet.credits.cast.slice(0, 5).map(x => x.name).join(', ');
-            }
+        const tmdbTv = (await getJson_(`https://api.themoviedb.org/3/search/tv?api_key=${TMDB_K}&query=${q}&language=${tmdbLang}`))?.results?.[0];
+        if (tmdbTv) {
+          const tmdbDet = await getJson_(`https://api.themoviedb.org/3/tv/${tmdbTv.id}?api_key=${TMDB_K}&append_to_response=credits&language=${tmdbLang}`);
+          const bdTv = tmdbDet?.backdrop_path || tmdbTv.backdrop_path;
+          if (bdTv) res.backdrop = `https://image.tmdb.org/t/p/w780${bdTv}`;
+          if (!res.rating && (tmdbDet?.vote_average || tmdbTv.vote_average)) {
+            res.rating = Number(tmdbDet?.vote_average || tmdbTv.vote_average).toFixed(1);
+            res.ratingSource = 'TMDB / 10';
+          }
+          if (!res.genero && tmdbDet?.genres?.length) res.genero = tmdbDet.genres.map(g => g.name).slice(0, 4).join(', ');
+          if (res.showrunner === noEsp && tmdbDet?.created_by?.length) {
+            res.showrunner = tmdbDet.created_by.map(x => x.name).join(', ');
+          }
+          if (res.escritores === noEsps && tmdbDet?.credits?.crew?.length) {
+            const tWrs = tmdbDet.credits.crew.filter(x => ['Writer', 'Story', 'Screenplay'].includes(x.job)).map(x => x.name);
+            if (tWrs.length) res.escritores = Array.from(new Set(tWrs)).slice(0, 4).join(', ');
+          }
+          if (res.protagonistas === noEsps && tmdbDet?.credits?.cast?.length) {
+            res.protagonistas = tmdbDet.credits.cast.slice(0, 5).map(x => x.name).join(', ');
           }
         }
       }
@@ -1201,6 +1223,9 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub) {
       if (steamDet?.header_image) res.poster = steamDet.header_image;
       else if (igdbGame?.cover?.url) res.poster = ('https:' + igdbGame.cover.url).replace('/t_thumb/', '/t_cover_big/');
       else if (g?.background_image) res.poster = g.background_image;
+      res.backdrop = rawgDet?.background_image || g?.background_image || steamDet?.background || steamDet?.header_image || '';
+      if (rawgDet?.rating) { res.rating = Number(rawgDet.rating).toFixed(1) + '/5'; res.ratingSource = 'RAWG'; }
+      else if (igdbGame?.rating) { res.rating = Math.round(igdbGame.rating) + '/100'; res.ratingSource = 'IGDB'; }
 
       // 2. Fecha de salida
       if (steamDet?.release_date?.date) {
@@ -1246,6 +1271,7 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub) {
       res.escritor = b.authors?.join(', ') || creador || tLang('Autor desconocido', 'Unknown author');
       res.genero = b.categories?.join(', ') || tLang('Literatura', 'Literature');
       res.sinopsis = b.description ? b.description.substring(0, 380) + '...' : res.sinopsis;
+      if (b.averageRating) { res.rating = Number(b.averageRating).toFixed(1) + '/5'; res.ratingSource = 'Google Books'; }
     } else if (tipoFicha === 'comics') {
       const [cvRes, mvRes, olDoc, gbItem] = await Promise.all([
         COMICVINE_K ? getJson_(`https://comicvine.gamespot.com/api/search/?api_key=${COMICVINE_K}&resources=volume,issue&query=${q}&limit=1`).catch(() => null) : Promise.resolve(null),
@@ -1320,6 +1346,8 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub) {
         });
       }
       res.poster = a.posterImage?.original || a.posterImage?.medium || '';
+      res.backdrop = a.coverImage?.large || a.coverImage?.original || a.coverImage?.small || '';
+      if (a.averageRating) { res.rating = (Number(a.averageRating) / 10).toFixed(1) + '/10'; res.ratingSource = 'Kitsu'; }
       res.fechaSalida = a.startDate ? fmtFecha_(a.startDate) : noReg;
       const crValM = (typeof esCreadorValido === 'function' ? esCreadorValido(creador, 'Lecturas', 'Mangas') : creador) ? creador : '';
       res.mangaka = mangakas.length ? mangakas.join(', ') : (crValM || noEsp);

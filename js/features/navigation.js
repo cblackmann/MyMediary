@@ -22,6 +22,7 @@ function abrirVistaPerfil(pushNav = true) {
     const vCal = document.getElementById('vista-calendario'); if (vCal) vCal.style.display = 'none';
     const vAmPerf = document.getElementById('vista-perfil-amigo'); if (vAmPerf) vAmPerf.style.display = 'none';
     const vAmRegs = document.getElementById('vista-registros-amigo'); if (vAmRegs) vAmRegs.style.display = 'none';
+    const vProd = document.getElementById('vista-detalle-producto'); if (vProd) vProd.style.display = 'none';
     const vPer = document.getElementById('vista-perfil'); if (vPer) vPer.style.display = 'block';
     if (typeof animarCambioTabVista === 'function') animarCambioTabVista('perfil');
     renderizarCabeceraPerfil();
@@ -202,6 +203,7 @@ function registrarNavegacionApp(destino) {
 }
 function obtenerElementoVistaActual() {
   const ids = [
+    'vista-detalle-producto',
     'vista-registros-amigo',
     'vista-perfil-amigo',
     'vista-calendario',
@@ -231,6 +233,7 @@ function obtenerElementoVistaDestino(vista) {
   if (vista === 'amigos') return document.getElementById('vista-amigos');
   if (vista === 'perfil') return document.getElementById('vista-perfil');
   if (vista === 'discover') return document.getElementById('vista-discover');
+  if (vista === 'producto') return document.getElementById('vista-detalle-producto');
   if (vista === 'amigo-perfil') return document.getElementById('vista-perfil-amigo');
   if (vista === 'amigo-registros') return document.getElementById('vista-registros-amigo');
   if (typeof CONFIG !== 'undefined' && CONFIG && CONFIG[vista]) return document.getElementById('vista-categoria');
@@ -243,7 +246,13 @@ function ejecutarCambioVista(vista) {
   else if (vista === 'listas') abrirVistaDashboardListas(false);
   else if (vista === 'calendario') abrirVistaCalendario(false);
   else if (vista === 'discover') abrirVistaDiscover(false);
-  else if (vista === 'amigos') abrirVistaAmigos(false);
+  else if (vista === 'producto') {
+    if (typeof abrirDetalleProductoDiscover === 'function' && window._prodDetailCurrentItem) {
+      abrirDetalleProductoDiscover(window._prodDetailCurrentItem, false);
+    } else if (typeof abrirVistaDiscover === 'function') {
+      abrirVistaDiscover(false);
+    }
+  } else if (vista === 'amigos') abrirVistaAmigos(false);
   else if (vista === 'perfil') abrirVistaPerfil(false);
   else if (vista === 'watchlists') abrirMenuWatchlistGlobal(false);
   else if (vista === 'amigo-perfil') {
@@ -1397,6 +1406,7 @@ function cambiarCat(cat, subDestino = null, pushNav = true) {
   if (vCal) vCal.style.display = 'none';
   const vAmPerf = document.getElementById('vista-perfil-amigo'); if (vAmPerf) vAmPerf.style.display = 'none';
   const vAmRegs = document.getElementById('vista-registros-amigo'); if (vAmRegs) vAmRegs.style.display = 'none';
+  const vProd = document.getElementById('vista-detalle-producto'); if (vProd) vProd.style.display = 'none';
   if (cat === 'inicio') {
     estado.subcategoria = '';
     guardarEstadoNavegacionActual('inicio', '');
@@ -1462,6 +1472,7 @@ function abrirVistaDashboardListas(pushNav = true) {
   const vCal = document.getElementById('vista-calendario'); if (vCal) vCal.style.display = 'none';
   const vAmPerf = document.getElementById('vista-perfil-amigo'); if (vAmPerf) vAmPerf.style.display = 'none';
   const vAmRegs = document.getElementById('vista-registros-amigo'); if (vAmRegs) vAmRegs.style.display = 'none';
+  const vProdL = document.getElementById('vista-detalle-producto'); if (vProdL) vProdL.style.display = 'none';
   const vList = document.getElementById('vista-listas-extendida');
   if (vList) {
     vList.style.display = 'block';
