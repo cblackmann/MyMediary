@@ -164,7 +164,7 @@
   <link rel="stylesheet" href="./styles/responsive.css?v=267">
   <link rel="stylesheet" href="./styles/themes.css?v=267">
   <link rel="stylesheet" href="./styles/profile-stats.css">
-  <link rel="stylesheet" href="./styles/calendar.css?v=292">
+  <link rel="stylesheet" href="./styles/calendar.css?v=293">
 </head>
 <body>
 <header class="app-header-integrated">
@@ -405,6 +405,21 @@
         <!-- ii. Tarjetas de mis amigos -->
         <div id="lista-mis-amigos" class="amigos-cards-grid">
           <div style="color:var(--muted); font-size:0.88rem; padding:20px 0; text-align:center;" data-i18n="friends_no_added_yet">No tienes amigos agregados aún. ¡Comparte tu ID para conectarse!</div>
+        </div>
+      </div>
+
+      <hr class="home-section-divider">
+
+      <!-- 4. ÚLTIMOS AGREGADOS DE AMIGOS (SIN FORMATO TARJETA) -->
+      <div class="home-clean-section" id="seccion-feed-amigos">
+        <div class="home-clean-section-header">
+          <div class="home-clean-title">
+            <span class="emoji-dyn"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg></span>
+            <span data-i18n="feed_amigos_title">Últimos Agregados de Amigos</span>
+          </div>
+        </div>
+        <div id="lista-feed-amigos" class="amigos-feed-flat-list">
+          <div style="color:var(--muted); font-size:0.86rem; padding:20px 0; text-align:center;" data-i18n="friends_loading_news">Cargando novedades de tus amigos...</div>
         </div>
       </div>
     </div>
@@ -3063,7 +3078,7 @@
   <script defer src="./js/core/supabase-api.js"></script>
   <script defer src="./js/features/auth.js"></script>
   <script defer src="./js/features/profile.js"></script>
-  <script defer src="./js/features/friends.js?v=292"></script>
+  <script defer src="./js/features/friends.js?v=293"></script>
   <script defer src="./js/features/notifications.js?v=289"></script>
   <script defer src="./js/features/roulette.js"></script>
   <script defer src="./js/features/home.js"></script>

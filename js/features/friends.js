@@ -1006,7 +1006,7 @@ function renderizarFeedAmigos() {
     const catBadgeText = `${catIcon} ${subNom || catNom}${it.esRewatch ? ' · Rewatch' : ''}`;
 
     return `
-      <div class="amigo-feed-card">
+      <div class="amigo-feed-row">
         <div class="feed-card-header">
           <div class="feed-card-user-info">
             <div class="feed-user-avatar friend-avatar-wrap" data-avatar-zoom="${it.amigoAvatar || '🦊'}" data-avatar-name="${escHtmlFeed_(it.amigoNickname)}" onclick="verPerfilDeAmigo('${it.userEmail}')" title="${l === 'en' ? 'View Profile' : 'Ver Perfil'}">
