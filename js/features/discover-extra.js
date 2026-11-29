@@ -1,0 +1,581 @@
+/* Mediary — js/features/discover-extra.js (Colecciones & Modo Swipe en Discover) */
+
+const SWIPE_PREFS_KEY = 'mediary_swipe_prefs_v1';
+const _COLECCION_CACHE = new Map();
+
+const COLECCIONES_DISCOVER_BASE = {
+  Peliculas: [
+    { id: 'col_tarantino', titulo: 'Quentin Tarantino', tipo: 'Creador', query: 'Quentin Tarantino', desc: 'Filmografía de culto' },
+    { id: 'col_cameron', titulo: 'James Cameron', tipo: 'Creador', query: 'James Cameron', desc: 'Ciencia ficción y épica' },
+    { id: 'col_scorsese', titulo: 'Martin Scorsese', tipo: 'Creador', query: 'Martin Scorsese', desc: 'Cine criminal y drama' },
+    { id: 'col_nolan', titulo: 'Christopher Nolan', tipo: 'Creador', query: 'Christopher Nolan', desc: 'Thrillers y ciencia ficción' },
+    { id: 'col_villeneuve', titulo: 'Denis Villeneuve', tipo: 'Creador', query: 'Denis Villeneuve', desc: 'Ciencia ficción visual' },
+    { id: 'col_marvel', titulo: 'Marvel / Avengers', tipo: 'Saga', query: 'Avengers', desc: 'Universo cinematográfico' },
+    { id: 'col_starwars', titulo: 'Star Wars', tipo: 'Saga', query: 'Star Wars', desc: 'La saga galáctica' },
+    { id: 'col_lotr', titulo: 'El Señor de los Anillos', tipo: 'Saga', query: 'Lord of the Rings', desc: 'Tierra Media' }
+  ],
+  Series: [
+    { id: 'col_gilligan', titulo: 'Vince Gilligan', tipo: 'Creador', query: 'Breaking Bad', desc: 'Breaking Bad & Better Call Saul' },
+    { id: 'col_flanagan', titulo: 'Mike Flanagan', tipo: 'Creador', query: 'Haunting of Hill House', desc: 'Terror psicológico' },
+    { id: 'col_fincher', titulo: 'David Fincher', tipo: 'Creador', query: 'Mindhunter', desc: 'Suspenso y crimen' },
+    { id: 'col_sw_tv', titulo: 'Star Wars (Series)', tipo: 'Saga', query: 'Mandalorian', desc: 'Andor, Ahsoka y más' },
+    { id: 'col_got', titulo: 'Juego de Tronos', tipo: 'Saga', query: 'Game of Thrones', desc: 'Westeros y House of the Dragon' },
+    { id: 'col_stranger', titulo: 'Misterio & Sci-Fi', tipo: 'Saga', query: 'Stranger Things', desc: 'Fenómenos y suspenso' }
+  ],
+  Musica: [
+    { id: 'col_radiohead', titulo: 'Radiohead', tipo: 'Creador', query: 'Radiohead', desc: 'Rock alternativo esencial' },
+    { id: 'col_pinkfloyd', titulo: 'Pink Floyd', tipo: 'Creador', query: 'Pink Floyd', desc: 'Rock progresivo clásico' },
+    { id: 'col_kendrick', titulo: 'Kendrick Lamar', tipo: 'Creador', query: 'Kendrick Lamar', desc: 'Hip-hop contemporáneo' },
+    { id: 'col_daftpunk', titulo: 'Daft Punk', tipo: 'Creador', query: 'Daft Punk', desc: 'Electrónica icónica' },
+    { id: 'col_taylor', titulo: 'Taylor Swift', tipo: 'Creador', query: 'Taylor Swift', desc: 'Discografía pop y folk' },
+    { id: 'col_beatles', titulo: 'The Beatles', tipo: 'Creador', query: 'The Beatles', desc: 'Clásicos atemporales' }
+  ],
+  Juegos: [
+    { id: 'col_fromsoft', titulo: 'FromSoftware', tipo: 'Creador', query: 'FromSoftware', desc: 'Dark Souls, Bloodborne, Elden Ring' },
+    { id: 'col_kojima', titulo: 'Hideo Kojima', tipo: 'Creador', query: 'Metal Gear', desc: 'Metal Gear & Death Stranding' },
+    { id: 'col_nintendo', titulo: 'Nintendo', tipo: 'Creador', query: 'Nintendo', desc: 'Clásicos y aventuras' },
+    { id: 'col_rockstar', titulo: 'Rockstar Games', tipo: 'Creador', query: 'Rockstar', desc: 'GTA & Red Dead' },
+    { id: 'col_zelda', titulo: 'The Legend of Zelda', tipo: 'Saga', query: 'Zelda', desc: 'Hyrule a través de las eras' },
+    { id: 'col_re', titulo: 'Resident Evil', tipo: 'Saga', query: 'Resident Evil', desc: 'Survival horror clásico' },
+    { id: 'col_ff', titulo: 'Final Fantasy', tipo: 'Saga', query: 'Final Fantasy', desc: 'RPG legendario' }
+  ],
+  Libros: [
+    { id: 'col_sanderson', titulo: 'Brandon Sanderson', tipo: 'Creador', query: 'Brandon Sanderson', desc: 'Cosmere y fantasía épica' },
+    { id: 'col_king', titulo: 'Stephen King', tipo: 'Creador', query: 'Stephen King', desc: 'Terror y suspenso' },
+    { id: 'col_marquez', titulo: 'Gabriel García Márquez', tipo: 'Creador', query: 'Gabriel Garcia Marquez', desc: 'Realismo mágico' },
+    { id: 'col_murakami', titulo: 'Haruki Murakami', tipo: 'Creador', query: 'Haruki Murakami', desc: 'Ficción contemporánea' },
+    { id: 'col_christie', titulo: 'Agatha Christie', tipo: 'Creador', query: 'Agatha Christie', desc: 'Misterio clásico' },
+    { id: 'col_dune_bk', titulo: 'Saga Dune', tipo: 'Saga', query: 'Dune Frank Herbert', desc: 'Universo de Arrakis' }
+  ],
+  Comics: [
+    { id: 'col_moore', titulo: 'Alan Moore', tipo: 'Creador', query: 'Alan Moore', desc: 'Watchmen, V de Vendetta' },
+    { id: 'col_miller', titulo: 'Frank Miller', tipo: 'Creador', query: 'Frank Miller', desc: 'Batman, Sin City, Daredevil' },
+    { id: 'col_batman', titulo: 'Batman', tipo: 'Saga', query: 'Batman', desc: 'Caballero Oscuro' },
+    { id: 'col_spiderman', titulo: 'Spider-Man', tipo: 'Saga', query: 'Spider-Man', desc: 'Clásicos y modernos' },
+    { id: 'col_xmen', titulo: 'X-Men', tipo: 'Saga', query: 'X-Men', desc: 'Mutantes Marvel' }
+  ],
+  Mangas: [
+    { id: 'col_urasawa', titulo: 'Naoki Urasawa', tipo: 'Creador', query: 'Naoki Urasawa', desc: 'Monster, 20th Century Boys' },
+    { id: 'col_miura', titulo: 'Kentaro Miura', tipo: 'Creador', query: 'Berserk', desc: 'Berserk y fantasía oscura' },
+    { id: 'col_oda', titulo: 'Eiichiro Oda', tipo: 'Creador', query: 'One Piece', desc: 'One Piece' },
+    { id: 'col_inoue', titulo: 'Takehiko Inoue', tipo: 'Creador', query: 'Vagabond', desc: 'Vagabond & Slam Dunk' },
+    { id: 'col_fujimoto', titulo: 'Tatsuki Fujimoto', tipo: 'Creador', query: 'Chainsaw Man', desc: 'Chainsaw Man & Look Back' },
+    { id: 'col_seinen', titulo: 'Seinen Esenciales', tipo: 'Saga', query: 'seinen', desc: 'Historias maduras' }
+  ]
+};
+
+function obtenerClaveColeccionesCat() {
+  const cat = estado.discoverIndiceCat || 'Peliculas';
+  const sub = estado.discoverIndiceSub || '';
+  if (cat === 'Lecturas') {
+    if (sub === 'Cómics') return 'Comics';
+    if (sub === 'Mangas') return 'Mangas';
+    return 'Libros';
+  }
+  return COLECCIONES_DISCOVER_BASE[cat] ? cat : 'Peliculas';
+}
+
+function obtenerColeccionesParaCategoria() {
+  const key = obtenerClaveColeccionesCat();
+  const base = [...(COLECCIONES_DISCOVER_BASE[key] || [])];
+  const cat = estado.discoverIndiceCat || 'Peliculas';
+  const regs = (estado.registros || []).filter(r => r.categoria === cat && r.creador);
+  if (regs.length) {
+    const counts = new Map();
+    regs.forEach(r => {
+      const c = String(r.creador).split(',')[0].trim();
+      if (!c || c.toLowerCase() === 'desconocido' || c.toLowerCase() === 'unknown') return;
+      counts.set(c, (counts.get(c) || 0) + 1);
+    });
+    const topCreadores = Array.from(counts.entries())
+      .filter(([, n]) => n >= 2)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 2);
+    topCreadores.forEach(([creador]) => {
+      if (!base.some(b => b.titulo.toLowerCase() === creador.toLowerCase())) {
+        base.unshift({
+          id: `col_user_${creador.toLowerCase().replace(/[^a-z0-9]/g, '')}`,
+          titulo: creador,
+          tipo: tLang('Tu favorito', 'Your favorite'),
+          query: creador,
+          desc: tLang('Basado en tus registros', 'Based on your logs')
+        });
+      }
+    });
+  }
+  return base;
+}
+
+function renderizarColeccionesDiscover() {
+  const wrap = document.getElementById('discover-colecciones-wrap');
+  if (!wrap) return;
+  const cols = obtenerColeccionesParaCategoria();
+  if (!cols.length) {
+    wrap.innerHTML = '';
+    return;
+  }
+  const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  wrap.innerHTML = `
+    <div class="discover-sec-title" style="margin-bottom:10px;">
+      ${typeof getHeroIcon === 'function' ? getHeroIcon('folder', '', 16) : ''}
+      <span>${tLang('Colecciones por creador y saga', 'Collections by creator & saga')}</span>
+    </div>
+    <div class="discover-collections-track" id="discover-collections-track"></div>
+  `;
+  const track = document.getElementById('discover-collections-track');
+  cols.forEach(col => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'discover-col-card';
+    const tipoLbl = col.tipo === 'Saga'
+      ? tLang('Saga', 'Saga')
+      : (col.tipo === 'Creador' ? tLang('Creador', 'Creator') : col.tipo);
+    card.innerHTML = `
+      <span class="discover-col-type">${esc(tipoLbl)}</span>
+      <span class="discover-col-title">${esc(col.titulo)}</span>
+      <span class="discover-col-desc">${esc(col.desc)}</span>
+    `;
+    card.onclick = () => abrirColeccionDiscover(col);
+    track.appendChild(card);
+  });
+}
+
+function cerrarColeccionDiscover() {
+  const vCol = document.getElementById('vista-discover-coleccion');
+  if (vCol) vCol.style.display = 'none';
+  if (window.history && window.history.length > 1 && typeof appNavHistory !== 'undefined' && appNavHistory[appNavHistory.length - 1] === 'discover-coleccion') {
+    history.back();
+    return;
+  }
+  if (typeof abrirVistaDiscover === 'function') abrirVistaDiscover(false);
+}
+
+function abrirColeccionDiscover(col, pushNav = true) {
+  if (!col) return;
+  const vCol = document.getElementById('vista-discover-coleccion');
+  if (!vCol) return;
+  window._coleccionDiscoverActual = col;
+  estado.categoria = 'discover-coleccion';
+  estado.subcategoria = '';
+  if (pushNav && typeof registrarNavegacionApp === 'function') {
+    registrarNavegacionApp('discover-coleccion');
+  }
+  if (typeof actualizarVisibilidadMenuInferior === 'function') {
+    actualizarVisibilidadMenuInferior(false);
+  }
+  ['vista-inicio', 'vista-categoria', 'vista-discover', 'vista-discover-swipe', 'vista-detalle-producto', 'vista-listas-extendida', 'vista-perfil', 'vista-amigos', 'vista-watchlists', 'vista-calendario', 'vista-perfil-amigo', 'vista-registros-amigo'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+
+  const cat = estado.discoverIndiceCat || 'Peliculas';
+  const sub = estado.discoverIndiceSub || 'Películas';
+  const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  vCol.innerHTML = `
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
+      <button type="button" class="btn-cal-volver btn-mediary-back" id="btn-col-volver" title="${tLang('Volver', 'Back')}">
+        <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
+      </button>
+      <div style="min-width:0; flex:1;">
+        <div style="font-size:0.75rem; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:0.04em;">${esc(col.tipo)} · ${esc(sub || cat)}</div>
+        <h2 style="margin:2px 0 0; font-size:1.25rem; font-weight:800; color:var(--text);">${esc(col.titulo)}</h2>
+      </div>
+    </div>
+    <div id="discover-coleccion-items" class="discover-col-grid">
+      <div style="grid-column:1/-1; text-align:center; padding:36px; color:var(--muted);">${tLang('Cargando colección...', 'Loading collection...')}</div>
+    </div>
+  `;
+  vCol.style.display = 'block';
+  if (typeof animarEntradaSubtab === 'function') animarEntradaSubtab(vCol);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  const btnBack = document.getElementById('btn-col-volver');
+  if (btnBack) btnBack.onclick = () => cerrarColeccionDiscover();
+
+  const renderItems = items => {
+    const grid = document.getElementById('discover-coleccion-items');
+    if (!grid) return;
+    grid.innerHTML = '';
+    if (!items || !items.length) {
+      grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:36px; color:var(--muted);">${tLang('No se encontraron títulos para esta colección.', 'No titles found for this collection.')}</div>`;
+      return;
+    }
+    const fallbackSvg = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='210' fill='%23334155'><rect width='100%' height='100%'/></svg>";
+    items.forEach(it => {
+      const itemConCat = { ...it, categoria: cat, subcategoria: sub };
+      const yaEnLista = typeof estaEnWatchlist === 'function' ? estaEnWatchlist(itemConCat) : false;
+      const card = document.createElement('div');
+      card.className = 'discover-card';
+      card.style.cursor = 'pointer';
+      card.innerHTML = `
+        <img class="discover-poster" loading="lazy" src="${esc(it.poster || fallbackSvg)}" onerror="this.onerror=null;this.src='${fallbackSvg}';" alt="${esc(it.tituloOriginal || '')}">
+        <div class="discover-body">
+          <div class="discover-title">${esc(it.tituloOriginal || '')}</div>
+          <div class="discover-meta">${esc(it.creador || '')}${it.anio ? ` (${esc(it.anio)})` : ''}</div>
+          <div class="discover-actions">
+            <button type="button" class="btn-add-discover ${yaEnLista ? 'added' : ''}">${yaEnLista ? tLang('En Lista', 'In List') : tLang('+ Lista', '+ List')}</button>
+          </div>
+        </div>
+      `;
+      const btnAdd = card.querySelector('.btn-add-discover');
+      if (btnAdd) {
+        btnAdd.onclick = e => {
+          e.stopPropagation();
+          if (btnAdd.classList.contains('added')) return;
+          btnAdd.classList.add('added');
+          btnAdd.textContent = tLang('Agregado', 'Added');
+          if (typeof agregarAWatchlistDirecto === 'function') agregarAWatchlistDirecto(itemConCat, btnAdd);
+        };
+      }
+      card.onclick = e => {
+        if (e.target.closest('.btn-add-discover')) return;
+        if (typeof abrirDetalleProductoDiscover === 'function') abrirDetalleProductoDiscover(itemConCat);
+      };
+      grid.appendChild(card);
+    });
+  };
+
+  const cacheKey = `${cat}_${sub}_${col.id}`;
+  if (_COLECCION_CACHE.has(cacheKey)) {
+    renderItems(_COLECCION_CACHE.get(cacheKey));
+    return;
+  }
+  if (typeof SERVER_API !== 'undefined' && typeof SERVER_API.buscarEnServidor === 'function') {
+    SERVER_API.buscarEnServidor(col.query, cat, sub).then(items => {
+      if (items && items.length) _COLECCION_CACHE.set(cacheKey, items);
+      renderItems(items);
+    }).catch(() => renderItems([]));
+  }
+}
+
+/* ================================================================
+   MODO SWIPE (EXPLORACIÓN TIPO TINDER POR CATEGORÍA)
+   ================================================================ */
+let _swipeState = {
+  cat: 'Peliculas',
+  sub: 'Películas',
+  deck: [],
+  skippedKeys: new Set(),
+  loadingMore: false
+};
+
+function leerSwipePrefs() {
+  try {
+    const raw = localStorage.getItem(SWIPE_PREFS_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      return {
+        dislikedTitles: Array.isArray(p.dislikedTitles) ? p.dislikedTitles : [],
+        likedCreators: (p.likedCreators && typeof p.likedCreators === 'object') ? p.likedCreators : {}
+      };
+    }
+  } catch (e) {}
+  return { dislikedTitles: [], likedCreators: {} };
+}
+
+function guardarSwipePrefs(prefs) {
+  try {
+    localStorage.setItem(SWIPE_PREFS_KEY, JSON.stringify({
+      dislikedTitles: (prefs.dislikedTitles || []).slice(-300),
+      likedCreators: prefs.likedCreators || {}
+    }));
+  } catch (e) {}
+}
+
+function _normSwipeKey(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+}
+
+function construirMazoSwipe(cat, sub) {
+  const prefs = leerSwipePrefs();
+  const dislikedSet = new Set(prefs.dislikedTitles || []);
+  const regsSet = new Set((estado.registros || []).map(r => _normSwipeKey(r.titulo)));
+  const wlSet = new Set((estado.watchlist || []).map(w => _normSwipeKey(w.titulo)));
+
+  const d = estado.discoverData || {};
+  let pool = [];
+  if (cat === 'Peliculas') pool = [...(d.peliculas || []), ...(d.documentales || [])];
+  else if (cat === 'Series') pool = [...(d.series || []), ...(d.docuseries || [])];
+  else if (cat === 'Musica') pool = [...(d.musica || [])];
+  else if (cat === 'Juegos') pool = [...(d.juegos || [])];
+  else if (cat === 'Lecturas') {
+    if (sub === 'Cómics') pool = [...(d.comics || [])];
+    else if (sub === 'Mangas') pool = [...(d.mangas || [])];
+    else pool = [...(d.libros || [])];
+  }
+
+  const userCreatorScore = {};
+  (estado.registros || []).filter(r => r.categoria === cat && r.creador).forEach(r => {
+    const c = _normSwipeKey(String(r.creador).split(',')[0]);
+    if (c) userCreatorScore[c] = (userCreatorScore[c] || 0) + (Number(r.calificacion) >= 4 ? 2 : 1);
+  });
+
+  const seen = new Set();
+  const filtered = [];
+  pool.forEach(it => {
+    const tit = it.tituloOriginal || it.titulo || '';
+    const k = _normSwipeKey(tit);
+    if (!k || seen.has(k) || dislikedSet.has(k) || regsSet.has(k) || wlSet.has(k) || _swipeState.skippedKeys.has(k)) return;
+    seen.add(k);
+    const cKey = _normSwipeKey(String(it.creador || '').split(',')[0]);
+    const algoScore = (prefs.likedCreators[cKey] || 0) * 3 + (userCreatorScore[cKey] || 0);
+    filtered.push({ ...it, categoria: cat, subcategoria: sub, _algoScore: algoScore + Math.random() * 0.5 });
+  });
+
+  filtered.sort((a, b) => b._algoScore - a._algoScore);
+  return filtered;
+}
+
+function recargarMasParaSwipe() {
+  if (_swipeState.loadingMore || typeof SERVER_API === 'undefined') return;
+  _swipeState.loadingMore = true;
+  const cols = obtenerColeccionesParaCategoria();
+  const prefs = leerSwipePrefs();
+  const topLikedCreator = Object.entries(prefs.likedCreators || {}).sort((a, b) => b[1] - a[1])[0];
+  const randomCol = cols[Math.floor(Math.random() * cols.length)];
+  const query = (topLikedCreator && topLikedCreator[1] > 0) ? topLikedCreator[0] : (randomCol ? randomCol.query : '2024');
+  SERVER_API.buscarEnServidor(query, _swipeState.cat, _swipeState.sub).then(items => {
+    _swipeState.loadingMore = false;
+    const prefsNow = leerSwipePrefs();
+    const dislikedSet = new Set(prefsNow.dislikedTitles || []);
+    const regsSet = new Set((estado.registros || []).map(r => _normSwipeKey(r.titulo)));
+    const wlSet = new Set((estado.watchlist || []).map(w => _normSwipeKey(w.titulo)));
+    const existingKeys = new Set(_swipeState.deck.map(x => _normSwipeKey(x.tituloOriginal || x.titulo)));
+    (items || []).forEach(it => {
+      const k = _normSwipeKey(it.tituloOriginal || it.titulo);
+      if (!k || dislikedSet.has(k) || regsSet.has(k) || wlSet.has(k) || existingKeys.has(k)) return;
+      existingKeys.add(k);
+      _swipeState.deck.push({ ...it, categoria: _swipeState.cat, subcategoria: _swipeState.sub });
+    });
+    renderizarTarjetaSwipeActual();
+  }).catch(() => {
+    _swipeState.loadingMore = false;
+    renderizarTarjetaSwipeActual();
+  });
+}
+
+function cerrarModoSwipeDiscover() {
+  const vSwp = document.getElementById('vista-discover-swipe');
+  if (vSwp) vSwp.style.display = 'none';
+  if (window.history && window.history.length > 1 && typeof appNavHistory !== 'undefined' && appNavHistory[appNavHistory.length - 1] === 'discover-swipe') {
+    history.back();
+    return;
+  }
+  if (typeof abrirVistaDiscover === 'function') abrirVistaDiscover(false);
+}
+
+function abrirModoSwipeDiscover(pushNav = true) {
+  const vSwp = document.getElementById('vista-discover-swipe');
+  if (!vSwp) return;
+  const cat = estado.discoverIndiceCat || 'Peliculas';
+  const sub = estado.discoverIndiceSub || 'Películas';
+  _swipeState.cat = cat;
+  _swipeState.sub = sub;
+  _swipeState.skippedKeys = new Set();
+  _swipeState.deck = construirMazoSwipe(cat, sub);
+
+  estado.categoria = 'discover-swipe';
+  estado.subcategoria = '';
+  if (pushNav && typeof registrarNavegacionApp === 'function') {
+    registrarNavegacionApp('discover-swipe');
+  }
+  if (typeof actualizarVisibilidadMenuInferior === 'function') {
+    actualizarVisibilidadMenuInferior(false);
+  }
+  ['vista-inicio', 'vista-categoria', 'vista-discover', 'vista-discover-coleccion', 'vista-detalle-producto', 'vista-listas-extendida', 'vista-perfil', 'vista-amigos', 'vista-watchlists', 'vista-calendario', 'vista-perfil-amigo', 'vista-registros-amigo'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+
+  vSwp.style.display = 'block';
+  renderizarTarjetaSwipeActual();
+  if (_swipeState.deck.length < 4) recargarMasParaSwipe();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function swipeAccionDislike() {
+  const item = _swipeState.deck.shift();
+  if (item) {
+    const prefs = leerSwipePrefs();
+    const k = _normSwipeKey(item.tituloOriginal || item.titulo);
+    if (k && !prefs.dislikedTitles.includes(k)) prefs.dislikedTitles.push(k);
+    const cKey = _normSwipeKey(String(item.creador || '').split(',')[0]);
+    if (cKey) prefs.likedCreators[cKey] = (prefs.likedCreators[cKey] || 0) - 2;
+    guardarSwipePrefs(prefs);
+  }
+  if (_swipeState.deck.length < 3) recargarMasParaSwipe();
+  renderizarTarjetaSwipeActual();
+}
+
+function swipeAccionSkip() {
+  const item = _swipeState.deck.shift();
+  if (item) {
+    _swipeState.skippedKeys.add(_normSwipeKey(item.tituloOriginal || item.titulo));
+  }
+  if (_swipeState.deck.length < 3) recargarMasParaSwipe();
+  renderizarTarjetaSwipeActual();
+}
+
+function swipeAccionLike() {
+  const item = _swipeState.deck.shift();
+  if (item) {
+    const prefs = leerSwipePrefs();
+    const cKey = _normSwipeKey(String(item.creador || '').split(',')[0]);
+    if (cKey) prefs.likedCreators[cKey] = (prefs.likedCreators[cKey] || 0) + 2;
+    guardarSwipePrefs(prefs);
+    if (typeof agregarAWatchlistDirecto === 'function') {
+      agregarAWatchlistDirecto(item, null);
+    }
+  }
+  if (_swipeState.deck.length < 3) recargarMasParaSwipe();
+  renderizarTarjetaSwipeActual();
+}
+
+function renderizarTarjetaSwipeActual() {
+  const vSwp = document.getElementById('vista-discover-swipe');
+  if (!vSwp) return;
+  const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const current = _swipeState.deck[0] || null;
+  const fallbackSvg = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='450' fill='%23334155'><rect width='100%' height='100%'/></svg>";
+
+  vSwp.innerHTML = `
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+      <button type="button" class="btn-cal-volver btn-mediary-back" id="btn-swipe-volver" title="${tLang('Volver', 'Back')}">
+        <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
+      </button>
+      <div style="font-size:0.86rem; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em;">
+        ${esc(_swipeState.sub || _swipeState.cat)} · Swipe
+      </div>
+      <div style="width:36px;"></div>
+    </div>
+
+    <div class="swipe-stage">
+      ${current ? `
+        <div class="swipe-card" id="swipe-active-card">
+          <div class="swipe-stamp swipe-stamp-no" id="swipe-stamp-no">${tLang('NO ME INTERESA', 'NOT INTERESTED')}</div>
+          <div class="swipe-stamp swipe-stamp-yes" id="swipe-stamp-yes">${tLang('WATCHLIST', 'WATCHLIST')}</div>
+          <img class="swipe-card-poster" src="${esc(current.poster || fallbackSvg)}" onerror="this.onerror=null;this.src='${fallbackSvg}';" alt="${esc(current.tituloOriginal || '')}" draggable="false">
+          <div class="swipe-card-overlay">
+            <h3 class="swipe-card-title">${esc(current.tituloOriginal || current.titulo || '')}</h3>
+            <div class="swipe-card-meta">${esc(current.creador || tLang('Creador desconocido', 'Unknown creator'))}${current.anio ? ` · ${esc(current.anio)}` : ''}</div>
+          </div>
+        </div>
+      ` : `
+        <div class="swipe-empty-box">
+          <p style="margin:0 0 14px; color:var(--muted);">${_swipeState.loadingMore ? tLang('Buscando más títulos para ti...', 'Finding more titles for you...') : tLang('Ya exploraste los títulos disponibles.', 'You explored all available titles.')}</p>
+          ${_swipeState.loadingMore ? '' : `<button type="button" class="btn-save" id="btn-swipe-reload">${tLang('Explorar más', 'Explore more')}</button>`}
+        </div>
+      `}
+    </div>
+
+    ${current ? `
+      <div class="swipe-controls-bar">
+        <button type="button" class="swipe-btn swipe-btn-no" id="btn-swipe-no" title="${tLang('No me interesa', 'Not interested')}">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6l12 12"/></svg>
+        </button>
+        <button type="button" class="swipe-btn swipe-btn-skip" id="btn-swipe-skip" title="${tLang('Saltar', 'Skip')}">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+        </button>
+        <button type="button" class="swipe-btn swipe-btn-yes" id="btn-swipe-yes" title="${tLang('Agregar a Watchlist', 'Add to Watchlist')}">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5v15m7.5-7.5h-15"/></svg>
+        </button>
+      </div>
+    ` : ''}
+  `;
+
+  const btnBack = document.getElementById('btn-swipe-volver');
+  if (btnBack) btnBack.onclick = () => cerrarModoSwipeDiscover();
+
+  const btnReload = document.getElementById('btn-swipe-reload');
+  if (btnReload) btnReload.onclick = () => { _swipeState.skippedKeys.clear(); recargarMasParaSwipe(); };
+
+  if (!current) return;
+
+  const btnNo = document.getElementById('btn-swipe-no');
+  const btnSkip = document.getElementById('btn-swipe-skip');
+  const btnYes = document.getElementById('btn-swipe-yes');
+  if (btnNo) btnNo.onclick = () => swipeAccionDislike();
+  if (btnSkip) btnSkip.onclick = () => swipeAccionSkip();
+  if (btnYes) btnYes.onclick = () => swipeAccionLike();
+
+  const card = document.getElementById('swipe-active-card');
+  const stampNo = document.getElementById('swipe-stamp-no');
+  const stampYes = document.getElementById('swipe-stamp-yes');
+  if (card) {
+    let startX = 0, startY = 0, dx = 0, dragging = false, moved = false;
+    const onStart = (x, y) => {
+      dragging = true;
+      moved = false;
+      startX = x;
+      startY = y;
+      dx = 0;
+      card.style.transition = 'none';
+    };
+    const onMove = (x, y) => {
+      if (!dragging) return;
+      dx = x - startX;
+      const dy = (y - startY) * 0.18;
+      if (Math.abs(dx) > 6) moved = true;
+      const rot = dx * 0.045;
+      card.style.transform = `translate3d(${dx}px, ${dy}px, 0) rotate(${rot}deg)`;
+      const ratio = Math.min(1, Math.abs(dx) / 90);
+      if (dx < 0) {
+        if (stampNo) stampNo.style.opacity = String(ratio);
+        if (stampYes) stampYes.style.opacity = '0';
+      } else {
+        if (stampYes) stampYes.style.opacity = String(ratio);
+        if (stampNo) stampNo.style.opacity = '0';
+      }
+    };
+    const onEnd = () => {
+      if (!dragging) return;
+      dragging = false;
+      if (dx < -80) {
+        card.style.transition = 'transform 0.22s ease, opacity 0.22s ease';
+        card.style.transform = 'translate3d(-120%, 20px, 0) rotate(-14deg)';
+        card.style.opacity = '0';
+        setTimeout(() => swipeAccionDislike(), 190);
+      } else if (dx > 80) {
+        card.style.transition = 'transform 0.22s ease, opacity 0.22s ease';
+        card.style.transform = 'translate3d(120%, 20px, 0) rotate(14deg)';
+        card.style.opacity = '0';
+        setTimeout(() => swipeAccionLike(), 190);
+      } else {
+        card.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)';
+        card.style.transform = 'translate3d(0, 0, 0) rotate(0deg)';
+        if (stampNo) stampNo.style.opacity = '0';
+        if (stampYes) stampYes.style.opacity = '0';
+        if (!moved && typeof abrirDetalleProductoDiscover === 'function') {
+          abrirDetalleProductoDiscover(current);
+        }
+      }
+    };
+
+    card.addEventListener('touchstart', e => {
+      e.stopPropagation();
+      if (e.touches && e.touches[0]) onStart(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    card.addEventListener('touchmove', e => {
+      e.stopPropagation();
+      if (e.touches && e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    card.addEventListener('touchend', e => { e.stopPropagation(); onEnd(); }, { passive: true });
+
+    card.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse') onStart(e.clientX, e.clientY);
+    });
+    window.addEventListener('pointermove', e => {
+      if (e.pointerType === 'mouse' && dragging) onMove(e.clientX, e.clientY);
+    });
+    window.addEventListener('pointerup', e => {
+      if (e.pointerType === 'mouse' && dragging) onEnd();
+    });
+  }
+}
+
+window.renderizarColeccionesDiscover = renderizarColeccionesDiscover;
+window.abrirColeccionDiscover = abrirColeccionDiscover;
+window.cerrarColeccionDiscover = cerrarColeccionDiscover;
+window.abrirModoSwipeDiscover = abrirModoSwipeDiscover;
+window.cerrarModoSwipeDiscover = cerrarModoSwipeDiscover;

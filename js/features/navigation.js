@@ -23,6 +23,8 @@ function abrirVistaPerfil(pushNav = true) {
     const vAmPerf = document.getElementById('vista-perfil-amigo'); if (vAmPerf) vAmPerf.style.display = 'none';
     const vAmRegs = document.getElementById('vista-registros-amigo'); if (vAmRegs) vAmRegs.style.display = 'none';
     const vProd = document.getElementById('vista-detalle-producto'); if (vProd) vProd.style.display = 'none';
+    const vColD = document.getElementById('vista-discover-coleccion'); if (vColD) vColD.style.display = 'none';
+    const vSwpD = document.getElementById('vista-discover-swipe'); if (vSwpD) vSwpD.style.display = 'none';
     const vPer = document.getElementById('vista-perfil'); if (vPer) vPer.style.display = 'block';
     if (typeof animarCambioTabVista === 'function') animarCambioTabVista('perfil');
     renderizarCabeceraPerfil();
@@ -204,6 +206,8 @@ function registrarNavegacionApp(destino) {
 function obtenerElementoVistaActual() {
   const ids = [
     'vista-detalle-producto',
+    'vista-discover-coleccion',
+    'vista-discover-swipe',
     'vista-registros-amigo',
     'vista-perfil-amigo',
     'vista-calendario',
@@ -233,6 +237,8 @@ function obtenerElementoVistaDestino(vista) {
   if (vista === 'amigos') return document.getElementById('vista-amigos');
   if (vista === 'perfil') return document.getElementById('vista-perfil');
   if (vista === 'discover') return document.getElementById('vista-discover');
+  if (vista === 'discover-coleccion') return document.getElementById('vista-discover-coleccion');
+  if (vista === 'discover-swipe') return document.getElementById('vista-discover-swipe');
   if (vista === 'producto') return document.getElementById('vista-detalle-producto');
   if (vista === 'amigo-perfil') return document.getElementById('vista-perfil-amigo');
   if (vista === 'amigo-registros') return document.getElementById('vista-registros-amigo');
@@ -246,7 +252,16 @@ function ejecutarCambioVista(vista) {
   else if (vista === 'listas') abrirVistaDashboardListas(false);
   else if (vista === 'calendario') abrirVistaCalendario(false);
   else if (vista === 'discover') abrirVistaDiscover(false);
-  else if (vista === 'producto') {
+  else if (vista === 'discover-coleccion') {
+    if (typeof abrirColeccionDiscover === 'function' && window._coleccionDiscoverActual) {
+      abrirColeccionDiscover(window._coleccionDiscoverActual, false);
+    } else if (typeof abrirVistaDiscover === 'function') {
+      abrirVistaDiscover(false);
+    }
+  } else if (vista === 'discover-swipe') {
+    if (typeof abrirModoSwipeDiscover === 'function') abrirModoSwipeDiscover(false);
+    else if (typeof abrirVistaDiscover === 'function') abrirVistaDiscover(false);
+  } else if (vista === 'producto') {
     if (typeof abrirDetalleProductoDiscover === 'function' && window._prodDetailCurrentItem) {
       abrirDetalleProductoDiscover(window._prodDetailCurrentItem, false);
     } else if (typeof abrirVistaDiscover === 'function') {
