@@ -76,6 +76,24 @@ function obtenerClaveColeccionesCat() {
 }
 
 const BOT_COLECCIONES_KEY = 'mediary_bot_colecciones_v1';
+let _EXT_COLECCIONES_DATA = null;
+let _EXT_COLECCIONES_PROMISE = null;
+
+function cargarColeccionesExternasBot() {
+  if (_EXT_COLECCIONES_DATA) return Promise.resolve(_EXT_COLECCIONES_DATA);
+  if (_EXT_COLECCIONES_PROMISE) return _EXT_COLECCIONES_PROMISE;
+  _EXT_COLECCIONES_PROMISE = fetch('./data/colecciones.json?v=307')
+    .then(r => (r.ok ? r.json() : null))
+    .then(data => {
+      if (data && data.categorias) {
+        _EXT_COLECCIONES_DATA = data;
+      }
+      return _EXT_COLECCIONES_DATA;
+    })
+    .catch(() => null);
+  return _EXT_COLECCIONES_PROMISE;
+}
+cargarColeccionesExternasBot();
 
 function leerBotColeccionesCache() {
   try {
@@ -104,7 +122,8 @@ function ejecutarBotColecciones(catOverride = null, subOverride = null, shuffleT
     return COLECCIONES_DISCOVER_BASE[cat] ? cat : 'Peliculas';
   })();
 
-  const base = [...(COLECCIONES_DISCOVER_BASE[key] || [])];
+  const extCols = (_EXT_COLECCIONES_DATA?.categorias?.[key]) || [];
+  const base = extCols.length ? [...extCols, ...(COLECCIONES_DISCOVER_BASE[key] || [])] : [...(COLECCIONES_DISCOVER_BASE[key] || [])];
   const candidates = new Map();
   const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
 
@@ -113,6 +132,9 @@ function ejecutarBotColecciones(catOverride = null, subOverride = null, shuffleT
     if (!k) return;
     if (candidates.has(k)) {
       const prev = candidates.get(k);
+      if ((!prev.items || !prev.items.length) && Array.isArray(col.items) && col.items.length) {
+        prev.items = col.items;
+      }
       prev._score = Math.max(prev._score || 0, bonusScore);
       return;
     }
@@ -405,6 +427,10 @@ function abrirColeccionDiscover(col, pushNav = true) {
   };
 
   const cacheKey = `${cat}_${sub}_${col.id}`;
+  if (Array.isArray(col.items) && col.items.length) {
+    renderItems(col.items);
+    return;
+  }
   if (_COLECCION_CACHE.has(cacheKey)) {
     renderItems(_COLECCION_CACHE.get(cacheKey));
     return;
