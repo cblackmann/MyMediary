@@ -112,14 +112,13 @@ function obtenerClaveColeccionesCat() {
   return COLECCIONES_DISCOVER_BASE[cat] ? cat : 'Peliculas';
 }
 
-const BOT_COLECCIONES_KEY = 'mediary_bot_colecciones_v313';
 let _EXT_COLECCIONES_DATA = null;
 let _EXT_COLECCIONES_PROMISE = null;
 
 function cargarColeccionesExternasBot() {
   if (_EXT_COLECCIONES_DATA) return Promise.resolve(_EXT_COLECCIONES_DATA);
   if (_EXT_COLECCIONES_PROMISE) return _EXT_COLECCIONES_PROMISE;
-  _EXT_COLECCIONES_PROMISE = fetch('./data/colecciones.json?v=313')
+  _EXT_COLECCIONES_PROMISE = fetch('./data/colecciones.json?v=314')
     .then(r => (r.ok ? r.json() : null))
     .then(data => {
       if (data && data.categorias) {
@@ -137,163 +136,13 @@ function cargarColeccionesExternasBot() {
 }
 cargarColeccionesExternasBot();
 
-function leerBotColeccionesCache() {
-  try {
-    const raw = localStorage.getItem(BOT_COLECCIONES_KEY);
-    return raw ? JSON.parse(raw) : {};
-  } catch (e) {
-    return {};
-  }
-}
-
-function guardarBotColeccionesCache(cache) {
-  try {
-    localStorage.setItem(BOT_COLECCIONES_KEY, JSON.stringify(cache));
-  } catch (e) {}
-}
-
-function ejecutarBotColecciones(catOverride = null, subOverride = null, shuffleTieBreak = false) {
-  const cat = catOverride || estado.discoverIndiceCat || 'Peliculas';
-  const sub = subOverride || estado.discoverIndiceSub || '';
-  const key = (() => {
-    if (cat === 'Lecturas') {
-      if (sub === 'Cómics') return 'Comics';
-      if (sub === 'Mangas') return 'Mangas';
-      return 'Libros';
-    }
-    return COLECCIONES_DISCOVER_BASE[cat] ? cat : 'Peliculas';
-  })();
-
-  const extCols = (_EXT_COLECCIONES_DATA?.categorias?.[key]) || [];
-  const base = extCols.length ? [...extCols, ...(COLECCIONES_DISCOVER_BASE[key] || [])] : [...(COLECCIONES_DISCOVER_BASE[key] || [])];
-  const candidates = new Map();
-  const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
-
-  const upsertCol = (col, bonusScore = 0) => {
-    const k = norm(col.titulo);
-    if (!k) return;
-    if (candidates.has(k)) {
-      const prev = candidates.get(k);
-      if ((!prev.items || !prev.items.length) && Array.isArray(col.items) && col.items.length) {
-        prev.items = col.items;
-      }
-      prev._score = Math.max(prev._score || 0, bonusScore);
-      return;
-    }
-    candidates.set(k, { ...col, _score: bonusScore });
-  };
-
-  base.forEach((col, idx) => upsertCol(col, 20 - idx * 0.2));
-
-  // 1. Analizar registros del usuario (creadores favoritos y sagas recurrentes)
-  const regs = (estado.registros || []).filter(r => r.categoria === cat);
-  const creatorScores = new Map();
-  regs.forEach(r => {
-    const c = String(r.creador || '').split(',')[0].trim();
-    if (!c || ['desconocido', 'unknown', 'no especificado', 'not specified'].includes(c.toLowerCase())) return;
-    const cal = Number(r.calificacion) || 3;
-    const pts = cal >= 4 ? 4 : (cal >= 3 ? 2 : 1);
-    creatorScores.set(c, (creatorScores.get(c) || 0) + pts);
-  });
-
-  Array.from(creatorScores.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 4)
-    .forEach(([creador, pts]) => {
-      upsertCol({
-        id: `bot_user_${norm(creador)}`,
-        titulo: creador,
-        tipo: tLang('Para ti · Creador', 'For you · Creator'),
-        query: creador,
-        desc: tLang('Basado en tus favoritos', 'Based on your favorites')
-      }, 60 + pts);
-    });
-
-  // 2. Analizar algoritmo de Swipe (creadores que gustaron / no gustaron)
-  const swipePrefs = leerSwipePrefs();
-  Object.entries(swipePrefs.likedCreators || {}).forEach(([cNorm, score]) => {
-    for (const [, col] of candidates.entries()) {
-      if (norm(col.titulo) === cNorm || norm(col.query) === cNorm) {
-        col._score += score * 8;
-      }
-    }
-    if (score >= 2 && !candidates.has(cNorm)) {
-      upsertCol({
-        id: `bot_swipe_${cNorm}`,
-        titulo: cNorm.replace(/([a-z])([A-Z])/g, '$1 $2'),
-        tipo: tLang('Bot · Swipe', 'Bot · Swipe'),
-        query: cNorm,
-        desc: tLang('Detectado por tus swipes', 'Detected from your swipes')
-      }, 50 + score * 6);
-    }
-  });
-
-  // 3. Analizar tendencias actuales de Discover (extraer creadores con múltiples apariciones o mejor valorados)
-  const d = estado.discoverData || {};
-  let discPool = [];
-  if (cat === 'Peliculas') discPool = [...(d.peliculas || []), ...(d.documentales || [])];
-  else if (cat === 'Series') discPool = [...(d.series || []), ...(d.docuseries || [])];
-  else if (cat === 'Musica') discPool = [...(d.musica || [])];
-  else if (cat === 'Juegos') discPool = [...(d.juegos || [])];
-  else if (cat === 'Lecturas') {
-    if (key === 'Comics') discPool = [...(d.comics || [])];
-    else if (key === 'Mangas') discPool = [...(d.mangas || [])];
-    else discPool = [...(d.libros || [])];
-  }
-
-  const trendCreators = new Map();
-  discPool.forEach(it => {
-    const c = String(it.creador || '').split(',')[0].trim();
-    if (!c || c.length < 3 || ['desconocido', 'unknown'].includes(c.toLowerCase())) return;
-    trendCreators.set(c, (trendCreators.get(c) || 0) + 1);
-  });
-  Array.from(trendCreators.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 3)
-    .forEach(([creador, count]) => {
-      upsertCol({
-        id: `bot_trend_${norm(creador)}`,
-        titulo: creador,
-        tipo: tLang('Bot · Tendencia', 'Bot · Trending'),
-        query: creador,
-        desc: tLang('En tendencia ahora', 'Trending right now')
-      }, 30 + count * 4);
-    });
-
-  const sorted = Array.from(candidates.values()).sort((a, b) => {
-    const jitter = shuffleTieBreak ? (Math.random() - 0.5) * 18 : 0;
-    return (b._score - a._score) + jitter;
-  });
-
-  const cache = leerBotColeccionesCache();
-  cache[key] = {
-    updatedAt: Date.now(),
-    extUpdatedAt: _EXT_COLECCIONES_DATA?.updatedAt || '',
-    items: sorted.map(({ _score, ...rest }) => rest)
-  };
-  guardarBotColeccionesCache(cache);
-  return cache[key].items;
-}
-
 function obtenerColeccionesParaCategoria() {
   const key = obtenerClaveColeccionesCat();
-  const cache = leerBotColeccionesCache();
-  const entry = cache[key];
-  const SIX_HOURS = 6 * 60 * 60 * 1000;
-  const currentExtUpdatedAt = _EXT_COLECCIONES_DATA?.updatedAt || '';
-  const extMatches = !currentExtUpdatedAt || entry?.extUpdatedAt === currentExtUpdatedAt;
-  if (entry && Array.isArray(entry.items) && entry.items.length && extMatches && (Date.now() - (entry.updatedAt || 0) < SIX_HOURS)) {
-    return entry.items;
+  const extCols = _EXT_COLECCIONES_DATA?.categorias?.[key];
+  if (Array.isArray(extCols) && extCols.length) {
+    return extCols;
   }
-  return ejecutarBotColecciones();
-}
-
-function ejecutarBotColeccionesManual() {
-  ejecutarBotColecciones(null, null, true);
-  abrirIndiceColeccionesDiscover(false);
-  if (typeof mostrarToastPersonalizado === 'function') {
-    mostrarToastPersonalizado(tLang('Colecciones actualizadas y ordenadas por el Bot', 'Collections updated and sorted by Bot'));
-  }
+  return COLECCIONES_DISCOVER_BASE[key] || [];
 }
 
 function obtenerCoverDeCategoriaDiscover() {
@@ -425,7 +274,6 @@ function abrirIndiceColeccionesDiscover(pushNav = true) {
           ${posterUrl ? `<img class="discover-col-poster-img" loading="lazy" src="${esc(posterUrl)}" alt="${esc(col.titulo)}">` : ''}
           <div class="discover-col-poster-overlay">
             <span class="discover-col-title">${esc(col.titulo)}</span>
-            <span class="discover-col-desc">${esc(col.desc)}</span>
           </div>
         `;
         card.onclick = () => abrirColeccionDiscover(col);
@@ -439,20 +287,11 @@ function abrirIndiceColeccionesDiscover(pushNav = true) {
   };
 
   vCols.innerHTML = `
-    <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px;">
-      <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
-        <button type="button" class="btn-cal-volver btn-mediary-back" id="btn-cols-volver" title="${tLang('Volver', 'Back')}">
-          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
-        </button>
-        <div style="min-width:0; flex:1;">
-          <div style="font-size:0.75rem; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:0.04em;">${esc(sub || cat)}</div>
-          <h2 style="margin:2px 0 0; font-size:1.22rem; font-weight:800; color:var(--text);">${tLang('Colecciones', 'Collections')}</h2>
-        </div>
-      </div>
-      <button type="button" class="btn-toggle-filter" id="btn-cols-bot-run" style="font-size:0.76rem; padding:6px 10px; display:inline-flex; align-items:center; gap:5px;" title="${tLang('Crear y reordenar colecciones', 'Create & sort collections')}">
-        <svg style="width:14px;height:14px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z"/></svg>
-        <span>${tLang('Bot Curador', 'Curator Bot')}</span>
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+      <button type="button" class="btn-cal-volver btn-mediary-back" id="btn-cols-volver" title="${tLang('Volver', 'Back')}">
+        <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
       </button>
+      <h2 style="margin:0; font-size:1.22rem; font-weight:800; color:var(--text);">${tLang('Colecciones', 'Collections')}</h2>
     </div>
     <div id="discover-collections-sections"></div>
   `;
@@ -470,8 +309,6 @@ function abrirIndiceColeccionesDiscover(pushNav = true) {
 
   const btnBack = document.getElementById('btn-cols-volver');
   if (btnBack) btnBack.onclick = () => cerrarIndiceColeccionesDiscover();
-  const btnBot = document.getElementById('btn-cols-bot-run');
-  if (btnBot) btnBot.onclick = () => ejecutarBotColeccionesManual();
 }
 
 function cerrarColeccionDiscover() {
@@ -511,10 +348,7 @@ function abrirColeccionDiscover(col, pushNav = true) {
       <button type="button" class="btn-cal-volver btn-mediary-back" id="btn-col-volver" title="${tLang('Volver', 'Back')}">
         <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
       </button>
-      <div style="min-width:0; flex:1;">
-        <div style="font-size:0.75rem; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:0.04em;">${esc(col.tipo)} · ${esc(sub || cat)}</div>
-        <h2 style="margin:2px 0 0; font-size:1.25rem; font-weight:800; color:var(--text);">${esc(col.titulo)}</h2>
-      </div>
+      <h2 style="margin:0; font-size:1.25rem; font-weight:800; color:var(--text); min-width:0; flex:1;">${esc(col.titulo)}</h2>
     </div>
     <div id="discover-coleccion-items" class="discover-col-grid">
       <div style="grid-column:1/-1; text-align:center; padding:36px; color:var(--muted);">${tLang('Cargando colección...', 'Loading collection...')}</div>
@@ -539,31 +373,82 @@ function abrirColeccionDiscover(col, pushNav = true) {
     items.forEach(it => {
       const itemConCat = { ...it, categoria: cat, subcategoria: sub };
       const yaEnLista = typeof estaEnWatchlist === 'function' ? estaEnWatchlist(itemConCat) : false;
+      const miReg = typeof buscarRegistroUsuarioParaProducto === 'function' ? buscarRegistroUsuarioParaProducto(itemConCat) : null;
+      const yaRegistrada = Boolean(miReg);
+
+      const friendsWatched = (typeof obtenerAmigosActividadItem === 'function'
+        ? obtenerAmigosActividadItem(itemConCat, cat).filter(a => a.tipo === 'visto')
+        : []).slice(0, 3);
+
+      const friendsBubblesHtml = friendsWatched.length ? `
+        <div class="discover-col-friends-bubbles" onclick="event.stopPropagation()">
+          ${friendsWatched.map(act => {
+            const avHtml = act.amigoAvatar && (act.amigoAvatar.startsWith('http') || act.amigoAvatar.startsWith('data:'))
+              ? `<img loading="lazy" decoding="async" src="${esc(act.amigoAvatar)}" alt="${esc(act.amigo)}">`
+              : `<span>${esc(act.amigoAvatar || '🦊')}</span>`;
+            const actKey = encodeURIComponent(JSON.stringify(act));
+            return `<button type="button" class="discover-col-friend-bubble" data-act="${actKey}" onclick="abrirModalDetalleActividadAmigo(this)" title="${esc(act.amigo)} ${tLang('ya la vio', 'watched this')}">${avHtml}</button>`;
+          }).join('')}
+        </div>
+      ` : '';
+
+      const ticketHtml = yaRegistrada ? `
+        <span class="discover-col-reg-ticket" title="${tLang('Ya registrada', 'Already logged')}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        </span>
+      ` : '';
+
+      const metaParts = [it.creador, it.anio].filter(Boolean);
+      const metaText = metaParts.length ? `(${metaParts.join(', ')})` : '';
+
       const card = document.createElement('div');
-      card.className = 'discover-card';
+      card.className = 'discover-card discover-col-item-card';
       card.style.cursor = 'pointer';
       card.innerHTML = `
-        <img class="discover-poster" loading="lazy" src="${esc(it.poster || fallbackSvg)}" onerror="this.onerror=null;this.src='${fallbackSvg}';" alt="${esc(it.tituloOriginal || '')}">
+        <div class="discover-col-poster-wrap">
+          <img class="discover-poster" loading="lazy" src="${esc(it.poster || fallbackSvg)}" onerror="this.onerror=null;this.src='${fallbackSvg}';" alt="${esc(it.tituloOriginal || '')}">
+          ${friendsBubblesHtml}
+          ${ticketHtml}
+        </div>
         <div class="discover-body">
           <div class="discover-title">${esc(it.tituloOriginal || '')}</div>
-          <div class="discover-meta">${esc(it.creador || '')}${it.anio ? ` (${esc(it.anio)})` : ''}</div>
-          <div class="discover-actions">
-            <button type="button" class="btn-add-discover ${yaEnLista ? 'added' : ''}">${yaEnLista ? tLang('En Lista', 'In List') : tLang('+ Lista', '+ List')}</button>
+          ${metaText ? `<div class="discover-col-item-meta">${esc(metaText)}</div>` : ''}
+          <div class="discover-col-actions-row">
+            <button type="button" class="btn-col-icon-action btn-col-reg ${yaRegistrada ? 'is-active' : ''}" title="${yaRegistrada ? tLang('Registrada', 'Logged') : tLang('Marcar como registrada', 'Mark as logged')}" aria-label="${tLang('Marcar como registrada', 'Mark as logged')}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
+            </button>
+            <button type="button" class="btn-col-icon-action btn-col-wl ${yaEnLista ? 'is-active' : ''}" title="${yaEnLista ? tLang('En Watchlist', 'In Watchlist') : tLang('Agregar a Watchlist', 'Add to Watchlist')}" aria-label="${tLang('Agregar a Watchlist', 'Add to Watchlist')}">
+              <svg viewBox="0 0 24 24" fill="${yaEnLista ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
+            </button>
           </div>
         </div>
       `;
-      const btnAdd = card.querySelector('.btn-add-discover');
-      if (btnAdd) {
-        btnAdd.onclick = e => {
+      const btnReg = card.querySelector('.btn-col-reg');
+      if (btnReg) {
+        btnReg.onclick = e => {
           e.stopPropagation();
-          if (btnAdd.classList.contains('added')) return;
-          btnAdd.classList.add('added');
-          btnAdd.textContent = tLang('Agregado', 'Added');
-          if (typeof agregarAWatchlistDirecto === 'function') agregarAWatchlistDirecto(itemConCat, btnAdd);
+          if (miReg && typeof abrirEditorRegistroCompleto === 'function') {
+            abrirEditorRegistroCompleto(miReg.id);
+          } else if (typeof registrarDirectoDesdeDiscover === 'function') {
+            registrarDirectoDesdeDiscover(itemConCat);
+          }
+        };
+      }
+      const btnWl = card.querySelector('.btn-col-wl');
+      if (btnWl) {
+        btnWl.onclick = e => {
+          e.stopPropagation();
+          if (typeof agregarAWatchlistDirecto === 'function') {
+            agregarAWatchlistDirecto(itemConCat, btnWl);
+          }
+          const ahoraEnLista = typeof estaEnWatchlist === 'function' ? estaEnWatchlist(itemConCat) : !btnWl.classList.contains('is-active');
+          btnWl.classList.toggle('is-active', ahoraEnLista);
+          const svg = btnWl.querySelector('svg');
+          if (svg) svg.setAttribute('fill', ahoraEnLista ? 'currentColor' : 'none');
         };
       }
       card.onclick = e => {
-        if (e.target.closest('.btn-add-discover')) return;
+        if (e.target.closest('.btn-col-icon-action, .discover-col-friend-bubble')) return;
         if (typeof abrirDetalleProductoDiscover === 'function') abrirDetalleProductoDiscover(itemConCat);
       };
       grid.appendChild(card);
