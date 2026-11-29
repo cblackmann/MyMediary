@@ -894,8 +894,8 @@ function renderizarFeedAmigos() {
   if (!contenedor) return;
   const l = userPrefs.lang || 'es';
   const filtro = estado.amigosFeedFiltro || 'todas';
-  const todos = (estado.amigosFeedCache || []).filter(it => !esItemCancionMusica(it) && !String(it.id || '').startsWith('sp_rec_') && it.subcategoria !== 'Canciones' && (typeof esActividadAmigoReciente === 'function' ? esActividadAmigoReciente(it) : true));
-  const items = todos.filter(it => filtro === 'todas' || it.categoria === filtro);
+  const todos = (estado.amigosFeedCache || []).filter(it => !esItemCancionMusica(it) && !String(it.id || '').startsWith('sp_rec_') && it.subcategoria !== 'Canciones' && (typeof esActividadAmigoReciente === 'function' ? esActividadAmigoReciente(it, 60) : true));
+  const items = todos.filter(it => filtro === 'todas' || it.categoria === filtro).slice(0, 50);
 
   if (!todos.length) {
     contenedor.innerHTML = `

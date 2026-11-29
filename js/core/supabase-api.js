@@ -1860,7 +1860,7 @@ async obtenerActividadAmigos(userEmail) {
     return { exito: false, actividad: {} };
   }
 },
-async obtenerFeedAmigos(userEmail, limite = 30) {
+async obtenerFeedAmigos(userEmail, limite = 100) {
   try {
     const email = normEm_(userEmail);
     if (!email) return { exito: false, feed: [] };
@@ -1897,8 +1897,8 @@ async obtenerFeedAmigos(userEmail, limite = 30) {
       const cleanEmail = normEm_(aEmail);
       // Consultar registros generales y registros de Música para que no queden tapados
       const [dataGeneral, dataMusica] = await Promise.all([
-        sbFetch_('registros?user_email=eq.' + encodeURIComponent(cleanEmail) + '&select=*&order=created_at.desc&limit=15', 'GET').catch(() => []) || [],
-        sbFetch_('registros?user_email=eq.' + encodeURIComponent(cleanEmail) + '&categoria=eq.Musica&select=*&order=created_at.desc&limit=15', 'GET').catch(() => []) || []
+        sbFetch_('registros?user_email=eq.' + encodeURIComponent(cleanEmail) + '&select=*&order=created_at.desc&limit=40', 'GET').catch(() => []) || [],
+        sbFetch_('registros?user_email=eq.' + encodeURIComponent(cleanEmail) + '&categoria=eq.Musica&select=*&order=created_at.desc&limit=25', 'GET').catch(() => []) || []
       ]);
 
       const seenRegIds = new Set();

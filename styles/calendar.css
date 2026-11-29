@@ -2553,6 +2553,14 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
   border-color: var(--accent);
 }
 
+.amigos-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+  width: 100%;
+  margin-bottom: 22px;
+}
+
 .amigos-feed-flat-list {
   display: flex;
   flex-direction: column;
@@ -2562,8 +2570,8 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
 .amigo-feed-row {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px 2px;
+  gap: 14px;
+  padding: 22px 4px;
   border-bottom: 1px solid var(--border);
   background: transparent;
   box-shadow: none;
@@ -2571,7 +2579,7 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
 }
 
 .amigo-feed-row:first-child {
-  padding-top: 4px;
+  padding-top: 8px;
 }
 
 .amigo-feed-row:last-child {
@@ -2579,8 +2587,17 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
 }
 
 .amigo-feed-row .feed-card-header {
-  padding-bottom: 2px;
+  padding-bottom: 4px;
   border-bottom: none;
+}
+
+.amigo-feed-row .feed-card-body {
+  gap: 16px;
+}
+
+.amigo-feed-row .feed-review-box {
+  margin-top: 8px;
+  padding: 10px 12px;
 }
 
 
