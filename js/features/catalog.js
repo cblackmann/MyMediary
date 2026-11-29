@@ -890,6 +890,18 @@ function buscarEnVivoWl(q) {
     mostrarResultadosBuscadorWl(_CLIENT_SEARCH_CACHE.get(cacheKey));
     return;
   }
+  if (qClean.length >= 3) {
+    for (let len = qClean.length - 1; len >= 2; len--) {
+      const pKey = `${cat}_${sub}_${qClean.slice(0, len)}`;
+      if (_CLIENT_SEARCH_CACHE.has(pKey)) {
+        const match = (_CLIENT_SEARCH_CACHE.get(pKey) || []).filter(it => (it.tituloOriginal || it.titulo || '').toLowerCase().includes(qClean) || (it.creador || '').toLowerCase().includes(qClean));
+        if (match.length) {
+          mostrarResultadosBuscadorWl(match);
+          break;
+        }
+      }
+    }
+  }
   if (res.style.display !== 'block') {
     res.innerHTML = `<div style="padding:14px; color:var(--muted); font-size:.9rem;">${tLang('Buscando...', 'Searching...')}</div>`;
     res.style.display = 'block';
@@ -902,7 +914,7 @@ function buscarEnVivoWl(q) {
         mostrarResultadosBuscadorWl(items);
       }
     }).buscarEnServidor(q.trim(), cat, sub);
-  }, 120);
+  }, 90);
 }
 
 function mostrarResultadosBuscadorWl(items) {
@@ -1206,6 +1218,18 @@ function buscarEnVivoDiscover(q) {
     mostrarResultadosBuscadorDiscover(_CLIENT_SEARCH_CACHE.get(cacheKey));
     return;
   }
+  if (qClean.length >= 3) {
+    for (let len = qClean.length - 1; len >= 2; len--) {
+      const pKey = `${cat}_${sub}_${qClean.slice(0, len)}`;
+      if (_CLIENT_SEARCH_CACHE.has(pKey)) {
+        const match = (_CLIENT_SEARCH_CACHE.get(pKey) || []).filter(it => (it.tituloOriginal || it.titulo || '').toLowerCase().includes(qClean) || (it.creador || '').toLowerCase().includes(qClean));
+        if (match.length) {
+          mostrarResultadosBuscadorDiscover(match);
+          break;
+        }
+      }
+    }
+  }
   if (res.style.display !== 'block') {
     res.innerHTML = `<div style="padding:14px; color:var(--muted); font-size:.9rem;">${tLang('Buscando...', 'Searching...')}</div>`;
     res.style.display = 'block';
@@ -1218,7 +1242,7 @@ function buscarEnVivoDiscover(q) {
         mostrarResultadosBuscadorDiscover(items);
       }
     }).buscarEnServidor(q.trim(), cat, sub);
-  }, 120);
+  }, 90);
 }
 window.buscarEnVivoDiscover = buscarEnVivoDiscover;
 
@@ -2482,7 +2506,7 @@ function buscarEnVivo(q) {
         mostrarResultadosBuscador(items);
       }
     }).buscarEnServidor(q.trim(), estado.categoria, estado.subcategoria);
-  }, 120);
+  }, 90);
 }
 function mostrarResultadosBuscador(items) {
   const res = document.getElementById('search-results');

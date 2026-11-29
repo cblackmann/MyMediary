@@ -1451,44 +1451,124 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
       res.sinopsis = a.synopsis || res.sinopsis;
     }
   } catch (e) {}
-  return res; }, async buscarEnServidor(qRaw, cat, sub) { if (!qRaw || qRaw.trim().length < 2) return []; const qTrim = qRaw.trim(); const curLang = (typeof getLang_ === 'function' ? getLang_() : 'es'); const tmdbLang = curLang === 'en' ? 'en-US' : 'es-ES'; const steamLang = curLang === 'en' ? 'english' : 'spanish'; const sinSinopsis = tLang('Sin sinopsis disponible.', 'No synopsis available.'); const videojuegoLbl = tLang('Videojuego', 'Video Game'); const cacheKey = `${curLang}_${cat}_${sub || ''}_${qTrim.toLowerCase()}`; if (!SERVER_API._searchMemCache) SERVER_API._searchMemCache = new Map(); if (SERVER_API._searchMemCache.has(cacheKey)) return SERVER_API._searchMemCache.get(cacheKey); const q = encodeURIComponent(qTrim); const _exec = async () => { if (cat === 'Peliculas') {
-const list = ((await getJson_(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_K}&query=${q}&language=${tmdbLang}`))?.results || []).slice(0, 6); return await Promise.all(list.map(async m => { let dirs = [], durHoras = null; try { const [cr, det] = await Promise.all([Promise.race([getJson_(`https://api.themoviedb.org/3/movie/${m.id}/credits?api_key=${TMDB_K}`), new Promise(r => setTimeout(() => r(null), 850))]), Promise.race([getJson_(`https://api.themoviedb.org/3/movie/${m.id}?api_key=${TMDB_K}&language=${tmdbLang}`), new Promise(r => setTimeout(() => r(null), 850))])]); dirs = (cr?.crew || []).filter(x => x.job === "Director").map(x => x.name); if (det?.runtime) durHoras = (det.runtime / 60).toFixed(1); } catch(e){}
-const noEs = m.original_language !== 'es' && m.original_language !== 'en';
-return { idRef: m.id, tituloOriginal: m.original_title || m.title || '', tituloIngles: (noEs && m.title && m.title !== m.original_title) ? m.title : '', creador: dirs.length ? dirs.join(', ') : '', anio: m.release_date?.substring(0, 4) || '', sinopsis: m.overview || sinSinopsis, poster: m.poster_path ? `https://image.tmdb.org/t/p/w185${m.poster_path}` : '', duracionHoras: durHoras };
-})); }
-if (cat === 'Series') { const list = ((await getJson_(`https://api.tvmaze.com/search/shows?q=${q}`)) || []).slice(0, 6); return await Promise.all(list.map(async it => { const s = it.show;
-let crew = null, sList = null; try { [crew, sList] = await Promise.all([Promise.race([getJson_(`https://api.tvmaze.com/shows/${s.id}/crew`), new Promise(r => setTimeout(() => r(null), 850))]), Promise.race([getJson_(`https://api.tvmaze.com/shows/${s.id}/seasons`), new Promise(r => setTimeout(() => r(null), 850))])]); } catch(e){}
-const crs = Array.from(new Set((crew || []).filter(x => x.type === 'Creator' || x.type === 'Showrunner').map(x => x.person?.name).filter(Boolean)));
-let creadorSerie = crs.length ? crs.join(', ') : '';
-if (!creadorSerie && s.name) {
-  try {
-    const tmdbSearch = await Promise.race([getJson_(`https://api.themoviedb.org/3/search/tv?api_key=${TMDB_K}&query=${encodeURIComponent(s.name)}&language=${tmdbLang}`), new Promise(r => setTimeout(() => r(null), 600))]);
-    const firstTv = tmdbSearch?.results?.[0];
-    if (firstTv?.id) {
-      const tmdbDet = await Promise.race([getJson_(`https://api.themoviedb.org/3/tv/${firstTv.id}?api_key=${TMDB_K}`), new Promise(r => setTimeout(() => r(null), 600))]);
-      const tmdbCrs = (tmdbDet?.created_by || []).map(x => x.name).filter(Boolean);
-      if (tmdbCrs.length) creadorSerie = tmdbCrs.slice(0, 2).join(', ');
+  return res; }, async buscarEnServidor(qRaw, cat, sub) { if (!qRaw || qRaw.trim().length < 2) return []; const qTrim = qRaw.trim(); const curLang = (typeof getLang_ === 'function' ? getLang_() : 'es'); const tmdbLang = curLang === 'en' ? 'en-US' : 'es-ES'; const steamLang = curLang === 'en' ? 'english' : 'spanish'; const sinSinopsis = tLang('Sin sinopsis disponible.', 'No synopsis available.'); const videojuegoLbl = tLang('Videojuego', 'Video Game'); const cacheKey = `${curLang}_${cat}_${sub || ''}_${qTrim.toLowerCase()}`; if (!SERVER_API._searchMemCache) SERVER_API._searchMemCache = new Map(); if (SERVER_API._searchMemCache.has(cacheKey)) return SERVER_API._searchMemCache.get(cacheKey); if (!SERVER_API._searchInFlight) SERVER_API._searchInFlight = new Map(); if (SERVER_API._searchInFlight.has(cacheKey)) return SERVER_API._searchInFlight.get(cacheKey); const q = encodeURIComponent(qTrim); const qLow = qTrim.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); const raceTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]).catch(() => null);
+
+const TMDB_MOVIE_GENRES = { 'accion': 28, 'action': 28, 'aventura': 12, 'adventure': 12, 'animacion': 16, 'animation': 16, 'anime': 16, 'comedia': 35, 'comedy': 35, 'crimen': 80, 'crime': 80, 'documental': 99, 'documentary': 99, 'drama': 18, 'familia': 10751, 'family': 10751, 'fantasia': 14, 'fantasy': 14, 'historia': 36, 'history': 36, 'terror': 27, 'horror': 27, 'musica': 10402, 'music': 10402, 'misterio': 9648, 'mystery': 9648, 'romance': 10749, 'ciencia ficcion': 878, 'sci-fi': 878, 'scifi': 878, 'suspenso': 53, 'thriller': 53, 'belica': 10752, 'war': 10752, 'western': 37 };
+const TMDB_TV_GENRES = { 'accion': 10759, 'action': 10759, 'aventura': 10759, 'adventure': 10759, 'animacion': 16, 'animation': 16, 'anime': 16, 'comedia': 35, 'comedy': 35, 'crimen': 80, 'crime': 80, 'documental': 99, 'documentary': 99, 'drama': 18, 'familia': 10751, 'family': 10751, 'misterio': 9648, 'mystery': 9648, 'ciencia ficcion': 10765, 'sci-fi': 10765, 'scifi': 10765, 'fantasia': 10765, 'fantasy': 10765, 'western': 37 };
+const RAWG_GENRES = { 'accion': 'action', 'action': 'action', 'indie': 'indie', 'aventura': 'adventure', 'adventure': 'adventure', 'rpg': 'role-playing-games-rpg', 'rol': 'role-playing-games-rpg', 'estrategia': 'strategy', 'strategy': 'strategy', 'shooter': 'shooter', 'disparos': 'shooter', 'casual': 'casual', 'simulacion': 'simulation', 'simulation': 'simulation', 'puzzle': 'puzzle', 'arcade': 'arcade', 'plataformas': 'platformer', 'platformer': 'platformer', 'carreras': 'racing', 'racing': 'racing', 'deportes': 'sports', 'sports': 'sports', 'lucha': 'fighting', 'fighting': 'fighting', 'multijugador': 'massively-multiplayer' };
+
+const _exec = async () => {
+if (cat === 'Peliculas') {
+  const genreId = TMDB_MOVIE_GENRES[qLow] || null;
+  const [movieRes, personRes, genreRes] = await Promise.all([
+    raceTimeout(getJson_(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_K}&query=${q}&language=${tmdbLang}`), 2000),
+    qTrim.length >= 3 ? raceTimeout(getJson_(`https://api.themoviedb.org/3/search/person?api_key=${TMDB_K}&query=${q}&language=${tmdbLang}`), 1200) : Promise.resolve(null),
+    genreId ? raceTimeout(getJson_(`https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_K}&with_genres=${genreId}&sort_by=popularity.desc&language=${tmdbLang}`), 1500) : Promise.resolve(null)
+  ]);
+
+  let personMovies = [];
+  const topPerson = personRes?.results?.[0];
+  if (topPerson && (topPerson.popularity > 2 || (topPerson.name || '').toLowerCase().includes(qLow))) {
+    const pCreds = await raceTimeout(getJson_(`https://api.themoviedb.org/3/person/${topPerson.id}/movie_credits?api_key=${TMDB_K}&language=${tmdbLang}`), 1000);
+    if (pCreds) {
+      const directed = (pCreds.crew || []).filter(c => c.job === 'Director');
+      const acted = (pCreds.cast || []);
+      const combinedP = [...directed, ...acted].sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+      personMovies = combinedP.slice(0, 6);
     }
-  } catch(e) {}
+  }
+
+  const merged = [];
+  const seenIds = new Set();
+  const addMovie = m => {
+    if (!m || !m.id || seenIds.has(m.id)) return;
+    seenIds.add(m.id);
+    merged.push(m);
+  };
+  (movieRes?.results || []).slice(0, 5).forEach(addMovie);
+  personMovies.forEach(addMovie);
+  (genreRes?.results || []).slice(0, 6).forEach(addMovie);
+
+  const list = merged.slice(0, 8);
+  return await Promise.all(list.map(async m => {
+    let dirs = [], durHoras = null;
+    try {
+      const [cr, det] = await Promise.all([
+        raceTimeout(getJson_(`https://api.themoviedb.org/3/movie/${m.id}/credits?api_key=${TMDB_K}`), 550),
+        raceTimeout(getJson_(`https://api.themoviedb.org/3/movie/${m.id}?api_key=${TMDB_K}&language=${tmdbLang}`), 550)
+      ]);
+      dirs = (cr?.crew || []).filter(x => x.job === "Director").map(x => x.name);
+      if (det?.runtime) durHoras = (det.runtime / 60).toFixed(1);
+    } catch(e){}
+    const noEs = m.original_language !== 'es' && m.original_language !== 'en';
+    return { idRef: m.id, tituloOriginal: m.original_title || m.title || '', tituloIngles: (noEs && m.title && m.title !== m.original_title) ? m.title : '', creador: dirs.length ? dirs.join(', ') : '', anio: m.release_date?.substring(0, 4) || '', sinopsis: m.overview || sinSinopsis, poster: m.poster_path ? `https://image.tmdb.org/t/p/w185${m.poster_path}` : '', duracionHoras: durHoras };
+  }));
 }
-const aIni = s.premiered ? s.premiered.substring(0, 4) : '', aFin = s.ended ? s.ended.substring(0, 4) : (s.status === 'Running' ? tLang('presente', 'present') : '');
-const avgRun = s.averageRuntime || s.runtime || 45;
-let durHoras = null;
-if (sList && sList.length && sList[0].episodeOrder) {
-  durHoras = ((sList[0].episodeOrder * avgRun) / 60).toFixed(1);
-} else {
-  durHoras = ((8 * avgRun) / 60).toFixed(1);
+
+if (cat === 'Series') {
+  const tvGenreId = TMDB_TV_GENRES[qLow] || null;
+  const [tvMazeRes, personRes, genreRes] = await Promise.all([
+    raceTimeout(getJson_(`https://api.tvmaze.com/search/shows?q=${q}`), 1800),
+    qTrim.length >= 3 ? raceTimeout(getJson_(`https://api.themoviedb.org/3/search/person?api_key=${TMDB_K}&query=${q}&language=${tmdbLang}`), 1100) : Promise.resolve(null),
+    tvGenreId ? raceTimeout(getJson_(`https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_K}&with_genres=${tvGenreId}&sort_by=popularity.desc&language=${tmdbLang}`), 1300) : Promise.resolve(null)
+  ]);
+
+  const list = ((tvMazeRes || []).slice(0, 6));
+  const tvMazeMapped = await Promise.all(list.map(async it => {
+    const s = it.show;
+    let crew = null, sList = null;
+    try {
+      [crew, sList] = await Promise.all([
+        raceTimeout(getJson_(`https://api.tvmaze.com/shows/${s.id}/crew`), 500),
+        raceTimeout(getJson_(`https://api.tvmaze.com/shows/${s.id}/seasons`), 500)
+      ]);
+    } catch(e){}
+    const crs = Array.from(new Set((crew || []).filter(x => x.type === 'Creator' || x.type === 'Showrunner').map(x => x.person?.name).filter(Boolean)));
+    let creadorSerie = crs.length ? crs.join(', ') : '';
+    const aIni = s.premiered ? s.premiered.substring(0, 4) : '', aFin = s.ended ? s.ended.substring(0, 4) : (s.status === 'Running' ? tLang('presente', 'present') : '');
+    const avgRun = s.averageRuntime || s.runtime || 45;
+    let durHoras = (sList && sList.length && sList[0].episodeOrder) ? ((sList[0].episodeOrder * avgRun) / 60).toFixed(1) : ((8 * avgRun) / 60).toFixed(1);
+    return { idRef: s.id, tituloOriginal: s.name || '', tituloIngles: '', creador: creadorSerie, anio: (aIni && aFin && aIni !== aFin) ? `${aIni}-${aFin}` : aIni, totalSeasons: sList?.length || 0, estadoSerie: s.status || '', sinopsis: s.summary ? s.summary.replace(/<[^>]*>?/gm, '') : sinSinopsis, poster: s.image?.medium || s.image?.original || '', duracionHoras: durHoras, seasonsList: sList || [], avgRuntime: avgRun };
+  }));
+
+  const seenNames = new Set(tvMazeMapped.map(x => x.tituloOriginal.toLowerCase()));
+  const extraTmdb = [];
+  const topPerson = personRes?.results?.[0];
+  if (topPerson && (topPerson.popularity > 2 || (topPerson.name || '').toLowerCase().includes(qLow))) {
+    const pTv = await raceTimeout(getJson_(`https://api.themoviedb.org/3/person/${topPerson.id}/tv_credits?api_key=${TMDB_K}&language=${tmdbLang}`), 900);
+    if (pTv) {
+      const combinedTv = [...(pTv.crew || []).filter(c => /creator|producer|director/i.test(c.job || '')), ...(pTv.cast || [])].sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+      combinedTv.slice(0, 5).forEach(t => {
+        const nom = t.name || t.original_name || '';
+        if (nom && !seenNames.has(nom.toLowerCase())) {
+          seenNames.add(nom.toLowerCase());
+          extraTmdb.push({ idRef: `tmdb_${t.id}`, tituloOriginal: nom, tituloIngles: '', creador: topPerson.name || '', anio: t.first_air_date?.substring(0, 4) || '', totalSeasons: 0, estadoSerie: '', sinopsis: t.overview || sinSinopsis, poster: t.poster_path ? `https://image.tmdb.org/t/p/w185${t.poster_path}` : '', duracionHoras: '6.0', seasonsList: [], avgRuntime: 45 });
+        }
+      });
+    }
+  }
+  (genreRes?.results || []).slice(0, 5).forEach(t => {
+    const nom = t.name || t.original_name || '';
+    if (nom && !seenNames.has(nom.toLowerCase())) {
+      seenNames.add(nom.toLowerCase());
+      extraTmdb.push({ idRef: `tmdb_${t.id}`, tituloOriginal: nom, tituloIngles: '', creador: '', anio: t.first_air_date?.substring(0, 4) || '', totalSeasons: 0, estadoSerie: '', sinopsis: t.overview || sinSinopsis, poster: t.poster_path ? `https://image.tmdb.org/t/p/w185${t.poster_path}` : '', duracionHoras: '6.0', seasonsList: [], avgRuntime: 45 });
+    }
+  });
+
+  return [...tvMazeMapped, ...extraTmdb].slice(0, 10);
 }
-return { idRef: s.id, tituloOriginal: s.name || '', tituloIngles: '', creador: creadorSerie, anio: (aIni && aFin && aIni !== aFin) ? `${aIni}-${aFin}` : aIni, totalSeasons: sList?.length || 0, estadoSerie: s.status || '', sinopsis: s.summary ? s.summary.replace(/<[^>]*>?/gm, '') : sinSinopsis, poster: s.image?.medium || s.image?.original || '', duracionHoras: durHoras, seasonsList: sList || [], avgRuntime: avgRun };
-})); }
+
 if (cat === 'Musica') {
   const isDiscoSub = sub === 'Discos' || sub === 'Disco' || sub === 'To Listen' || sub === 'To Listen: Discos';
   if (isDiscoSub) {
+    const [itData, dzData] = await Promise.all([
+      raceTimeout(getJson_(`https://itunes.apple.com/search?term=${q}&entity=album&limit=10`), 1800),
+      raceTimeout(getJson_(`https://api.deezer.com/search/album?q=${q}&limit=8`), 1800)
+    ]);
     const resultados = [], vistos = new Set();
-    const itRes = (await getJson_(`https://itunes.apple.com/search?term=${q}&entity=album&limit=10`))?.results || [];
-    itRes.forEach(al => {
+    (itData?.results || []).forEach(al => {
       const tit = al.collectionName || '', art = al.artistName || tLang('Artista', 'Artist'), k = `${tit.toLowerCase()}_${art.toLowerCase()}`;
-      if (!vistos.has(k)) {
+      if (tit && !vistos.has(k)) {
         vistos.add(k);
         resultados.push({
           tituloOriginal: tit,
@@ -1500,33 +1580,31 @@ if (cat === 'Musica') {
         });
       }
     });
-    if (resultados.length < 8) {
-      const dzRes = (await getJson_(`https://api.deezer.com/search/album?q=${q}&limit=8`))?.data || [];
-      dzRes.forEach(it => {
-        const tit = it.title || '', art = it.artist?.name || tLang('Artista', 'Artist'), k = `${tit.toLowerCase()}_${art.toLowerCase()}`;
-        if (!vistos.has(k)) {
-          vistos.add(k);
-          resultados.push({
-            tituloOriginal: tit,
-            tituloIngles: '',
-            creador: art,
-            anio: '',
-            sinopsis: tLang('Álbum discográfico (Deezer)', 'Music album (Deezer)'),
-            poster: it.cover_xl || it.cover_big || it.cover_medium || ''
-          });
-        }
-      });
-    }
+    (dzData?.data || []).forEach(it => {
+      const tit = it.title || '', art = it.artist?.name || tLang('Artista', 'Artist'), k = `${tit.toLowerCase()}_${art.toLowerCase()}`;
+      if (tit && !vistos.has(k)) {
+        vistos.add(k);
+        resultados.push({
+          tituloOriginal: tit,
+          tituloIngles: '',
+          creador: art,
+          anio: '',
+          sinopsis: tLang('Álbum discográfico (Deezer)', 'Music album (Deezer)'),
+          poster: it.cover_xl || it.cover_big || it.cover_medium || ''
+        });
+      }
+    });
     return resultados.slice(0, 10);
   }
 
-  // Búsqueda específica de Artistas / Grupos (para Artistas/Grupos, To Listen: Artistas, Conciertos)
   const isArtSub = sub.includes('Artista') || sub.includes('Concierto') || sub === 'To Listen: Artistas';
   const end = isArtSub ? 'artist' : 'album';
-  const dzList = (await getJson_(`https://api.deezer.com/search/${end}?q=${q}&limit=8`))?.data || [];
-  const resultadosArt = [];
-  const vistosArt = new Set();
-  dzList.forEach(it => {
+  const [dzData, itArtData] = await Promise.all([
+    raceTimeout(getJson_(`https://api.deezer.com/search/${end}?q=${q}&limit=8`), 1800),
+    isArtSub ? raceTimeout(getJson_(`https://itunes.apple.com/search?term=${q}&entity=musicArtist&limit=6`), 1500) : Promise.resolve(null)
+  ]);
+  const resultadosArt = [], vistosArt = new Set();
+  (dzData?.data || []).forEach(it => {
     const nom = (end === 'artist' ? it.name : it.title) || '';
     if (!nom) return;
     const k = nom.toLowerCase();
@@ -1544,75 +1622,76 @@ if (cat === 'Musica') {
       });
     }
   });
-
-  if (isArtSub && resultadosArt.length < 5) {
-    try {
-      const itArtRes = (await getJson_(`https://itunes.apple.com/search?term=${q}&entity=musicArtist&limit=6`))?.results || [];
-      itArtRes.forEach(a => {
-        const nom = a.artistName || '';
-        if (!nom) return;
-        const k = nom.toLowerCase();
-        if (!vistosArt.has(k)) {
-          vistosArt.add(k);
-          resultadosArt.push({
-            tituloOriginal: nom,
-            tituloIngles: '',
-            creador: nom,
-            anio: '',
-            sinopsis: a.primaryGenreName ? `${tLang('Artista musical', 'Music artist')} · ${a.primaryGenreName}` : tLang('Artista musical', 'Music artist'),
-            poster: ''
-          });
-        }
+  (itArtData?.results || []).forEach(a => {
+    const nom = a.artistName || '';
+    if (!nom) return;
+    const k = nom.toLowerCase();
+    if (!vistosArt.has(k)) {
+      vistosArt.add(k);
+      resultadosArt.push({
+        tituloOriginal: nom,
+        tituloIngles: '',
+        creador: nom,
+        anio: '',
+        sinopsis: a.primaryGenreName ? `${tLang('Artista musical', 'Music artist')} · ${a.primaryGenreName}` : tLang('Artista musical', 'Music artist'),
+        poster: ''
       });
-    } catch (e) {}
-  }
-
+    }
+  });
   return resultadosArt.slice(0, 10);
 }
+
 if (cat === 'Juegos') {
-  const qClean = qTrim;
-  // RAWG es nuestra fuente principal y más completa (con soporte nativo CORS para juegos de todas las plataformas)
-  const rawgPromise = getJson_(`https://api.rawg.io/api/games?key=${RAWG_K}&search=${q}&page_size=8`).catch(() => null);
-  // Steam e IGDB con timeout estricto de 1200ms para evitar cuelgues o demoras
-  const steamPromise = Promise.race([
-    getSteamJson_(`https://store.steampowered.com/api/storesearch/?term=${q}&l=${steamLang}&cc=US`),
-    new Promise(r => setTimeout(() => r(null), 1200))
-  ]).catch(() => null);
-  const igdbPromise = Promise.race([
-    getIgdbGames_(qClean, 6),
-    new Promise(r => setTimeout(() => r(null), 1200))
-  ]).catch(() => null);
+  const rawgGenre = RAWG_GENRES[qLow] || null;
+  const rawgUrl = rawgGenre
+    ? `https://api.rawg.io/api/games?key=${RAWG_K}&genres=${rawgGenre}&ordering=-added&page_size=8`
+    : `https://api.rawg.io/api/games?key=${RAWG_K}&search=${q}&page_size=8`;
 
-  const [rawgRes, steamRes, igdbRes] = await Promise.all([rawgPromise, steamPromise, igdbPromise]);
+  const [rawgRes, steamRes, igdbRes, devRes, pubRes] = await Promise.all([
+    raceTimeout(getJson_(rawgUrl), 1800),
+    raceTimeout(getSteamJson_(`https://store.steampowered.com/api/storesearch/?term=${q}&l=${steamLang}&cc=US`), 900),
+    raceTimeout(getIgdbGames_(qTrim, 6), 950),
+    !rawgGenre && qTrim.length >= 3 ? raceTimeout(getJson_(`https://api.rawg.io/api/developers?key=${RAWG_K}&search=${q}&page_size=2`), 1000) : Promise.resolve(null),
+    !rawgGenre && qTrim.length >= 3 ? raceTimeout(getJson_(`https://api.rawg.io/api/publishers?key=${RAWG_K}&search=${q}&page_size=2`), 1000) : Promise.resolve(null)
+  ]);
 
-  const resultadosJuegos = [];
-  const vistos = new Set();
-
-  // 1. Priorizar resultados de RAWG (cubre Nintendo, PlayStation, Xbox, PC, etc.)
-  if (rawgRes?.results?.length) {
-    rawgRes.results.slice(0, 8).forEach(g => {
-      const tit = g.name || '';
-      if (!tit) return;
-      const k = tit.toLowerCase().trim();
-      const plats = (g.platforms || []).map(p => p.platform?.name).filter(Boolean).slice(0, 3).join(', ');
-      const genres = (g.genres || []).map(x => x.name).filter(Boolean).slice(0, 2).join(' / ');
-      const sin = plats ? `${tLang('Plataformas', 'Platforms')}: ${plats}${g.rating ? ` | ${tLang('Calificación', 'Rating')}: ${g.rating}/5` : ''}` : (genres || videojuegoLbl);
-      if (!vistos.has(k)) {
-        vistos.add(k);
-        resultadosJuegos.push({
-          idRef: g.id,
-          tituloOriginal: tit,
-          tituloIngles: '',
-          creador: '',
-          anio: g.released?.substring(0, 4) || '',
-          sinopsis: sin,
-          poster: optimizarUrlPoster(g.background_image, "thumb") || ''
-        });
-      }
-    });
+  let companyGames = [];
+  const topDev = devRes?.results?.[0];
+  const topPub = pubRes?.results?.[0];
+  const devMatch = topDev && (topDev.name || '').toLowerCase().includes(qLow);
+  const pubMatch = topPub && (topPub.name || '').toLowerCase().includes(qLow);
+  if (devMatch || pubMatch) {
+    const cUrl = devMatch
+      ? `https://api.rawg.io/api/games?key=${RAWG_K}&developers=${topDev.id}&ordering=-added&page_size=6`
+      : `https://api.rawg.io/api/games?key=${RAWG_K}&publishers=${topPub.id}&ordering=-added&page_size=6`;
+    const cRes = await raceTimeout(getJson_(cUrl), 900);
+    companyGames = cRes?.results || [];
   }
 
-  // 2. Complementar con Steam si hay resultados únicos o detalles adicionales
+  const resultadosJuegos = [], vistos = new Set();
+  const pushRawg = (g, companyHint = '') => {
+    const tit = g?.name || '';
+    if (!tit) return;
+    const k = tit.toLowerCase().trim();
+    if (vistos.has(k)) return;
+    vistos.add(k);
+    const plats = (g.platforms || []).map(p => p.platform?.name).filter(Boolean).slice(0, 3).join(', ');
+    const genres = (g.genres || []).map(x => x.name).filter(Boolean).slice(0, 2).join(' / ');
+    const sin = plats ? `${tLang('Plataformas', 'Platforms')}: ${plats}${g.rating ? ` | ${tLang('Calificación', 'Rating')}: ${g.rating}/5` : ''}` : (genres || videojuegoLbl);
+    resultadosJuegos.push({
+      idRef: g.id,
+      tituloOriginal: tit,
+      tituloIngles: '',
+      creador: companyHint,
+      anio: g.released?.substring(0, 4) || '',
+      sinopsis: sin,
+      poster: optimizarUrlPoster(g.background_image, "thumb") || ''
+    });
+  };
+
+  (rawgRes?.results || []).slice(0, 6).forEach(g => pushRawg(g));
+  companyGames.forEach(g => pushRawg(g, devMatch ? topDev.name : topPub.name));
+
   if (steamRes?.items?.length) {
     steamRes.items.forEach(it => {
       const tit = it.name || '';
@@ -1638,7 +1717,6 @@ if (cat === 'Juegos') {
     });
   }
 
-  // 3. Complementar con IGDB si está disponible
   if (Array.isArray(igdbRes) && igdbRes.length) {
     igdbRes.forEach(g => {
       const tit = g.name || '';
@@ -1650,23 +1728,12 @@ if (cat === 'Juegos') {
       if (g.first_release_date) {
         try { yr = String(new Date(g.first_release_date * 1000).getFullYear()); } catch(e){}
       }
-      let cov = '';
-      if (g.cover?.url) {
-        cov = ('https:' + g.cover.url).replace('/t_thumb/', '/t_cover_big/');
-      }
+      const cov = g.cover?.url ? ('https:' + g.cover.url).replace('/t_thumb/', '/t_cover_big/') : '';
       const plats = (g.platforms || []).map(p => p.name).slice(0, 3).join(', ');
       const sin = g.summary ? g.summary.substring(0, 180) + '...' : (plats ? `${tLang('Plataformas', 'Platforms')}: ${plats}` : tLang('Videojuego (IGDB)', 'Video Game (IGDB)'));
       if (!vistos.has(k)) {
         vistos.add(k);
-        resultadosJuegos.push({
-          idRef: `igdb_${g.id}`,
-          tituloOriginal: tit,
-          tituloIngles: '',
-          creador: cr,
-          anio: yr,
-          sinopsis: sin,
-          poster: cov
-        });
+        resultadosJuegos.push({ idRef: `igdb_${g.id}`, tituloOriginal: tit, tituloIngles: '', creador: cr, anio: yr, sinopsis: sin, poster: cov });
       } else {
         const exist = resultadosJuegos.find(x => x.tituloOriginal.toLowerCase().trim() === k);
         if (exist) {
@@ -1678,76 +1745,77 @@ if (cat === 'Juegos') {
     });
   }
 
-  // Obtener desarrolladores para juegos de RAWG
-  try {
-    const rawgItems = resultadosJuegos.filter(x => typeof x.idRef === 'number').slice(0, 6);
+  const rawgItems = resultadosJuegos.filter(x => typeof x.idRef === 'number' && !x.creador).slice(0, 4);
+  if (rawgItems.length) {
     await Promise.all(rawgItems.map(async r => {
-      try {
-        const det = await Promise.race([
-          getJson_(`https://api.rawg.io/api/games/${r.idRef}?key=${RAWG_K}`),
-          new Promise(res => setTimeout(() => res(null), 700))
-        ]);
-        const devs = (det?.developers || []).map(d => d.name).filter(Boolean);
-        if (devs.length) r.creador = devs.slice(0, 2).join(', ');
-      } catch(e) {}
+      const det = await raceTimeout(getJson_(`https://api.rawg.io/api/games/${r.idRef}?key=${RAWG_K}`), 500);
+      const devs = (det?.developers || []).map(d => d.name).filter(Boolean);
+      if (devs.length) r.creador = devs.slice(0, 2).join(', ');
     }));
-  } catch(e) {}
+  }
 
   return resultadosJuegos.slice(0, 10);
 }
-if (cat === 'Lecturas') { if (sub === 'Mangas' || sub === 'Manga' || sub === 'To Read: Mangas') {
-  const kData = await getJson_(`https://kitsu.io/api/edge/manga?filter[text]=${q}&include=staff.person&page[limit]=6`);
-  const list = kData?.data || [];
-  const peopleMap = new Map();
-  const mediaStaffMap = new Map();
-  (kData?.included || []).forEach(inc => {
-    if (inc.type === 'people' && inc.attributes?.name) peopleMap.set(inc.id, inc.attributes.name);
-    else if (inc.type === 'mediaStaff') {
-      const pId = inc.relationships?.person?.data?.id;
-      if (pId) mediaStaffMap.set(inc.id, pId);
-    }
-  });
-  return list.map(it => {
-    const a = it.attributes || {}, titles = a.titles || {}, tRom = titles.en_jp || a.canonicalTitle || a.titles?.ja_jp || '', tEng = titles.en || '';
-    const staffRefs = it.relationships?.staff?.data || [];
-    const mangakas = [];
-    staffRefs.forEach(ref => {
-      const pId = mediaStaffMap.get(ref.id);
-      if (pId && peopleMap.has(pId)) {
-        const nom = peopleMap.get(pId);
-        if (!mangakas.includes(nom)) mangakas.push(nom);
-      }
-    });
-    return {
-      tituloOriginal: tRom || 'Manga',
-      tituloIngles: (tEng && tEng.toLowerCase() !== tRom.toLowerCase()) ? tEng : '',
-      creador: mangakas.slice(0, 2).join(', '),
-      anio: a.startDate?.substring(0, 4) || '',
-      sinopsis: a.synopsis ? a.synopsis.substring(0, 160) + '...' : tLang('Manga japonés.', 'Japanese manga.'),
-      poster: a.posterImage?.medium || a.posterImage?.small || ''
+
+if (cat === 'Lecturas') {
+  if (sub === 'Mangas' || sub === 'Manga' || sub === 'To Read: Mangas') {
+    const mangaCatSlug = ['shonen', 'seinen', 'shojo', 'romance', 'fantasy', 'action', 'horror', 'comedy', 'drama', 'sci-fi', 'isekai', 'sports', 'mystery'].includes(qLow) ? qLow : '';
+    const [kData, kCatData] = await Promise.all([
+      raceTimeout(getJson_(`https://kitsu.io/api/edge/manga?filter[text]=${q}&include=staff.person&page[limit]=6`), 1800),
+      mangaCatSlug ? raceTimeout(getJson_(`https://kitsu.io/api/edge/manga?filter[categories]=${mangaCatSlug}&sort=-user_count&include=staff.person&page[limit]=6`), 1500) : Promise.resolve(null)
+    ]);
+    const mapKitsu = data => {
+      if (!data?.data?.length) return [];
+      const peopleMap = new Map(), mediaStaffMap = new Map();
+      (data.included || []).forEach(inc => {
+        if (inc.type === 'people' && inc.attributes?.name) peopleMap.set(inc.id, inc.attributes.name);
+        else if (inc.type === 'mediaStaff') {
+          const pId = inc.relationships?.person?.data?.id;
+          if (pId) mediaStaffMap.set(inc.id, pId);
+        }
+      });
+      return data.data.map(it => {
+        const a = it.attributes || {}, titles = a.titles || {}, tRom = titles.en_jp || a.canonicalTitle || a.titles?.ja_jp || '', tEng = titles.en || '';
+        const staffRefs = it.relationships?.staff?.data || [];
+        const mangakas = [];
+        staffRefs.forEach(ref => {
+          const pId = mediaStaffMap.get(ref.id);
+          if (pId && peopleMap.has(pId)) {
+            const nom = peopleMap.get(pId);
+            if (!mangakas.includes(nom)) mangakas.push(nom);
+          }
+        });
+        return {
+          tituloOriginal: tRom || 'Manga',
+          tituloIngles: (tEng && tEng.toLowerCase() !== tRom.toLowerCase()) ? tEng : '',
+          creador: mangakas.slice(0, 2).join(', '),
+          anio: a.startDate?.substring(0, 4) || '',
+          sinopsis: a.synopsis ? a.synopsis.substring(0, 160) + '...' : tLang('Manga japonés.', 'Japanese manga.'),
+          poster: a.posterImage?.medium || a.posterImage?.small || ''
+        };
+      });
     };
-  });
-}
-const isC = sub === 'Cómics' || sub === 'Cómic' || sub === 'To Read: Cómics';
-if (isC) {
-  const comicVinePromise = COMICVINE_K
-    ? getJson_(`https://comicvine.gamespot.com/api/search/?api_key=${COMICVINE_K}&resources=volume,issue&query=${q}&limit=6`).catch(() => null)
-    : Promise.resolve(null);
-  const marvelPromise = MARVEL_K
-    ? getJson_(`https://gateway.marvel.com/v1/public/comics?titleStartsWith=${q}&apikey=${MARVEL_K}&limit=6`).catch(() => null)
-    : Promise.resolve(null);
-  const olPromise = getJson_(`https://openlibrary.org/search.json?title=${q}&limit=6`).catch(() => null);
-  const gbPromise = getJson_(`https://www.googleapis.com/books/v1/volumes?q=${q}+comic&maxResults=6`).catch(() => null);
+    const mergedM = [...mapKitsu(kData), ...mapKitsu(kCatData)];
+    const seenM = new Set();
+    return mergedM.filter(m => {
+      const k = m.tituloOriginal.toLowerCase();
+      if (seenM.has(k)) return false;
+      seenM.add(k);
+      return true;
+    }).slice(0, 8);
+  }
 
-  const [cvRes, mvRes, olRes, gbRes] = await Promise.all([
-    comicVinePromise, marvelPromise, olPromise, gbPromise
-  ]);
+  const isC = sub === 'Cómics' || sub === 'Cómic' || sub === 'To Read: Cómics';
+  if (isC) {
+    const [cvRes, mvRes, olRes, gbRes] = await Promise.all([
+      COMICVINE_K ? raceTimeout(getJson_(`https://comicvine.gamespot.com/api/search/?api_key=${COMICVINE_K}&resources=volume,issue&query=${q}&limit=6`), 1600) : Promise.resolve(null),
+      MARVEL_K ? raceTimeout(getJson_(`https://gateway.marvel.com/v1/public/comics?titleStartsWith=${q}&apikey=${MARVEL_K}&limit=6`), 1600) : Promise.resolve(null),
+      raceTimeout(getJson_(`https://openlibrary.org/search.json?q=${q}+comic&limit=6`), 1600),
+      raceTimeout(getJson_(`https://www.googleapis.com/books/v1/volumes?q=${q}+comic&maxResults=6`), 1600)
+    ]);
 
-  const resultadosComics = [];
-  const vistos = new Set();
-
-  if (cvRes?.results?.length) {
-    cvRes.results.forEach(it => {
+    const resultadosComics = [], vistos = new Set();
+    (cvRes?.results || []).forEach(it => {
       const tit = it.name || it.volume?.name || '';
       if (!tit) return;
       const pub = it.publisher?.name || '';
@@ -1757,92 +1825,76 @@ if (isC) {
       const k = tit.toLowerCase().trim();
       if (!vistos.has(k)) {
         vistos.add(k);
-        resultadosComics.push({
-          idRef: it.id,
-          tituloOriginal: tit,
-          tituloIngles: '',
-          creador: '',
-          anio: anio ? String(anio) : '',
-          sinopsis: sin,
-          poster: poster
-        });
+        resultadosComics.push({ idRef: it.id, tituloOriginal: tit, tituloIngles: '', creador: pub, anio: anio ? String(anio) : '', sinopsis: sin, poster });
       }
     });
-  }
-
-  if (mvRes?.data?.results?.length) {
-    mvRes.data.results.forEach(it => {
+    (mvRes?.data?.results || []).forEach(it => {
       const tit = it.title || '';
       if (!tit) return;
       const creators = (it.creators?.items || []).filter(c => ['writer', 'penciler', 'penciller', 'artist'].includes(c.role)).map(c => c.name);
-      const cr = creators.length ? creators.join(', ') : '';
       const onSale = (it.dates || []).find(d => d.type === 'onsaleDate')?.date;
-      const anio = onSale ? onSale.substring(0, 4) : '';
       const poster = (it.thumbnail?.path && it.thumbnail?.extension) ? `${it.thumbnail.path}/portrait_incredible.${it.thumbnail.extension}`.replace('http://', 'https://') : '';
       const sin = it.description ? it.description.replace(/<[^>]*>?/gm, '').substring(0, 220) : `${tLang('Editorial', 'Publisher')}: Marvel Comics`;
       const k = tit.toLowerCase().trim();
       if (!vistos.has(k)) {
         vistos.add(k);
-        resultadosComics.push({
-          idRef: it.id,
-          tituloOriginal: tit,
-          tituloIngles: '',
-          creador: cr,
-          anio: anio,
-          sinopsis: sin,
-          poster: poster
-        });
+        resultadosComics.push({ idRef: it.id, tituloOriginal: tit, tituloIngles: '', creador: creators.join(', '), anio: onSale ? onSale.substring(0, 4) : '', sinopsis: sin, poster });
       }
     });
-  }
-
-  if (olRes?.docs?.length) {
-    olRes.docs.forEach(d => {
-      const tit = d.title || '';
-      const k = tit.toLowerCase().trim();
-      if (!vistos.has(k) && resultadosComics.length < 8) {
+    (olRes?.docs || []).forEach(d => {
+      const tit = d.title || '', k = tit.toLowerCase().trim();
+      if (tit && !vistos.has(k) && resultadosComics.length < 8) {
         vistos.add(k);
-        resultadosComics.push({
-          tituloOriginal: tit,
-          tituloIngles: '',
-          creador: d.author_name?.length ? d.author_name.join(', ') : '',
-          anio: d.first_publish_year ? String(d.first_publish_year) : '',
-          sinopsis: d.publisher ? `${tLang('Editorial', 'Publisher')}: ${d.publisher[0]}` : tLang('Cómic / Novela gráfica', 'Comic / Graphic novel'),
-          poster: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg` : ''
-        });
+        resultadosComics.push({ tituloOriginal: tit, tituloIngles: '', creador: d.author_name?.length ? d.author_name.join(', ') : '', anio: d.first_publish_year ? String(d.first_publish_year) : '', sinopsis: d.publisher ? `${tLang('Editorial', 'Publisher')}: ${d.publisher[0]}` : tLang('Cómic / Novela gráfica', 'Comic / Graphic novel'), poster: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg` : '' });
       }
     });
-  }
-
-  if (gbRes?.items?.length) {
-    gbRes.items.forEach(b => {
-      const inf = b.volumeInfo || {};
-      const tit = inf.title || '';
-      const k = tit.toLowerCase().trim();
-      if (!vistos.has(k) && resultadosComics.length < 10) {
+    (gbRes?.items || []).forEach(b => {
+      const inf = b.volumeInfo || {}, tit = inf.title || '', k = tit.toLowerCase().trim();
+      if (tit && !vistos.has(k) && resultadosComics.length < 10) {
         vistos.add(k);
-        resultadosComics.push({
-          tituloOriginal: tit,
-          tituloIngles: '',
-          creador: inf.authors?.length ? inf.authors.join(', ') : '',
-          anio: inf.publishedDate?.substring(0, 4) || '',
-          sinopsis: inf.description ? inf.description.substring(0, 220) : tLang('Cómic / Novela gráfica', 'Comic / Graphic novel'),
-          poster: (inf.imageLinks?.thumbnail || inf.imageLinks?.smallThumbnail || '').replace('http://', 'https://')
-        });
+        resultadosComics.push({ tituloOriginal: tit, tituloIngles: '', creador: inf.authors?.length ? inf.authors.join(', ') : '', anio: inf.publishedDate?.substring(0, 4) || '', sinopsis: inf.description ? inf.description.substring(0, 220) : tLang('Cómic / Novela gráfica', 'Comic / Graphic novel'), poster: (inf.imageLinks?.thumbnail || inf.imageLinks?.smallThumbnail || '').replace('http://', 'https://') });
       }
     });
+    return resultadosComics.slice(0, 8);
   }
 
-  return resultadosComics.slice(0, 8);
+  // Libros: Google Books + OpenLibrary en paralelo (busca por título, autor, editorial y género)
+  const [gbRes, olRes] = await Promise.all([
+    raceTimeout(getJson_(`https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=8`), 1600),
+    raceTimeout(getJson_(`https://openlibrary.org/search.json?q=${q}&limit=8`), 1600)
+  ]);
+  const librosOut = [], vistosL = new Set();
+  (gbRes?.items || []).forEach(b => {
+    const inf = b.volumeInfo || {}, tit = inf.title || '', auth = inf.authors?.join(', ') || '';
+    if (!tit) return;
+    const k = `${tit.toLowerCase()}_${auth.toLowerCase()}`;
+    if (!vistosL.has(k)) {
+      vistosL.add(k);
+      librosOut.push({ tituloOriginal: tit, tituloIngles: '', creador: auth, anio: inf.publishedDate?.substring(0, 4) || '', sinopsis: inf.description || sinSinopsis, poster: (inf.imageLinks?.thumbnail || inf.imageLinks?.smallThumbnail || '').replace('http://', 'https://') });
+    }
+  });
+  (olRes?.docs || []).forEach(d => {
+    const tit = d.title || '', auth = d.author_name?.slice(0, 2).join(', ') || '';
+    if (!tit) return;
+    const k = `${tit.toLowerCase()}_${auth.toLowerCase()}`;
+    if (!vistosL.has(k)) {
+      vistosL.add(k);
+      librosOut.push({ tituloOriginal: tit, tituloIngles: '', creador: auth, anio: d.first_publish_year ? String(d.first_publish_year) : '', sinopsis: d.publisher ? `${tLang('Editorial', 'Publisher')}: ${d.publisher[0]}` : tLang('Libro literario', 'Literary book'), poster: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg` : '' });
+    }
+  });
+  return librosOut.slice(0, 10);
 }
-const ol = await getJson_(`https://openlibrary.org/search.json?q=${q}&limit=6`); if (ol?.docs?.length) { return ol.docs.slice(0, 6).map(d => ({
-tituloOriginal: d.title || tLang('Sin título', 'Untitled'), tituloIngles: '', creador: d.author_name?.length ? d.author_name.join(', ') : '',
-anio: d.first_publish_year ? String(d.first_publish_year) : '', sinopsis: d.publisher ? `${tLang('Editorial', 'Publisher')}: ${d.publisher[0]}` : tLang('Libro literario', 'Literary book'), poster: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg` : ''
-})); }
-const gb = (await getJson_(`https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=6`))?.items || []; return gb.map(b => { const inf = b.volumeInfo || {};
-return { tituloOriginal: inf.title || tLang('Sin título', 'Untitled'), tituloIngles: '', creador: inf.authors?.length ? inf.authors.join(', ') : '', anio: inf.publishedDate?.substring(0, 4) || '', sinopsis: inf.description || sinSinopsis, poster: (inf.imageLinks?.thumbnail || inf.imageLinks?.smallThumbnail || '').replace('http://', 'https://') };
-}); }
-return []; }; const searchRes = await _exec(); if (searchRes && searchRes.length && SERVER_API._searchMemCache.size < 350) SERVER_API._searchMemCache.set(cacheKey, searchRes); return searchRes || []; }, async migrarDatosSheetsASupabase() { return { exito: false, error: tLang('Para migrar desde Google Sheets por única vez, haz clic en este botón desde tu enlace de Google Apps Script o usa "Importar (.txt)" en Configuración.', 'To perform a one-time migration from Google Sheets, click this button from your Google Apps Script link or use "Import (.txt)" in Settings.') }; }
+return []; };
+const inFlightPromise = _exec().then(searchRes => {
+  SERVER_API._searchInFlight.delete(cacheKey);
+  if (searchRes && searchRes.length && SERVER_API._searchMemCache.size < 350) SERVER_API._searchMemCache.set(cacheKey, searchRes);
+  return searchRes || [];
+}).catch(() => {
+  SERVER_API._searchInFlight.delete(cacheKey);
+  return [];
+});
+SERVER_API._searchInFlight.set(cacheKey, inFlightPromise);
+return inFlightPromise; }, async migrarDatosSheetsASupabase() { return { exito: false, error: tLang('Para migrar desde Google Sheets por única vez, haz clic en este botón desde tu enlace de Google Apps Script o usa "Importar (.txt)" en Configuración.', 'To perform a one-time migration from Google Sheets, click this button from your Google Apps Script link or use "Import (.txt)" in Settings.') }; }
 , async guardarPrivacidadUsuario(userEmail, priv) {
   try {
     const em = normEm_(userEmail);
