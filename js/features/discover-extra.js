@@ -5,11 +5,26 @@ const _COLECCION_CACHE = new Map();
 
 const COLECCIONES_DISCOVER_BASE = {
   Peliculas: [
-    { id: 'col_tarantino', titulo: 'Quentin Tarantino', tipo: 'Creador', query: 'Quentin Tarantino', desc: 'Filmografía de culto' },
-    { id: 'col_cameron', titulo: 'James Cameron', tipo: 'Creador', query: 'James Cameron', desc: 'Ciencia ficción y épica' },
-    { id: 'col_scorsese', titulo: 'Martin Scorsese', tipo: 'Creador', query: 'Martin Scorsese', desc: 'Cine criminal y drama' },
-    { id: 'col_nolan', titulo: 'Christopher Nolan', tipo: 'Creador', query: 'Christopher Nolan', desc: 'Thrillers y ciencia ficción' },
-    { id: 'col_villeneuve', titulo: 'Denis Villeneuve', tipo: 'Creador', query: 'Denis Villeneuve', desc: 'Ciencia ficción visual' },
+    { id: 'col_hitchcock', titulo: 'Alfred Hitchcock', tipo: 'Creador', query: 'Alfred Hitchcock', desc: 'Maestro del suspenso en orden' },
+    { id: 'col_kubrick', titulo: 'Stanley Kubrick', tipo: 'Creador', query: 'Stanley Kubrick', desc: 'Filmografía completa en orden' },
+    { id: 'col_scorsese', titulo: 'Martin Scorsese', tipo: 'Creador', query: 'Martin Scorsese', desc: 'Filmografía completa en orden' },
+    { id: 'col_spielberg', titulo: 'Steven Spielberg', tipo: 'Creador', query: 'Steven Spielberg', desc: 'Filmografía completa en orden' },
+    { id: 'col_tarantino', titulo: 'Quentin Tarantino', tipo: 'Creador', query: 'Quentin Tarantino', desc: 'Filmografía completa en orden' },
+    { id: 'col_nolan', titulo: 'Christopher Nolan', tipo: 'Creador', query: 'Christopher Nolan', desc: 'Filmografía completa en orden' },
+    { id: 'col_villeneuve', titulo: 'Denis Villeneuve', tipo: 'Creador', query: 'Denis Villeneuve', desc: 'Filmografía completa en orden' },
+    { id: 'col_gerwig', titulo: 'Greta Gerwig', tipo: 'Creador', query: 'Greta Gerwig', desc: 'Filmografía completa en orden' },
+    { id: 'col_coppola', titulo: 'Sofia Coppola', tipo: 'Creador', query: 'Sofia Coppola', desc: 'Filmografía completa en orden' },
+    { id: 'col_sciamma', titulo: 'Céline Sciamma', tipo: 'Creador', query: 'Céline Sciamma', desc: 'Filmografía completa en orden' },
+    { id: 'col_varda', titulo: 'Agnès Varda', tipo: 'Creador', query: 'Agnès Varda', desc: 'Filmografía completa en orden' },
+    { id: 'col_bigelow', titulo: 'Kathryn Bigelow', tipo: 'Creador', query: 'Kathryn Bigelow', desc: 'Filmografía completa en orden' },
+    { id: 'col_zhao', titulo: 'Chloé Zhao', tipo: 'Creador', query: 'Chloé Zhao', desc: 'Filmografía completa en orden' },
+    { id: 'col_miyazaki', titulo: 'Hayao Miyazaki', tipo: 'Creador', query: 'Hayao Miyazaki', desc: 'Filmografía completa en orden' },
+    { id: 'col_kurosawa', titulo: 'Akira Kurosawa', tipo: 'Creador', query: 'Akira Kurosawa', desc: 'Filmografía completa en orden' },
+    { id: 'col_bong', titulo: 'Bong Joon-ho', tipo: 'Creador', query: 'Bong Joon-ho', desc: 'Filmografía completa en orden' },
+    { id: 'col_park', titulo: 'Park Chan-wook', tipo: 'Creador', query: 'Park Chan-wook', desc: 'Filmografía completa en orden' },
+    { id: 'col_deltoro', titulo: 'Guillermo del Toro', tipo: 'Creador', query: 'Guillermo del Toro', desc: 'Filmografía completa en orden' },
+    { id: 'col_cuaron', titulo: 'Alfonso Cuarón', tipo: 'Creador', query: 'Alfonso Cuarón', desc: 'Filmografía completa en orden' },
+    { id: 'col_fincher', titulo: 'David Fincher', tipo: 'Creador', query: 'David Fincher', desc: 'Filmografía completa en orden' },
     { id: 'col_marvel', titulo: 'Marvel / Avengers', tipo: 'Saga', query: 'Avengers', desc: 'Universo cinematográfico' },
     { id: 'col_starwars', titulo: 'Star Wars', tipo: 'Saga', query: 'Star Wars', desc: 'La saga galáctica' },
     { id: 'col_lotr', titulo: 'El Señor de los Anillos', tipo: 'Saga', query: 'Lord of the Rings', desc: 'Tierra Media' }
@@ -82,7 +97,7 @@ let _EXT_COLECCIONES_PROMISE = null;
 function cargarColeccionesExternasBot() {
   if (_EXT_COLECCIONES_DATA) return Promise.resolve(_EXT_COLECCIONES_DATA);
   if (_EXT_COLECCIONES_PROMISE) return _EXT_COLECCIONES_PROMISE;
-  _EXT_COLECCIONES_PROMISE = fetch('./data/colecciones.json?v=308')
+  _EXT_COLECCIONES_PROMISE = fetch('./data/colecciones.json?v=311')
     .then(r => (r.ok ? r.json() : null))
     .then(data => {
       if (data && data.categorias) {

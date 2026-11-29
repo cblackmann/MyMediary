@@ -55,31 +55,85 @@ async function fetchTmdbCollection(id, titulo, query, desc, tipo = 'Saga') {
   return { id: `col_tmdb_${id}`, titulo, tipo, query, desc, coverPoster, items: finalItems };
 }
 
+function isLatinScript(str) {
+  if (!str) return false;
+  return !/[^\u0000-\u024F\u1E00-\u1EFF\s\d\p{P}\p{S}]/u.test(str);
+}
+
 async function fetchTmdbDirector(name, desc) {
   const s = await getJson(`https://api.themoviedb.org/3/search/person?api_key=${TMDB_K}&query=${encodeURIComponent(name)}&language=es-ES`);
-  const person = s?.results?.[0];
+  const results = s?.results || [];
+  const person = results.find(r => r.known_for_department === 'Directing' && r.name?.toLowerCase() === name.toLowerCase())
+    || results.find(r => r.known_for_department === 'Directing')
+    || results[0];
   if (!person?.id) return null;
-  const creds = await getJson(`https://api.themoviedb.org/3/person/${person.id}/movie_credits?api_key=${TMDB_K}&language=es-ES`);
-  const directed = (creds?.crew || []).filter(c => c.job === 'Director' && c.release_date && c.poster_path);
+
+  const [credsEs, credsEn] = await Promise.all([
+    getJson(`https://api.themoviedb.org/3/person/${person.id}/movie_credits?api_key=${TMDB_K}&language=es-ES`),
+    getJson(`https://api.themoviedb.org/3/person/${person.id}/movie_credits?api_key=${TMDB_K}&language=en-US`)
+  ]);
+
+  const enById = new Map();
+  for (const c of (credsEn?.crew || [])) {
+    if (c.job === 'Director' && c.id && !enById.has(c.id)) {
+      enById.set(c.id, c);
+    }
+  }
+
   const seen = new Set();
+  const candidates = [];
+  for (const c of (credsEs?.crew || [])) {
+    if (c.job !== 'Director' || !c.release_date || !c.poster_path || c.video) continue;
+    if (seen.has(c.id)) continue;
+    seen.add(c.id);
+    candidates.push(c);
+  }
+
+  // Consultar detalles en lotes para filtrar cortometrajes y documentales menores
   const items = [];
-  directed.forEach(m => {
-    if (seen.has(m.id)) return;
-    seen.add(m.id);
-    items.push({
-      idRef: m.id,
-      tituloOriginal: m.original_title || m.title || '',
-      tituloIngles: (m.title && m.title !== m.original_title) ? m.title : '',
-      creador: person.name || name,
-      anio: m.release_date.substring(0, 4),
-      _date: m.release_date,
-      sinopsis: m.overview || '',
-      poster: `https://image.tmdb.org/t/p/w342${m.poster_path}`
+  const BATCH = 15;
+  for (let i = 0; i < candidates.length; i += BATCH) {
+    const chunk = candidates.slice(i, i + BATCH);
+    const details = await Promise.all(
+      chunk.map(m => getJson(`https://api.themoviedb.org/3/movie/${m.id}?api_key=${TMDB_K}&language=en-US`))
+    );
+    chunk.forEach((m, idx) => {
+      const det = details[idx];
+      const runtime = Number(det?.runtime || 0);
+      const votes = Number(det?.vote_count ?? m.vote_count ?? 0);
+      const genres = Array.isArray(det?.genres) ? det.genres.map(g => g.id) : (m.genre_ids || []);
+      const isDoc = genres.includes(99);
+      const enCred = enById.get(m.id);
+      const enTitle = det?.title || enCred?.title || '';
+
+      // Excluir cortometrajes (< 55 min) y registros sin metadatos suficientes
+      if (runtime > 0 && runtime < 55) return;
+      if (runtime === 0 && votes < 25) return;
+      // Excluir documentales menores, making-of, especiales TV o conciertos
+      if (isDoc && (votes < 100 || runtime < 65)) return;
+      if (/making of|behind the scenes|featurette/i.test(enTitle || m.original_title || '')) return;
+
+      const origRaw = m.original_title || enCred?.original_title || '';
+      const tituloOriginal = isLatinScript(origRaw) ? origRaw : (enTitle || m.title || origRaw);
+      const tituloLocalized = m.title || enTitle || '';
+      const tituloIngles = (tituloLocalized && tituloLocalized !== tituloOriginal) ? tituloLocalized : '';
+
+      items.push({
+        idRef: m.id,
+        tituloOriginal,
+        tituloIngles,
+        creador: person.name || name,
+        anio: m.release_date.substring(0, 4),
+        _date: m.release_date,
+        sinopsis: m.overview || det?.overview || '',
+        poster: `https://image.tmdb.org/t/p/w342${m.poster_path}`
+      });
     });
-  });
+  }
+
   items.sort(sortByYearAsc);
   if (!items.length) return null;
-  const finalItems = items.slice(0, 24).map(({ _date, ...rest }) => rest);
+  const finalItems = items.map(({ _date, ...rest }) => rest);
   const coverPoster = person.profile_path ? `https://image.tmdb.org/t/p/w342${person.profile_path}` : (finalItems[0]?.poster || '');
   return {
     id: `col_dir_${person.id}`,
@@ -252,12 +306,26 @@ async function main() {
     fetchTmdbCollection(10194, 'Toy Story', 'Toy Story', 'Clásicos de Pixar'),
     fetchTmdbCollection(230, 'El Padrino', 'The Godfather', 'Trilogía de Francis Ford Coppola'),
     fetchTmdbCollection(573436, 'Spider-Verse', 'Spider-Verse', 'Animación de Spider-Man'),
+    fetchTmdbDirector('Alfred Hitchcock', 'Maestro del suspenso en orden'),
+    fetchTmdbDirector('Stanley Kubrick', 'Filmografía completa en orden'),
+    fetchTmdbDirector('Martin Scorsese', 'Filmografía completa en orden'),
+    fetchTmdbDirector('Steven Spielberg', 'Filmografía completa en orden'),
     fetchTmdbDirector('Quentin Tarantino', 'Filmografía completa en orden'),
     fetchTmdbDirector('Christopher Nolan', 'Filmografía completa en orden'),
-    fetchTmdbDirector('Martin Scorsese', 'Obras esenciales en orden'),
-    fetchTmdbDirector('James Cameron', 'Ciencia ficción y épica'),
-    fetchTmdbDirector('Denis Villeneuve', 'Filmografía en orden'),
-    fetchTmdbDirector('Hayao Miyazaki', 'Obras maestras de animación')
+    fetchTmdbDirector('Denis Villeneuve', 'Filmografía completa en orden'),
+    fetchTmdbDirector('Greta Gerwig', 'Filmografía completa en orden'),
+    fetchTmdbDirector('Sofia Coppola', 'Filmografía completa en orden'),
+    fetchTmdbDirector('Céline Sciamma', 'Filmografía completa en orden'),
+    fetchTmdbDirector('Agnès Varda', 'Filmografía completa en orden'),
+    fetchTmdbDirector('Kathryn Bigelow', 'Filmografía completa en orden'),
+    fetchTmdbDirector('Chloé Zhao', 'Filmografía completa en orden'),
+    fetchTmdbDirector('Hayao Miyazaki', 'Filmografía completa en orden'),
+    fetchTmdbDirector('Akira Kurosawa', 'Filmografía completa en orden'),
+    fetchTmdbDirector('Bong Joon-ho', 'Filmografía completa en orden'),
+    fetchTmdbDirector('Park Chan-wook', 'Filmografía completa en orden'),
+    fetchTmdbDirector('Guillermo del Toro', 'Filmografía completa en orden'),
+    fetchTmdbDirector('Alfonso Cuarón', 'Filmografía completa en orden'),
+    fetchTmdbDirector('David Fincher', 'Filmografía completa en orden')
   ];
 
   const seriesTasks = [
