@@ -94,12 +94,48 @@ const COLECCIONES_DISCOVER_BASE = {
     { id: 'col_tv_gen_kdrama', titulo: 'K-Dramas Esenciales', tipo: 'Saga', query: 'K-Drama', desc: 'Series coreanas esenciales en orden de estreno' }
   ],
   Musica: [
-    { id: 'col_radiohead', titulo: 'Radiohead', tipo: 'Creador', query: 'Radiohead', desc: 'Rock alternativo esencial' },
-    { id: 'col_pinkfloyd', titulo: 'Pink Floyd', tipo: 'Creador', query: 'Pink Floyd', desc: 'Rock progresivo clásico' },
-    { id: 'col_kendrick', titulo: 'Kendrick Lamar', tipo: 'Creador', query: 'Kendrick Lamar', desc: 'Hip-hop contemporáneo' },
-    { id: 'col_daftpunk', titulo: 'Daft Punk', tipo: 'Creador', query: 'Daft Punk', desc: 'Electrónica icónica' },
-    { id: 'col_taylor', titulo: 'Taylor Swift', tipo: 'Creador', query: 'Taylor Swift', desc: 'Discografía pop y folk' },
-    { id: 'col_beatles', titulo: 'The Beatles', tipo: 'Creador', query: 'The Beatles', desc: 'Clásicos atemporales' }
+    { id: 'col_mus_thebeatles', titulo: 'The Beatles', tipo: 'Creador', query: 'The Beatles', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_pinkfloyd', titulo: 'Pink Floyd', tipo: 'Creador', query: 'Pink Floyd', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_queen', titulo: 'Queen', tipo: 'Creador', query: 'Queen', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_davidbowie', titulo: 'David Bowie', tipo: 'Creador', query: 'David Bowie', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_ledzeppelin', titulo: 'Led Zeppelin', tipo: 'Creador', query: 'Led Zeppelin', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_radiohead', titulo: 'Radiohead', tipo: 'Creador', query: 'Radiohead', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_nirvana', titulo: 'Nirvana', tipo: 'Creador', query: 'Nirvana', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_arcticmonkeys', titulo: 'Arctic Monkeys', tipo: 'Creador', query: 'Arctic Monkeys', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_coldplay', titulo: 'Coldplay', tipo: 'Creador', query: 'Coldplay', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_thestrokes', titulo: 'The Strokes', tipo: 'Creador', query: 'The Strokes', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_daftpunk', titulo: 'Daft Punk', tipo: 'Creador', query: 'Daft Punk', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_michaeljackson', titulo: 'Michael Jackson', tipo: 'Creador', query: 'Michael Jackson', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_taylorswift', titulo: 'Taylor Swift', tipo: 'Creador', query: 'Taylor Swift', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_billieeilish', titulo: 'Billie Eilish', tipo: 'Creador', query: 'Billie Eilish', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_lanadelrey', titulo: 'Lana Del Rey', tipo: 'Creador', query: 'Lana Del Rey', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_kendricklamar', titulo: 'Kendrick Lamar', tipo: 'Creador', query: 'Kendrick Lamar', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_kanyewest', titulo: 'Kanye West', tipo: 'Creador', query: 'Kanye West', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_frankocean', titulo: 'Frank Ocean', tipo: 'Creador', query: 'Frank Ocean', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_theweeknd', titulo: 'The Weeknd', tipo: 'Creador', query: 'The Weeknd', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_amywinehouse', titulo: 'Amy Winehouse', tipo: 'Creador', query: 'Amy Winehouse', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_bobdylan', titulo: 'Bob Dylan', tipo: 'Creador', query: 'Bob Dylan', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_fleetwoodmac', titulo: 'Fleetwood Mac', tipo: 'Creador', query: 'Fleetwood Mac', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_metallica', titulo: 'Metallica', tipo: 'Creador', query: 'Metallica', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_gorillaz', titulo: 'Gorillaz', tipo: 'Creador', query: 'Gorillaz', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_sodastereo', titulo: 'Soda Stereo', tipo: 'Creador', query: 'Soda Stereo', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_gustavocerati', titulo: 'Gustavo Cerati', tipo: 'Creador', query: 'Gustavo Cerati', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_charlygarcia', titulo: 'Charly García', tipo: 'Creador', query: 'Charly García', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_losbunkers', titulo: 'Los Bunkers', tipo: 'Creador', query: 'Los Bunkers', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_lostres', titulo: 'Los Tres', tipo: 'Creador', query: 'Los Tres', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_intiillimani', titulo: 'Inti-Illimani', tipo: 'Creador', query: 'Inti-Illimani', desc: 'Discografía de estudio en orden' },
+    { id: 'col_mus_gen_rock_clasico', titulo: 'Rock Clásico', tipo: 'Saga', query: 'Rock Clásico', desc: 'Leyendas esenciales del rock clásico' },
+    { id: 'col_mus_gen_alt_indie', titulo: 'Rock Alternativo e Indie', tipo: 'Saga', query: 'Rock Alternativo e Indie', desc: 'Referentes del rock alternativo e indie' },
+    { id: 'col_mus_gen_pop', titulo: 'Pop Contemporáneo', tipo: 'Saga', query: 'Pop Contemporáneo', desc: 'Íconos del pop contemporáneo' },
+    { id: 'col_mus_gen_hiphop', titulo: 'Hip-Hop y Rap', tipo: 'Saga', query: 'Hip-Hop y Rap', desc: 'Obras fundamentales del hip-hop y rap' },
+    { id: 'col_mus_gen_rnb_soul', titulo: 'R&B y Soul', tipo: 'Saga', query: 'R&B y Soul', desc: 'Voces esenciales del R&B y soul' },
+    { id: 'col_mus_gen_electronica', titulo: 'Electrónica', tipo: 'Saga', query: 'Electrónica', desc: 'Pioneros y referentes de la música electrónica' },
+    { id: 'col_mus_gen_metal', titulo: 'Metal y Hard Rock', tipo: 'Saga', query: 'Metal y Hard Rock', desc: 'Clásicos del metal y hard rock' },
+    { id: 'col_mus_gen_rock_espanol', titulo: 'Rock en Español', tipo: 'Saga', query: 'Rock en Español', desc: 'Hitos del rock en español' },
+    { id: 'col_mus_gen_rock_chileno', titulo: 'Rock y Pop Chileno', tipo: 'Saga', query: 'Rock y Pop Chileno', desc: 'Esenciales del rock y pop chileno' },
+    { id: 'col_mus_gen_nueva_cancion', titulo: 'Nueva Canción y Folclore Latinoamericano', tipo: 'Saga', query: 'Nueva Canción y Folclore Latinoamericano', desc: 'Raíz folclórica y Nueva Canción latinoamericana' },
+    { id: 'col_mus_gen_urbano', titulo: 'Urbano Latino y Reggaetón', tipo: 'Saga', query: 'Urbano Latino y Reggaetón', desc: 'Referentes del género urbano latino' },
+    { id: 'col_mus_gen_jazz_blues', titulo: 'Jazz y Blues', tipo: 'Saga', query: 'Jazz y Blues', desc: 'Maestros esenciales del jazz y el blues' }
   ],
   Juegos: [
     { id: 'col_fromsoft', titulo: 'FromSoftware', tipo: 'Creador', query: 'FromSoftware', desc: 'Dark Souls, Bloodborne, Elden Ring' },
@@ -152,7 +188,7 @@ let _EXT_COLECCIONES_PROMISE = null;
 function cargarColeccionesExternasBot() {
   if (_EXT_COLECCIONES_DATA) return Promise.resolve(_EXT_COLECCIONES_DATA);
   if (_EXT_COLECCIONES_PROMISE) return _EXT_COLECCIONES_PROMISE;
-  _EXT_COLECCIONES_PROMISE = fetch('./data/colecciones.json?v=315')
+  _EXT_COLECCIONES_PROMISE = fetch('./data/colecciones.json?v=316')
     .then(r => (r.ok ? r.json() : null))
     .then(data => {
       if (data && data.categorias) {
@@ -317,7 +353,8 @@ function abrirIndiceColeccionesDiscover(pushNav = true) {
     };
 
     buildGrid(lblCreadores, directores);
-    buildGrid(tLang('Sagas', 'Sagas'), sagas);
+    const lblSecundaria = cat === 'Musica' ? tLang('Géneros', 'Genres') : tLang('Sagas', 'Sagas');
+    buildGrid(lblSecundaria, sagas);
   };
 
   vCols.innerHTML = `

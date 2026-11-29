@@ -383,37 +383,143 @@ async function fetchTmdbTvCuratedList({ id, titulo, query, desc, tvIds = [], cov
   return { id, titulo, tipo, query: query || titulo, desc, coverPoster, items: finalItems };
 }
 
+let _mbChain = Promise.resolve();
+let _mbLastTime = 0;
+
+function mbGetJson(url) {
+  _mbChain = _mbChain.then(async () => {
+    const now = Date.now();
+    const wait = Math.max(0, 1100 - (now - _mbLastTime));
+    if (wait > 0) await new Promise(r => setTimeout(r, wait));
+    _mbLastTime = Date.now();
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 12000);
+      try {
+        const r = await fetch(url, {
+          signal: ctrl.signal,
+          headers: { 'User-Agent': 'MyMediary-CollectionsBot/1.0 (https://github.com/cblackmann/MyMediary)' }
+        });
+        if (r.ok) return await r.json();
+        if (r.status === 503 || r.status === 429) {
+          await new Promise(res => setTimeout(res, 1500 * (attempt + 1)));
+          continue;
+        }
+        return null;
+      } catch {
+        await new Promise(res => setTimeout(res, 800 * (attempt + 1)));
+      } finally {
+        clearTimeout(t);
+      }
+    }
+    return null;
+  });
+  return _mbChain;
+}
+
+const normMusicStr = s => String(s || '')
+  .toLowerCase()
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .replace(/\s*[\(\[].*?[\)\]]\s*/g, ' ')
+  .replace(/[^a-z0-9]/g, '');
+
+const EXCLUDE_ALBUM_RE = /\b(live|en vivo|unplugged|greatest hits|best of|anthology|box set|essentials|collection|grandes exitos|exitos|lo mejor de|antologia|remix|remixed|deluxe|super deluxe|anniversary edition|remastered|soundtrack|karaoke|tribute|cover)\b/i;
+
+const _musicArtistCache = new Map();
+
 async function fetchMusicArtistAlbums(artist, desc) {
-  const [it, dzArt] = await Promise.all([
-    getJson(`https://itunes.apple.com/search?term=${encodeURIComponent(artist)}&entity=album&limit=25`),
-    getJson(`https://api.deezer.com/search/artist?q=${encodeURIComponent(artist)}&limit=1`)
+  const cacheKey = normMusicStr(artist);
+  if (_musicArtistCache.has(cacheKey)) return _musicArtistCache.get(cacheKey);
+
+  const [dzArt, itRes, mbSearch] = await Promise.all([
+    getJson(`https://api.deezer.com/search/artist?q=${encodeURIComponent(artist)}&limit=5`),
+    getJson(`https://itunes.apple.com/search?term=${encodeURIComponent(artist)}&entity=album&limit=50`),
+    mbGetJson(`https://musicbrainz.org/ws/2/artist?query=artist:${encodeURIComponent(`"${artist}"`)}&fmt=json&limit=5`)
   ]);
+
+  const dzMatch = (dzArt?.data || []).find(a => normMusicStr(a.name) === cacheKey) || dzArt?.data?.[0];
+  let dzAlbums = [];
+  if (dzMatch?.id) {
+    const dzAl = await getJson(`https://api.deezer.com/artist/${dzMatch.id}/albums?limit=100`);
+    dzAlbums = (dzAl?.data || []).filter(a => a.record_type === 'album');
+  }
+
+  const coverMap = new Map();
+  for (const al of dzAlbums) {
+    const k = normMusicStr(al.title);
+    if (k && al.cover_big && !coverMap.has(k)) coverMap.set(k, al.cover_big);
+  }
+  for (const al of (itRes?.results || [])) {
+    const aNorm = normMusicStr(al.artistName);
+    if (!aNorm.includes(cacheKey.slice(0, Math.min(6, cacheKey.length)))) continue;
+    const k = normMusicStr(al.collectionName);
+    if (k && al.artworkUrl100 && !coverMap.has(k)) {
+      coverMap.set(k, al.artworkUrl100.replace('100x100bb', '600x600bb'));
+    }
+  }
+
+  const mbArtists = mbSearch?.artists || [];
+  const mbArtist = mbArtists.find(a => normMusicStr(a.name) === cacheKey) || mbArtists[0];
   const seen = new Set();
   const items = [];
-  (it?.results || []).forEach(al => {
-    const aName = (al.artistName || '').toLowerCase();
-    if (!aName.includes(artist.toLowerCase().split(' ')[0])) return;
-    const tit = al.collectionName || '';
-    if (!tit || /\bsingle\b/i.test(tit)) return;
-    const k = tit.toLowerCase().replace(/\s*\(.*?\)\s*/g, '').trim();
-    if (seen.has(k)) return;
-    seen.add(k);
-    items.push({
-      tituloOriginal: tit,
-      tituloIngles: '',
-      creador: al.artistName || artist,
-      anio: al.releaseDate ? al.releaseDate.substring(0, 4) : '',
-      _date: al.releaseDate || '9999',
-      sinopsis: `Álbum discográfico · ${al.trackCount || ''} canciones · ${al.primaryGenreName || 'Música'}`,
-      poster: (al.artworkUrl100 || '').replace('100x100bb', '600x600bb')
-    });
-  });
+
+  if (mbArtist?.id) {
+    const rg = await mbGetJson(`https://musicbrainz.org/ws/2/release-group?artist=${mbArtist.id}&type=album&limit=100&fmt=json`);
+    const groups = (rg?.['release-groups'] || []).filter(g =>
+      g['primary-type'] === 'Album' &&
+      (!g['secondary-types'] || g['secondary-types'].length === 0) &&
+      g['first-release-date']
+    );
+    for (const g of groups) {
+      const tit = g.title || '';
+      if (!tit || !isLatinScript(tit) || EXCLUDE_ALBUM_RE.test(tit)) continue;
+      const k = normMusicStr(tit);
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      const poster = coverMap.get(k)
+        || Array.from(coverMap.entries()).find(([ck]) => ck.includes(k) || k.includes(ck))?.[1]
+        || `https://coverartarchive.org/release-group/${g.id}/front-500`;
+      items.push({
+        idRef: `mb_${g.id}`,
+        tituloOriginal: tit,
+        tituloIngles: '',
+        creador: mbArtist.name || artist,
+        anio: g['first-release-date'].substring(0, 4),
+        _date: g['first-release-date'],
+        sinopsis: 'Álbum de estudio',
+        poster
+      });
+    }
+  }
+
+  // Fallback a Deezer si MusicBrainz no devolvió álbumes
+  if (!items.length && dzAlbums.length) {
+    for (const al of dzAlbums) {
+      const tit = al.title || '';
+      if (!tit || !isLatinScript(tit) || EXCLUDE_ALBUM_RE.test(tit)) continue;
+      const k = normMusicStr(tit);
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      items.push({
+        idRef: `dz_${al.id}`,
+        tituloOriginal: tit,
+        tituloIngles: '',
+        creador: dzMatch?.name || artist,
+        anio: al.release_date ? al.release_date.substring(0, 4) : '',
+        _date: al.release_date || '9999',
+        sinopsis: 'Álbum de estudio',
+        poster: al.cover_big || al.cover_medium || ''
+      });
+    }
+  }
+
   items.sort(sortByYearAsc);
   if (!items.length) return null;
-  const finalItems = items.slice(0, 18).map(({ _date, ...rest }) => rest);
-  const coverPoster = dzArt?.data?.[0]?.picture_big || finalItems[0]?.poster || '';
-  return {
-    id: `col_mus_${artist.toLowerCase().replace(/[^a-z0-9]/g, '')}`,
+  const finalItems = items.map(({ _date, ...rest }) => rest);
+  const coverPoster = dzMatch?.picture_big || finalItems[0]?.poster || '';
+  const colObj = {
+    id: `col_mus_${cacheKey}`,
     titulo: artist,
     tipo: 'Creador',
     query: artist,
@@ -421,6 +527,86 @@ async function fetchMusicArtistAlbums(artist, desc) {
     coverPoster,
     items: finalItems
   };
+  _musicArtistCache.set(cacheKey, colObj);
+  return colObj;
+}
+
+async function fetchMusicGenreCollection({ id, titulo, desc, artists = [] }) {
+  const items = [];
+  let coverPoster = '';
+  const seen = new Set();
+
+  for (const artist of artists) {
+    const cacheKey = normMusicStr(artist);
+    let repItem = null;
+    const cached = _musicArtistCache.get(cacheKey);
+    if (cached?.items?.length) {
+      if (!coverPoster && cached.coverPoster) coverPoster = cached.coverPoster;
+      repItem = cached.items[0];
+    } else {
+      const dzArt = await getJson(`https://api.deezer.com/search/artist?q=${encodeURIComponent(artist)}&limit=5`);
+      const dzMatch = (dzArt?.data || []).find(a => normMusicStr(a.name) === cacheKey) || dzArt?.data?.[0];
+      if (!coverPoster && dzMatch?.picture_big) coverPoster = dzMatch.picture_big;
+
+      if (dzMatch?.id) {
+        const dzAl = await getJson(`https://api.deezer.com/artist/${dzMatch.id}/albums?limit=50`);
+        const dzStudio = (dzAl?.data || []).filter(a =>
+          a.record_type === 'album' &&
+          a.title &&
+          isLatinScript(a.title) &&
+          !EXCLUDE_ALBUM_RE.test(a.title)
+        ).sort((a, b) => (a.release_date || '9999').localeCompare(b.release_date || '9999'));
+        const pickDz = dzStudio[0] || (dzAl?.data || []).find(a => a.record_type === 'album' && a.title && isLatinScript(a.title));
+        if (pickDz) {
+          repItem = {
+            idRef: `dz_${pickDz.id}`,
+            tituloOriginal: pickDz.title.replace(/\s*\((?:Remaster|Deluxe|Expanded).*?\)\s*/gi, '').trim(),
+            tituloIngles: '',
+            creador: artist,
+            anio: pickDz.release_date ? pickDz.release_date.substring(0, 4) : '',
+            _date: pickDz.release_date || '9999',
+            sinopsis: `Álbum representativo · ${titulo}`,
+            poster: pickDz.cover_big || pickDz.cover_medium || ''
+          };
+        }
+      }
+
+      if (!repItem) {
+        const itRes = await getJson(`https://itunes.apple.com/search?term=${encodeURIComponent(artist)}&entity=album&limit=25`);
+        const studioCands = (itRes?.results || []).filter(al => {
+          const tit = al.collectionName || '';
+          return tit && isLatinScript(tit) && !EXCLUDE_ALBUM_RE.test(tit) && al.releaseDate;
+        }).sort((a, b) => (a.releaseDate || '').localeCompare(b.releaseDate || ''));
+        const pick = studioCands[0];
+        if (pick) {
+          repItem = {
+            idRef: `it_${pick.collectionId}`,
+            tituloOriginal: pick.collectionName.replace(/\s*\((?:Remaster|Deluxe|Expanded).*?\)\s*/gi, '').trim(),
+            tituloIngles: '',
+            creador: artist,
+            anio: pick.releaseDate.substring(0, 4),
+            _date: pick.releaseDate,
+            sinopsis: `Álbum representativo · ${pick.primaryGenreName || titulo}`,
+            poster: (pick.artworkUrl100 || '').replace('100x100bb', '600x600bb')
+          };
+        }
+      }
+    }
+
+    if (repItem) {
+      const k = normMusicStr(`${repItem.creador}_${repItem.tituloOriginal}`);
+      if (!seen.has(k)) {
+        seen.add(k);
+        items.push({ ...repItem, _date: repItem._date || repItem.anio || '9999' });
+      }
+    }
+  }
+
+  items.sort(sortByYearAsc);
+  if (!items.length) return null;
+  const finalItems = items.map(({ _date, ...rest }) => rest);
+  if (!coverPoster) coverPoster = finalItems[0]?.poster || '';
+  return { id, titulo, tipo: 'Saga', query: titulo, desc, coverPoster, items: finalItems };
 }
 
 async function fetchRawgGames(titulo, query, desc, tipo = 'Saga', mode = 'search') {
@@ -918,13 +1104,112 @@ async function main() {
     })
   ];
 
-  const musicaTasks = [
-    fetchMusicArtistAlbums('Radiohead', 'Discografía en orden cronológico'),
-    fetchMusicArtistAlbums('Pink Floyd', 'Álbumes de estudio'),
-    fetchMusicArtistAlbums('Kendrick Lamar', 'Discografía esencial'),
-    fetchMusicArtistAlbums('Daft Punk', 'Electrónica icónica'),
-    fetchMusicArtistAlbums('Taylor Swift', 'Discografía por eras'),
-    fetchMusicArtistAlbums('The Beatles', 'Discografía clásica')
+  const musicaArtistsTasks = [
+    fetchMusicArtistAlbums('The Beatles', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Pink Floyd', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Queen', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('David Bowie', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Led Zeppelin', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Radiohead', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Nirvana', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Arctic Monkeys', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Coldplay', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('The Strokes', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Daft Punk', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Michael Jackson', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Taylor Swift', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Billie Eilish', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Lana Del Rey', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Kendrick Lamar', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Kanye West', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Frank Ocean', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('The Weeknd', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Amy Winehouse', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Bob Dylan', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Fleetwood Mac', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Metallica', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Gorillaz', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Soda Stereo', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Gustavo Cerati', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Charly García', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Los Bunkers', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Los Tres', 'Discografía de estudio en orden'),
+    fetchMusicArtistAlbums('Inti-Illimani', 'Discografía de estudio en orden')
+  ];
+
+  const musicaGenreDefs = [
+    {
+      id: 'col_mus_gen_rock_clasico',
+      titulo: 'Rock Clásico',
+      desc: 'Leyendas esenciales del rock clásico',
+      artists: ['The Beatles', 'Led Zeppelin', 'Pink Floyd', 'Queen', 'The Rolling Stones', 'The Who', 'Fleetwood Mac', 'The Doors', 'Creedence Clearwater Revival', 'Jimi Hendrix']
+    },
+    {
+      id: 'col_mus_gen_alt_indie',
+      titulo: 'Rock Alternativo e Indie',
+      desc: 'Referentes del rock alternativo e indie',
+      artists: ['Radiohead', 'Arctic Monkeys', 'The Strokes', 'Nirvana', 'Foo Fighters', 'Red Hot Chili Peppers', 'Muse', 'The Smiths', 'Arcade Fire', 'Tame Impala']
+    },
+    {
+      id: 'col_mus_gen_pop',
+      titulo: 'Pop Contemporáneo',
+      desc: 'Íconos del pop contemporáneo',
+      artists: ['Taylor Swift', 'Billie Eilish', 'Lana Del Rey', 'Dua Lipa', 'Lorde', 'Harry Styles', 'Olivia Rodrigo', 'Adele', 'Bruno Mars', 'Ariana Grande']
+    },
+    {
+      id: 'col_mus_gen_hiphop',
+      titulo: 'Hip-Hop y Rap',
+      desc: 'Obras fundamentales del hip-hop y rap',
+      artists: ['Kendrick Lamar', 'Kanye West', 'Tyler, The Creator', 'Eminem', 'Jay-Z', 'Nas', 'OutKast', 'J. Cole', 'Drake', 'MF DOOM']
+    },
+    {
+      id: 'col_mus_gen_rnb_soul',
+      titulo: 'R&B y Soul',
+      desc: 'Voces esenciales del R&B y soul',
+      artists: ['Frank Ocean', 'The Weeknd', 'Amy Winehouse', 'SZA', 'Stevie Wonder', 'Marvin Gaye', 'Alicia Keys', "D'Angelo", 'Daniel Caesar', 'Lauryn Hill']
+    },
+    {
+      id: 'col_mus_gen_electronica',
+      titulo: 'Electrónica',
+      desc: 'Pioneros y referentes de la música electrónica',
+      artists: ['Daft Punk', 'Gorillaz', 'The Chemical Brothers', 'Aphex Twin', 'Justice', 'Massive Attack', 'Disclosure', 'Porter Robinson', 'Fred again..', 'Avicii']
+    },
+    {
+      id: 'col_mus_gen_metal',
+      titulo: 'Metal y Hard Rock',
+      desc: 'Clásicos del metal y hard rock',
+      artists: ['Metallica', 'Black Sabbath', 'Iron Maiden', 'System of a Down', 'Tool', 'Megadeth', 'Slipknot', 'Slayer', 'Rage Against the Machine', 'Deftones']
+    },
+    {
+      id: 'col_mus_gen_rock_espanol',
+      titulo: 'Rock en Español',
+      desc: 'Hitos del rock en español',
+      artists: ['Soda Stereo', 'Gustavo Cerati', 'Charly García', 'Luis Alberto Spinetta', 'Andrés Calamaro', 'Héroes del Silencio', 'Café Tacvba', 'Fito Páez', 'Caifanes', 'Enanitos Verdes']
+    },
+    {
+      id: 'col_mus_gen_rock_chileno',
+      titulo: 'Rock y Pop Chileno',
+      desc: 'Esenciales del rock y pop chileno',
+      artists: ['Los Bunkers', 'Los Tres', 'Los Prisioneros', 'Jorge González', 'Mon Laferte', 'Javiera Mena', 'Gepe', 'Alex Anwandter', 'Chancho en Piedra', 'Francisca Valenzuela']
+    },
+    {
+      id: 'col_mus_gen_nueva_cancion',
+      titulo: 'Nueva Canción y Folclore Latinoamericano',
+      desc: 'Raíz folclórica y Nueva Canción latinoamericana',
+      artists: ['Inti-Illimani', 'Quilapayún', 'Víctor Jara', 'Violeta Parra', 'Illapu', 'Los Jaivas', 'Sol y Lluvia', 'Mercedes Sosa', 'Silvio Rodríguez', 'Atahualpa Yupanqui']
+    },
+    {
+      id: 'col_mus_gen_urbano',
+      titulo: 'Urbano Latino y Reggaetón',
+      desc: 'Referentes del género urbano latino',
+      artists: ['Bad Bunny', 'Rosalía', 'Daddy Yankee', 'J Balvin', 'Karol G', 'Rauw Alejandro', 'Feid', 'Tego Calderón', 'Don Omar', 'Residente']
+    },
+    {
+      id: 'col_mus_gen_jazz_blues',
+      titulo: 'Jazz y Blues',
+      desc: 'Maestros esenciales del jazz y el blues',
+      artists: ['Miles Davis', 'John Coltrane', 'Nina Simone', 'Ella Fitzgerald', 'Louis Armstrong', 'B.B. King', 'Chet Baker', 'Bill Evans', 'Duke Ellington', 'Kamasi Washington']
+    }
   ];
 
   const juegosTasks = [
@@ -960,15 +1245,22 @@ async function main() {
     fetchManga('Tatsuki Fujimoto', 'Chainsaw Man', 'Chainsaw Man & Look Back')
   ];
 
-  const [peliculasRaw, seriesRaw, musicaRaw, juegosRaw, librosRaw, comicsRaw, mangasRaw] = await Promise.all([
+  const [peliculasRaw, seriesRaw, musicaArtistsRaw, juegosRaw, librosRaw, comicsRaw, mangasRaw] = await Promise.all([
     Promise.all(peliculasTasks),
     Promise.all(seriesTasks),
-    Promise.all(musicaTasks),
+    Promise.all(musicaArtistsTasks),
     Promise.all(juegosTasks),
     Promise.all(librosTasks),
     Promise.all(comicsTasks),
     Promise.all(mangasTasks)
   ]);
+
+  const musicaGenresRaw = [];
+  for (const def of musicaGenreDefs) {
+    musicaGenresRaw.push(await fetchMusicGenreCollection(def));
+    await new Promise(r => setTimeout(r, 250));
+  }
+  const musicaRaw = [...musicaArtistsRaw, ...musicaGenresRaw];
 
   const peliculas = peliculasRaw.filter(Boolean);
 
