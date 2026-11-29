@@ -268,7 +268,8 @@ function ejecutarCambioVista(vista) {
       abrirVistaAmigos(false);
     }
   } else {
-    cambiarCat(vista, null, false);
+    const subRet = (window._prodDetailReturnCat === vista && window._prodDetailReturnSub) ? window._prodDetailReturnSub : null;
+    cambiarCat(vista, subRet, false);
   }
 }
 function inicializarManejoBotonAtras() {
@@ -786,6 +787,7 @@ function inicializarNavegacionHorizontalTabs() {
 
   window.addEventListener('touchend', (e) => {
     if (!e.changedTouches || e.changedTouches.length !== 1) return;
+    if (touchStartTarget && touchStartTarget.closest && touchStartTarget.closest('.toast-popup')) return;
     if (hayModalAbierto()) return;
     const curIdx = obtenerIndicePestanaActual();
     if (curIdx === -1) return;

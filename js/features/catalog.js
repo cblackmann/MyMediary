@@ -1250,17 +1250,56 @@ function mostrarResultadosBuscadorDiscover(items) {
 function cerrarDetalleProductoDiscover() {
   const vProd = document.getElementById('vista-detalle-producto');
   if (vProd) vProd.style.display = 'none';
-  if (window.history && window.history.length > 1 && typeof appNavHistory !== 'undefined' && appNavHistory.length > 1) {
+  if (window.history && window.history.length > 1 && typeof appNavHistory !== 'undefined' && appNavHistory.length > 1 && appNavHistory[appNavHistory.length - 1] === 'producto') {
     history.back();
     return;
   }
-  if (window._prodDetailReturnCat && window._prodDetailReturnCat !== 'discover') {
-    if (window._prodDetailReturnCat === 'inicio') irInicio(false);
-    else if (typeof cambiarCat === 'function') cambiarCat(window._prodDetailReturnCat, window._prodDetailReturnSub || null, false);
-    else abrirVistaDiscover(false);
-    return;
+  const retCat = window._prodDetailReturnCat || 'discover';
+  const retSub = window._prodDetailReturnSub || null;
+  if (retCat === 'inicio') irInicio(false);
+  else if (retCat === 'discover') abrirVistaDiscover(false);
+  else if (retCat === 'listas' && typeof abrirVistaDashboardListas === 'function') abrirVistaDashboardListas(false);
+  else if (retCat === 'watchlists' && typeof abrirMenuWatchlistGlobal === 'function') abrirMenuWatchlistGlobal(false);
+  else if (retCat === 'amigos' && typeof abrirVistaAmigos === 'function') abrirVistaAmigos(false);
+  else if (retCat === 'perfil' && typeof abrirVistaPerfil === 'function') abrirVistaPerfil(false);
+  else if (retCat === 'calendario' && typeof abrirVistaCalendario === 'function') abrirVistaCalendario(false);
+  else if (typeof cambiarCat === 'function') cambiarCat(retCat, retSub, false);
+  else abrirVistaDiscover(false);
+}
+
+function formatearFechaDetalle(raw) {
+  if (!raw) return '';
+  const s = String(raw).trim();
+  if (!s || s === 'Sin fecha' || s === 'undefined' || (typeof esEnProgresoTexto === 'function' && esEnProgresoTexto(s))) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    const [y, m, d] = s.split('-');
+    return `${d}/${m}/${y}`;
   }
-  abrirVistaDiscover(false);
+  if (/^\d{4}-\d{2}$/.test(s)) {
+    const [y, m] = s.split('-');
+    const isEn = (typeof getLang_ === 'function' && getLang_() === 'en');
+    const meses = isEn ? (window.NOMBRES_MESES_EN || []) : (window.NOMBRES_MESES_ES || []);
+    const nom = meses[parseInt(m, 10) - 1];
+    return nom ? `${nom} ${y}` : s;
+  }
+  return s;
+}
+
+function buscarRegistroUsuarioParaProducto(item) {
+  const regs = estado.registros || [];
+  if (!regs.length || !item) return null;
+  if (item.registroId) {
+    const byId = regs.find(r => String(r.id) === String(item.registroId));
+    if (byId) return byId;
+  }
+  const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s*\(\d{4}\)$/, '').replace(/[^a-z0-9]/g, '');
+  const candKeys = new Set([norm(item.tituloOriginal), norm(item.titulo), norm(item.tituloIngles)].filter(Boolean));
+  if (!candKeys.size) return null;
+  const itemCat = item.categoria || '';
+  return regs.find(r => {
+    if (itemCat && r.categoria && r.categoria !== itemCat) return false;
+    return candKeys.has(norm(r.titulo)) || (r.subtitulo && candKeys.has(norm(r.subtitulo)));
+  }) || null;
 }
 
 function renderEstrellasPromedioHtml(rating5) {
@@ -1292,8 +1331,12 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
     registrarDirectoDesdeDiscover(item);
     return;
   }
-  window._prodDetailReturnCat = estado.categoria || 'discover';
-  window._prodDetailReturnSub = estado.subcategoria || '';
+  if (estado.categoria && estado.categoria !== 'producto') {
+    window._prodDetailReturnCat = estado.categoria;
+    window._prodDetailReturnSub = estado.subcategoria || '';
+  }
+  estado.categoria = 'producto';
+  estado.subcategoria = '';
   if (pushNav && typeof registrarNavegacionApp === 'function') {
     registrarNavegacionApp('producto');
   }
@@ -1313,7 +1356,7 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
   const anio = item.anio || '';
   const creadorInicial = item.creador || '';
   const sinopsisInicial = item.sinopsis || '';
-  const registroId = item.registroId || null;
+  const miReg = buscarRegistroUsuarioParaProducto(item);
   const enWl = typeof estaEnWatchlist === 'function' ? estaEnWatchlist(item) : false;
 
   const lblYaVi = cat === 'Juegos'
@@ -1406,8 +1449,7 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
         <div class="prod-detail-section-title">${tLang('En tu círculo', 'From your friends')}</div>
         <div class="prod-detail-friends-list">
           ${acts.map(a => {
-            const fechaRaw = a.fechaFin || a.fechaInicio || '';
-            const fechaFmt = fechaRaw && typeof formatearFechaBonita === 'function' ? formatearFechaBonita(fechaRaw) : fechaRaw;
+            const fechaFmt = formatearFechaDetalle(a.fechaFin) || formatearFechaDetalle(a.fechaInicio) || '';
             const starsHtml = a.calificacion ? `<div class="prod-detail-friend-stars">${'★'.repeat(Math.round(Number(a.calificacion)))}${'☆'.repeat(Math.max(0, 5 - Math.round(Number(a.calificacion))))}</div>` : '';
             const commHtml = a.comentario ? `<p class="prod-detail-friend-comment">"${esc(a.comentario)}"</p>` : '';
             const avHtml = a.amigoAvatar && (a.amigoAvatar.startsWith('http') || a.amigoAvatar.startsWith('data:'))
@@ -1428,6 +1470,51 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
             `;
           }).join('')}
         </div>
+      </div>
+    `;
+  };
+
+  const renderMyLogOrActionsHtml = () => {
+    if (miReg) {
+      const enProg = typeof esEnProgresoTexto === 'function' && esEnProgresoTexto(miReg.fechaFin);
+      const lblEstado = enProg
+        ? tLang('En progreso', 'In progress')
+        : (cat === 'Juegos'
+          ? tLang('Ya lo jugaste', 'You played this')
+          : (cat === 'Musica'
+            ? tLang('Ya lo escuchaste', 'You listened to this')
+            : (cat === 'Lecturas' ? tLang('Ya lo leíste', 'You read this') : tLang('Ya la viste', 'You watched this'))));
+      const miFecha = formatearFechaDetalle(miReg.fechaFin) || formatearFechaDetalle(miReg.fechaInicio) || '';
+      const calNum = Number(miReg.calificacion) || 0;
+      const miStars = calNum > 0
+        ? `<div class="prod-detail-friend-stars" style="margin-bottom:6px;">${'★'.repeat(Math.round(calNum))}${'☆'.repeat(Math.max(0, 5 - Math.round(calNum)))}</div>`
+        : '';
+      const miComm = miReg.comentario ? `<p class="prod-detail-friend-comment" style="margin-bottom:10px;">"${esc(miReg.comentario)}"</p>` : '';
+      return `
+        <div class="prod-detail-section">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;">
+            <div class="prod-detail-section-title" style="margin-bottom:0; color:var(--accent);">${esc(lblEstado)}</div>
+            ${miFecha ? `<span class="prod-detail-friend-date">${esc(miFecha)}</span>` : ''}
+          </div>
+          ${miStars}
+          ${miComm}
+          <button type="button" class="btn-toggle-filter" id="prod-detail-btn-edit" style="padding:6px 12px; font-size:0.82rem; display:inline-flex; align-items:center; gap:6px;">
+            ${typeof getHeroIcon === 'function' ? getHeroIcon('pencil', '', 14) : '✎'}
+            <span>${tLang('Editar registro', 'Edit entry')}</span>
+          </button>
+        </div>
+      `;
+    }
+    return `
+      <div class="prod-detail-actions">
+        <button type="button" class="btn-save" id="prod-detail-btn-log">
+          ${typeof getHeroIcon === 'function' ? getHeroIcon('check', '', 17) : '✓'}
+          <span>${esc(lblYaVi)}</span>
+        </button>
+        <button type="button" class="btn-toggle-filter ${enWl ? 'is-in-wl' : ''}" id="prod-detail-btn-wl">
+          ${enWl ? (typeof getHeroIcon === 'function' ? getHeroIcon('check', '', 16) : '✓') : '+'}
+          <span>${enWl ? tLang('En Watchlist', 'In Watchlist') : tLang('Agregar a Watchlist', 'Add to Watchlist')}</span>
+        </button>
       </div>
     `;
   };
@@ -1470,23 +1557,7 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
 
     <div id="prod-detail-friends-wrap">${renderFriendsHtml()}</div>
 
-    <div class="prod-detail-actions">
-      ${registroId ? `
-        <button type="button" class="btn-save" id="prod-detail-btn-edit">
-          ${typeof getHeroIcon === 'function' ? getHeroIcon('pencil', '', 17) : '✎'}
-          <span>${tLang('Editar registro', 'Edit entry')}</span>
-        </button>
-      ` : `
-        <button type="button" class="btn-save" id="prod-detail-btn-log">
-          ${typeof getHeroIcon === 'function' ? getHeroIcon('check', '', 17) : '✓'}
-          <span>${esc(lblYaVi)}</span>
-        </button>
-      `}
-      <button type="button" class="btn-toggle-filter ${enWl ? 'is-in-wl' : ''}" id="prod-detail-btn-wl">
-        ${enWl ? (typeof getHeroIcon === 'function' ? getHeroIcon('check', '', 16) : '✓') : '+'}
-        <span>${enWl ? tLang('En Watchlist', 'In Watchlist') : tLang('Agregar a Watchlist', 'Add to Watchlist')}</span>
-      </button>
-    </div>
+    ${renderMyLogOrActionsHtml()}
   `;
 
   vProd.style.display = 'block';
@@ -1504,10 +1575,10 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
   }
 
   const btnEdit = document.getElementById('prod-detail-btn-edit');
-  if (btnEdit && registroId) {
+  if (btnEdit && miReg) {
     btnEdit.onclick = () => {
       if (typeof abrirEditorRegistroCompleto === 'function') {
-        abrirEditorRegistroCompleto(registroId);
+        abrirEditorRegistroCompleto(miReg.id);
       }
     };
   }

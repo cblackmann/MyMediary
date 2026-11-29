@@ -1129,13 +1129,15 @@ function mostrarToastPersonalizado(txt) {
   };
 
   tBox.addEventListener('touchstart', (e) => {
+    e.stopPropagation();
     if (e.touches && e.touches[0]) onStart(e.touches[0].clientX, e.touches[0].clientY);
   }, { passive: true });
   tBox.addEventListener('touchmove', (e) => {
+    e.stopPropagation();
     if (e.touches && e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY);
   }, { passive: true });
-  tBox.addEventListener('touchend', onEnd, { passive: true });
-  tBox.addEventListener('touchcancel', onEnd, { passive: true });
+  tBox.addEventListener('touchend', (e) => { e.stopPropagation(); onEnd(); }, { passive: true });
+  tBox.addEventListener('touchcancel', (e) => { e.stopPropagation(); onEnd(); }, { passive: true });
 
   tBox.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse') onStart(e.clientX, e.clientY);
