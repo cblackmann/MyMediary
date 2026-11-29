@@ -10,21 +10,34 @@ const OUT_FILE = path.join(ROOT, 'data', 'colecciones.json');
 const TMDB_K = process.env.TMDB_API_KEY || '15d2ea6d0dc1d476efbca3eba2b9bbfb';
 const RAWG_K = process.env.RAWG_API_KEY || 'c542e67aec3a4340908f9de9e86038af';
 
-async function getJson(url, timeoutMs = 8000) {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    const r = await fetch(url, {
-      signal: ctrl.signal,
-      headers: { 'User-Agent': 'MyMediary-CollectionsBot/1.0' }
-    });
-    if (!r.ok) return null;
-    return await r.json();
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(t);
+async function getJson(url, timeoutMs = 12000, retries = 1) {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const r = await fetch(url, {
+        signal: ctrl.signal,
+        headers: { 'User-Agent': 'MyMediary-CollectionsBot/1.0' }
+      });
+      if (!r.ok) {
+        if (attempt < retries && (r.status === 429 || r.status >= 500)) {
+          await new Promise(res => setTimeout(res, 600));
+          continue;
+        }
+        return null;
+      }
+      return await r.json();
+    } catch {
+      if (attempt < retries) {
+        await new Promise(res => setTimeout(res, 400));
+        continue;
+      }
+      return null;
+    } finally {
+      clearTimeout(t);
+    }
   }
+  return null;
 }
 
 const sortByYearAsc = (a, b) => {
@@ -34,25 +47,100 @@ const sortByYearAsc = (a, b) => {
   return (a._date || '').localeCompare(b._date || '');
 };
 
+async function fetchTmdbFranchise({ id, titulo, query, desc, collectionIds = [], extraMovieIds = [], coverCollectionId = null, tipo = 'Saga' }) {
+  const colResults = await Promise.all(
+    collectionIds.map(cid => Promise.all([
+      getJson(`https://api.themoviedb.org/3/collection/${cid}?api_key=${TMDB_K}&language=es-ES`),
+      getJson(`https://api.themoviedb.org/3/collection/${cid}?api_key=${TMDB_K}&language=en-US`)
+    ]))
+  );
+
+  let coverPoster = '';
+  const candidateMap = new Map();
+
+  colResults.forEach(([colEs, colEn], idx) => {
+    const cid = collectionIds[idx];
+    if ((!coverPoster || cid === coverCollectionId) && colEs?.poster_path) {
+      coverPoster = `https://image.tmdb.org/t/p/w342${colEs.poster_path}`;
+    }
+    const enById = new Map((colEn?.parts || []).map(p => [p.id, p]));
+    for (const m of (colEs?.parts || [])) {
+      if (!m?.id || !m.release_date || !m.poster_path || m.video) continue;
+      if (!candidateMap.has(m.id)) {
+        candidateMap.set(m.id, { es: m, en: enById.get(m.id) || null });
+      }
+    }
+  });
+
+  if (extraMovieIds.length) {
+    const extraPairs = await Promise.all(
+      extraMovieIds.map(mid => Promise.all([
+        getJson(`https://api.themoviedb.org/3/movie/${mid}?api_key=${TMDB_K}&language=es-ES`),
+        getJson(`https://api.themoviedb.org/3/movie/${mid}?api_key=${TMDB_K}&language=en-US`)
+      ]))
+    );
+    for (const [mEs, mEn] of extraPairs) {
+      if (!mEs?.id || !mEs.release_date || !mEs.poster_path || mEs.video) continue;
+      if (!candidateMap.has(mEs.id)) {
+        candidateMap.set(mEs.id, { es: mEs, en: mEn || null });
+      }
+    }
+  }
+
+  const candidates = Array.from(candidateMap.values());
+  const items = [];
+  const BATCH = 15;
+  for (let i = 0; i < candidates.length; i += BATCH) {
+    const chunk = candidates.slice(i, i + BATCH);
+    const details = await Promise.all(
+      chunk.map(({ es }) => getJson(`https://api.themoviedb.org/3/movie/${es.id}?api_key=${TMDB_K}&language=en-US&append_to_response=credits`))
+    );
+    chunk.forEach(({ es, en }, idx) => {
+      const det = details[idx];
+      const runtime = Number(det?.runtime || 0);
+      const votes = Number(det?.vote_count ?? es.vote_count ?? 0);
+      const genres = Array.isArray(det?.genres) ? det.genres.map(g => g.id) : (es.genre_ids || []);
+      const isDoc = genres.includes(99);
+      const enTitle = det?.title || en?.title || '';
+
+      // Excluir cortometrajes (< 55 min), documentales detrás de cámaras o especiales TV
+      if (runtime > 0 && runtime < 55) return;
+      if (runtime === 0 && votes < 20) return;
+      if (isDoc) return;
+      if (/making of|behind the scenes|featurette|special/i.test(enTitle || es.original_title || '')) return;
+
+      const directors = (det?.credits?.crew || [])
+        .filter(c => c.job === 'Director' && c.name)
+        .map(c => c.name);
+      const creador = directors.slice(0, 2).join(', ');
+
+      const origRaw = es.original_title || en?.original_title || det?.original_title || '';
+      const tituloOriginal = isLatinScript(origRaw) ? origRaw : (enTitle || es.title || origRaw);
+      const tituloLocalized = es.title || enTitle || '';
+      const tituloIngles = (tituloLocalized && tituloLocalized !== tituloOriginal) ? tituloLocalized : '';
+
+      items.push({
+        idRef: es.id,
+        tituloOriginal,
+        tituloIngles,
+        creador,
+        anio: es.release_date.substring(0, 4),
+        _date: es.release_date,
+        sinopsis: es.overview || det?.overview || '',
+        poster: `https://image.tmdb.org/t/p/w342${es.poster_path}`
+      });
+    });
+  }
+
+  items.sort(sortByYearAsc);
+  if (!items.length) return null;
+  const finalItems = items.map(({ _date, ...rest }) => rest);
+  if (!coverPoster) coverPoster = finalItems[0]?.poster || '';
+  return { id, titulo, tipo, query, desc, coverPoster, items: finalItems };
+}
+
 async function fetchTmdbCollection(id, titulo, query, desc, tipo = 'Saga') {
-  const data = await getJson(`https://api.themoviedb.org/3/collection/${id}?api_key=${TMDB_K}&language=es-ES`);
-  if (!data?.parts?.length) return null;
-  const items = data.parts
-    .filter(m => m && m.title && m.release_date)
-    .map(m => ({
-      idRef: m.id,
-      tituloOriginal: m.original_title || m.title,
-      tituloIngles: m.title !== m.original_title ? m.title : '',
-      creador: '',
-      anio: m.release_date.substring(0, 4),
-      _date: m.release_date,
-      sinopsis: m.overview || '',
-      poster: m.poster_path ? `https://image.tmdb.org/t/p/w342${m.poster_path}` : ''
-    }))
-  const finalItems = items.sort(sortByYearAsc).map(({ _date, ...rest }) => rest);
-  if (!finalItems.length) return null;
-  const coverPoster = data.poster_path ? `https://image.tmdb.org/t/p/w342${data.poster_path}` : (finalItems[0]?.poster || '');
-  return { id: `col_tmdb_${id}`, titulo, tipo, query, desc, coverPoster, items: finalItems };
+  return fetchTmdbFranchise({ id: `col_tmdb_${id}`, titulo, query, desc, collectionIds: [id], tipo });
 }
 
 function isLatinScript(str) {
@@ -298,14 +386,196 @@ async function main() {
   console.log('Iniciando Bot Curador de Colecciones...');
 
   const peliculasTasks = [
-    fetchTmdbCollection(10, 'Star Wars', 'Star Wars', 'La saga galáctica en orden de estreno'),
-    fetchTmdbCollection(86311, 'Los Vengadores (MCU)', 'Avengers', 'Saga principal de los Vengadores'),
-    fetchTmdbCollection(119, 'El Señor de los Anillos', 'Lord of the Rings', 'Trilogía de la Tierra Media'),
-    fetchTmdbCollection(1241, 'Harry Potter', 'Harry Potter', 'Saga completa en orden de salida'),
-    fetchTmdbCollection(726871, 'Dune', 'Dune', 'Adaptación de Denis Villeneuve'),
-    fetchTmdbCollection(10194, 'Toy Story', 'Toy Story', 'Clásicos de Pixar'),
-    fetchTmdbCollection(230, 'El Padrino', 'The Godfather', 'Trilogía de Francis Ford Coppola'),
-    fetchTmdbCollection(573436, 'Spider-Verse', 'Spider-Verse', 'Animación de Spider-Man'),
+    fetchTmdbFranchise({
+      id: 'col_saga_star_wars',
+      titulo: 'Star Wars',
+      query: 'Star Wars',
+      desc: 'Saga Skywalker e historias oficiales en orden de estreno',
+      collectionIds: [10],
+      extraMovieIds: [12180, 330457, 348350]
+    }),
+    fetchTmdbFranchise({
+      id: 'col_saga_mcu',
+      titulo: 'Marvel Cinematic Universe (MCU)',
+      query: 'Avengers',
+      desc: 'Películas oficiales del Universo Cinematográfico de Marvel',
+      collectionIds: [131292, 131295, 131296, 86311, 284433, 422834, 618529, 531241, 529892, 623911],
+      extraMovieIds: [1724, 497698, 566525, 524434, 533535, 986056, 617126],
+      coverCollectionId: 86311
+    }),
+    fetchTmdbFranchise({
+      id: 'col_saga_middle_earth',
+      titulo: 'Middle-earth',
+      query: 'Lord of the Rings',
+      desc: 'The Lord of the Rings & The Hobbit en orden de estreno',
+      collectionIds: [119, 121938],
+      extraMovieIds: [839033],
+      coverCollectionId: 119
+    }),
+    fetchTmdbFranchise({
+      id: 'col_saga_wizarding_world',
+      titulo: 'Wizarding World',
+      query: 'Harry Potter',
+      desc: 'Harry Potter & Fantastic Beasts en orden de estreno',
+      collectionIds: [1241, 435259],
+      coverCollectionId: 1241
+    }),
+    fetchTmdbFranchise({
+      id: 'col_saga_james_bond',
+      titulo: 'James Bond (007)',
+      query: 'James Bond',
+      desc: 'Saga oficial de 007 en orden cronológico',
+      collectionIds: [645]
+    }),
+    fetchTmdbFranchise({
+      id: 'col_saga_godfather',
+      titulo: 'The Godfather',
+      query: 'The Godfather',
+      desc: 'Trilogía de Francis Ford Coppola',
+      collectionIds: [230]
+    }),
+    fetchTmdbFranchise({
+      id: 'col_saga_dark_knight',
+      titulo: 'The Dark Knight Trilogy',
+      query: 'The Dark Knight',
+      desc: 'Trilogía de Christopher Nolan',
+      collectionIds: [263]
+    }),
+    fetchTmdbFranchise({
+      id: 'col_saga_spiderman',
+      titulo: 'Spider-Man',
+      query: 'Spider-Man',
+      desc: 'Raimi, Amazing, MCU & Spider-Verse en orden',
+      collectionIds: [556, 125574, 531241, 573436],
+      coverCollectionId: 556
+    }),
+    fetchTmdbFranchise({
+      id: 'col_saga_jurassic',
+      titulo: 'Jurassic Park & Jurassic World',
+      query: 'Jurassic Park',
+      desc: 'Saga jurásica completa en orden',
+      collectionIds: [328]
+    }),
+    fetchTmdbFranchise({
+      id: 'col_saga_toy_story',
+      titulo: 'Toy Story',
+      query: 'Toy Story',
+      desc: 'Saga de Pixar en orden de estreno',
+      collectionIds: [10194]
+    }),
+    fetchTmdbFranchise({
+      id: 'col_saga_bttf',
+      titulo: 'Back to the Future',
+      query: 'Back to the Future',
+      desc: 'Trilogía clásica de Robert Zemeckis',
+      collectionIds: [264]
+    }),
+    fetchTmdbFranchise({
+      id: 'col_saga_indiana_jones',
+      titulo: 'Indiana Jones',
+      query: 'Indiana Jones',
+      desc: 'Aventuras completas en orden de estreno',
+      collectionIds: [84]
+    }),
+    fetchTmdbFranchise({
+      id: 'col_saga_mission_impossible',
+      titulo: 'Mission: Impossible',
+      query: 'Mission Impossible',
+      desc: 'Saga completa de Ethan Hunt',
+      collectionIds: [87359]
+    }),
+    fetchTmdbFranchise({
+      id: 'col_saga_matrix',
+      titulo: 'The Matrix',
+      query: 'The Matrix',
+      desc: 'Tetralogía de ciencia ficción',
+      collectionIds: [2344]
+    }),
+    fetchTmdbFranchise({
+      id: 'col_saga_alien',
+      titulo: 'Alien',
+      query: 'Alien',
+      desc: 'Saga principal y precuelas oficiales',
+      collectionIds: [8091, 135416],
+      extraMovieIds: [945961],
+      coverCollectionId: 8091
+    }),
+    fetchTmdbFranchise({
+      id: 'col_saga_terminator',
+      titulo: 'Terminator',
+      query: 'Terminator',
+      desc: 'Saga completa en orden de estreno',
+      collectionIds: [528]
+    }),
+    fetchTmdbFranchise({
+      id: 'col_saga_mad_max',
+      titulo: 'Mad Max',
+      query: 'Mad Max',
+      desc: 'Saga de George Miller en orden',
+      collectionIds: [8945]
+    }),
+    fetchTmdbFranchise({
+      id: 'col_saga_planet_apes',
+      titulo: 'Planet of the Apes',
+      query: 'Planet of the Apes',
+      desc: 'Saga clásica y reboot moderno',
+      collectionIds: [1709, 173710],
+      coverCollectionId: 173710
+    }),
+    fetchTmdbFranchise({
+      id: 'col_saga_john_wick',
+      titulo: 'John Wick',
+      query: 'John Wick',
+      desc: 'Saga completa y spin-off oficial',
+      collectionIds: [404609],
+      extraMovieIds: [541671]
+    }),
+    fetchTmdbFranchise({
+      id: 'col_saga_fast_furious',
+      titulo: 'Fast & Furious',
+      query: 'Fast Furious',
+      desc: 'Saga principal y Hobbs & Shaw',
+      collectionIds: [9485],
+      extraMovieIds: [384018]
+    }),
+    fetchTmdbFranchise({
+      id: 'col_saga_rocky_creed',
+      titulo: 'Rocky & Creed',
+      query: 'Rocky',
+      desc: 'Saga completa de Rocky Balboa y Adonis Creed',
+      collectionIds: [1575, 553717],
+      coverCollectionId: 1575
+    }),
+    fetchTmdbFranchise({
+      id: 'col_saga_xmen',
+      titulo: 'X-Men',
+      query: 'X-Men',
+      desc: 'X-Men, Wolverine y Deadpool en orden',
+      collectionIds: [748, 453993, 448150],
+      extraMovieIds: [340102],
+      coverCollectionId: 748
+    }),
+    fetchTmdbFranchise({
+      id: 'col_saga_dune',
+      titulo: 'Dune',
+      query: 'Dune',
+      desc: 'Saga cinematográfica de Denis Villeneuve',
+      collectionIds: [726871]
+    }),
+    fetchTmdbFranchise({
+      id: 'col_saga_avatar',
+      titulo: 'Avatar',
+      query: 'Avatar',
+      desc: 'Saga de Pandora de James Cameron',
+      collectionIds: [87096]
+    }),
+    fetchTmdbFranchise({
+      id: 'col_saga_shrek',
+      titulo: 'Shrek',
+      query: 'Shrek',
+      desc: 'Saga animada de DreamWorks en orden',
+      collectionIds: [2150]
+    }),
     fetchTmdbDirector('Alfred Hitchcock', 'Maestro del suspenso en orden'),
     fetchTmdbDirector('Stanley Kubrick', 'Filmografía completa en orden'),
     fetchTmdbDirector('Martin Scorsese', 'Filmografía completa en orden'),
@@ -389,9 +659,6 @@ async function main() {
   ]);
 
   const peliculas = peliculasRaw.filter(Boolean);
-  const existingMovieIds = new Set(peliculas.map(c => c.id));
-  const extraTrending = await discoverTrendingCollections(existingMovieIds);
-  peliculas.push(...extraTrending);
 
   const output = {
     updatedAt: new Date().toISOString(),

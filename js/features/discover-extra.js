@@ -25,9 +25,31 @@ const COLECCIONES_DISCOVER_BASE = {
     { id: 'col_deltoro', titulo: 'Guillermo del Toro', tipo: 'Creador', query: 'Guillermo del Toro', desc: 'Filmografía completa en orden' },
     { id: 'col_cuaron', titulo: 'Alfonso Cuarón', tipo: 'Creador', query: 'Alfonso Cuarón', desc: 'Filmografía completa en orden' },
     { id: 'col_fincher', titulo: 'David Fincher', tipo: 'Creador', query: 'David Fincher', desc: 'Filmografía completa en orden' },
-    { id: 'col_marvel', titulo: 'Marvel / Avengers', tipo: 'Saga', query: 'Avengers', desc: 'Universo cinematográfico' },
-    { id: 'col_starwars', titulo: 'Star Wars', tipo: 'Saga', query: 'Star Wars', desc: 'La saga galáctica' },
-    { id: 'col_lotr', titulo: 'El Señor de los Anillos', tipo: 'Saga', query: 'Lord of the Rings', desc: 'Tierra Media' }
+    { id: 'col_saga_star_wars', titulo: 'Star Wars', tipo: 'Saga', query: 'Star Wars', desc: 'Saga Skywalker e historias oficiales en orden' },
+    { id: 'col_saga_mcu', titulo: 'Marvel Cinematic Universe (MCU)', tipo: 'Saga', query: 'Avengers', desc: 'Universo Cinematográfico de Marvel' },
+    { id: 'col_saga_middle_earth', titulo: 'Middle-earth', tipo: 'Saga', query: 'Lord of the Rings', desc: 'The Lord of the Rings & The Hobbit' },
+    { id: 'col_saga_wizarding_world', titulo: 'Wizarding World', tipo: 'Saga', query: 'Harry Potter', desc: 'Harry Potter & Fantastic Beasts' },
+    { id: 'col_saga_james_bond', titulo: 'James Bond (007)', tipo: 'Saga', query: 'James Bond', desc: 'Saga oficial de 007' },
+    { id: 'col_saga_godfather', titulo: 'The Godfather', tipo: 'Saga', query: 'The Godfather', desc: 'Trilogía de Francis Ford Coppola' },
+    { id: 'col_saga_dark_knight', titulo: 'The Dark Knight Trilogy', tipo: 'Saga', query: 'The Dark Knight', desc: 'Trilogía de Christopher Nolan' },
+    { id: 'col_saga_spiderman', titulo: 'Spider-Man', tipo: 'Saga', query: 'Spider-Man', desc: 'Raimi, Amazing, MCU & Spider-Verse' },
+    { id: 'col_saga_jurassic', titulo: 'Jurassic Park & Jurassic World', tipo: 'Saga', query: 'Jurassic Park', desc: 'Saga jurásica completa' },
+    { id: 'col_saga_toy_story', titulo: 'Toy Story', tipo: 'Saga', query: 'Toy Story', desc: 'Saga de Pixar' },
+    { id: 'col_saga_bttf', titulo: 'Back to the Future', tipo: 'Saga', query: 'Back to the Future', desc: 'Trilogía clásica' },
+    { id: 'col_saga_indiana_jones', titulo: 'Indiana Jones', tipo: 'Saga', query: 'Indiana Jones', desc: 'Aventuras completas' },
+    { id: 'col_saga_mission_impossible', titulo: 'Mission: Impossible', tipo: 'Saga', query: 'Mission Impossible', desc: 'Saga completa' },
+    { id: 'col_saga_matrix', titulo: 'The Matrix', tipo: 'Saga', query: 'The Matrix', desc: 'Tetralogía de ciencia ficción' },
+    { id: 'col_saga_alien', titulo: 'Alien', tipo: 'Saga', query: 'Alien', desc: 'Saga principal y precuelas' },
+    { id: 'col_saga_terminator', titulo: 'Terminator', tipo: 'Saga', query: 'Terminator', desc: 'Saga completa' },
+    { id: 'col_saga_mad_max', titulo: 'Mad Max', tipo: 'Saga', query: 'Mad Max', desc: 'Saga de George Miller' },
+    { id: 'col_saga_planet_apes', titulo: 'Planet of the Apes', tipo: 'Saga', query: 'Planet of the Apes', desc: 'Saga clásica y reboot' },
+    { id: 'col_saga_john_wick', titulo: 'John Wick', tipo: 'Saga', query: 'John Wick', desc: 'Saga completa' },
+    { id: 'col_saga_fast_furious', titulo: 'Fast & Furious', tipo: 'Saga', query: 'Fast Furious', desc: 'Saga principal y Hobbs & Shaw' },
+    { id: 'col_saga_rocky_creed', titulo: 'Rocky & Creed', tipo: 'Saga', query: 'Rocky', desc: 'Saga completa de Rocky y Creed' },
+    { id: 'col_saga_xmen', titulo: 'X-Men', tipo: 'Saga', query: 'X-Men', desc: 'X-Men, Wolverine y Deadpool' },
+    { id: 'col_saga_dune', titulo: 'Dune', tipo: 'Saga', query: 'Dune', desc: 'Saga de Denis Villeneuve' },
+    { id: 'col_saga_avatar', titulo: 'Avatar', tipo: 'Saga', query: 'Avatar', desc: 'Saga de James Cameron' },
+    { id: 'col_saga_shrek', titulo: 'Shrek', tipo: 'Saga', query: 'Shrek', desc: 'Saga animada' }
   ],
   Series: [
     { id: 'col_gilligan', titulo: 'Vince Gilligan', tipo: 'Creador', query: 'Breaking Bad', desc: 'Breaking Bad & Better Call Saul' },
@@ -97,7 +119,7 @@ let _EXT_COLECCIONES_PROMISE = null;
 function cargarColeccionesExternasBot() {
   if (_EXT_COLECCIONES_DATA) return Promise.resolve(_EXT_COLECCIONES_DATA);
   if (_EXT_COLECCIONES_PROMISE) return _EXT_COLECCIONES_PROMISE;
-  _EXT_COLECCIONES_PROMISE = fetch('./data/colecciones.json?v=311')
+  _EXT_COLECCIONES_PROMISE = fetch('./data/colecciones.json?v=312')
     .then(r => (r.ok ? r.json() : null))
     .then(data => {
       if (data && data.categorias) {
