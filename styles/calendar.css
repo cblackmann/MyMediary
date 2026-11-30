@@ -1068,28 +1068,37 @@ html[data-app-theme="minimalist"] .btn-cal-volver {
   width: 58px;
   height: 58px;
   border-radius: 18px !important;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 20%, rgba(255, 255, 255, 0.32)) 0%, color-mix(in srgb, var(--accent) 12%, rgba(255, 255, 255, 0.15)) 55%, color-mix(in srgb, var(--card) 26%, rgba(255, 255, 255, 0.08)) 100%);
-  color: var(--accent);
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, rgba(255, 255, 255, 0.4));
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18),
-              0 2px 6px rgba(0, 0, 0, 0.1),
-              inset 0 1.5px 2px rgba(255, 255, 255, 0.48),
-              inset 0 -2px 4px rgba(0, 0, 0, 0.08);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.07) 52%, rgba(255, 255, 255, 0.14) 100%);
+  color: color-mix(in srgb, var(--accent) 72%, #ffffff);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22),
+              inset 0 2px 3px rgba(255, 255, 255, 0.52),
+              inset 0 -2px 4px rgba(255, 255, 255, 0.14),
+              inset 1.5px 0 2px rgba(255, 255, 255, 0.2);
   cursor: pointer;
   display: grid;
   place-items: center;
   padding: 0;
   overflow: hidden;
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
-  backdrop-filter: blur(22px) saturate(190%);
-  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+[data-theme$="-light"] .wl-fab-btn {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.28) 52%, rgba(255, 255, 255, 0.46) 100%);
+  color: var(--accent);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1),
+              inset 0 2px 4px rgba(255, 255, 255, 0.95),
+              inset 0 -2px 4px rgba(0, 0, 0, 0.06),
+              inset 1.5px 0 2px rgba(255, 255, 255, 0.6);
 }
 .wl-fab-btn::before {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 48%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 45%);
   pointer-events: none;
 }
 .wl-fab-btn svg {
@@ -1098,18 +1107,23 @@ html[data-app-theme="minimalist"] .btn-cal-volver {
   display: block;
   position: relative;
   z-index: 1;
-  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.14));
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.18));
   transition: transform 0.22s ease;
 }
 .wl-fab-btn:hover {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 28%, rgba(255, 255, 255, 0.36)) 0%, color-mix(in srgb, var(--accent) 18%, rgba(255, 255, 255, 0.18)) 55%, color-mix(in srgb, var(--card) 30%, rgba(255, 255, 255, 0.1)) 100%);
-  border-color: color-mix(in srgb, var(--accent) 48%, rgba(255, 255, 255, 0.48));
-  color: var(--accent);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.12) 52%, rgba(255, 255, 255, 0.2) 100%);
+  border-color: rgba(255, 255, 255, 0.52);
   transform: translateY(-3px) scale(1.06);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22),
-              0 3px 8px rgba(0, 0, 0, 0.12),
-              inset 0 1.5px 2px rgba(255, 255, 255, 0.55),
-              inset 0 -2px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.24),
+              inset 0 2px 4px rgba(255, 255, 255, 0.62),
+              inset 0 -2px 4px rgba(255, 255, 255, 0.18);
+}
+[data-theme$="-light"] .wl-fab-btn:hover {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.36) 52%, rgba(255, 255, 255, 0.56) 100%);
+  border-color: #ffffff;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12),
+              inset 0 2px 4px rgba(255, 255, 255, 1),
+              inset 0 -2px 4px rgba(0, 0, 0, 0.06);
 }
 .wl-fab-btn:active {
   transform: scale(0.93);
@@ -2113,19 +2127,30 @@ html[data-ui-style="modern"] #vista-calendario .btn-cal-volver-inicio:hover {
   width: 58px !important;
   height: 58px !important;
   border-radius: 18px !important;
-  background: color-mix(in srgb, var(--accent) 20%, rgba(255, 255, 255, 0.24)) !important;
-  background-image: linear-gradient(145deg, color-mix(in srgb, var(--accent) 22%, rgba(255, 255, 255, 0.34)) 0%, color-mix(in srgb, var(--accent) 14%, rgba(255, 255, 255, 0.16)) 55%, color-mix(in srgb, var(--card) 28%, rgba(255, 255, 255, 0.08)) 100%) !important;
-  color: var(--accent) !important;
-  backdrop-filter: blur(22px) saturate(190%) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(190%) !important;
-  border: 1px solid color-mix(in srgb, var(--accent) 32%, rgba(255, 255, 255, 0.42)) !important;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18),
-              0 2px 6px rgba(0, 0, 0, 0.1),
-              inset 0 1.5px 2px rgba(255, 255, 255, 0.48),
-              inset 0 -2px 4px rgba(0, 0, 0, 0.08) !important;
+  background: transparent !important;
+  background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.07) 52%, rgba(255, 255, 255, 0.14) 100%) !important;
+  color: color-mix(in srgb, var(--accent) 72%, #ffffff) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.36) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22),
+              inset 0 2px 3px rgba(255, 255, 255, 0.52),
+              inset 0 -2px 4px rgba(255, 255, 255, 0.14),
+              inset 1.5px 0 2px rgba(255, 255, 255, 0.2) !important;
   animation: none !important;
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease !important;
   overflow: hidden;
+}
+[data-theme$="-light"] #home-fab-quick-add.home-fab-quick-add,
+[data-theme$="-light"] #btn-discover-swipe-open.home-fab-quick-add,
+[data-theme$="-light"] .home-fab-btn.home-fab-quick-add {
+  background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.28) 52%, rgba(255, 255, 255, 0.46) 100%) !important;
+  color: var(--accent) !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1),
+              inset 0 2px 4px rgba(255, 255, 255, 0.95),
+              inset 0 -2px 4px rgba(0, 0, 0, 0.06),
+              inset 1.5px 0 2px rgba(255, 255, 255, 0.6) !important;
 }
 
 #home-fab-quick-add.home-fab-quick-add::before,
@@ -2135,7 +2160,7 @@ html[data-ui-style="modern"] #vista-calendario .btn-cal-volver-inicio:hover {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 48%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 45%);
   pointer-events: none;
 }
 
@@ -2146,7 +2171,7 @@ html[data-ui-style="modern"] #vista-calendario .btn-cal-volver-inicio:hover {
   height: 26px !important;
   position: relative;
   z-index: 1;
-  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.14));
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.18));
   transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
 }
 
@@ -2154,13 +2179,21 @@ html[data-ui-style="modern"] #vista-calendario .btn-cal-volver-inicio:hover {
 #btn-discover-swipe-open.home-fab-quick-add:hover,
 .home-fab-btn.home-fab-quick-add:hover {
   transform: translateY(-3px) scale(1.06) !important;
-  background-image: linear-gradient(145deg, color-mix(in srgb, var(--accent) 30%, rgba(255, 255, 255, 0.38)) 0%, color-mix(in srgb, var(--accent) 20%, rgba(255, 255, 255, 0.18)) 55%, color-mix(in srgb, var(--card) 32%, rgba(255, 255, 255, 0.1)) 100%) !important;
-  border-color: color-mix(in srgb, var(--accent) 50%, rgba(255, 255, 255, 0.5)) !important;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22),
-              0 3px 8px rgba(0, 0, 0, 0.12),
-              inset 0 1.5px 2px rgba(255, 255, 255, 0.55),
-              inset 0 -2px 4px rgba(0, 0, 0, 0.1) !important;
+  background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.12) 52%, rgba(255, 255, 255, 0.2) 100%) !important;
+  border-color: rgba(255, 255, 255, 0.52) !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.24),
+              inset 0 2px 4px rgba(255, 255, 255, 0.62),
+              inset 0 -2px 4px rgba(255, 255, 255, 0.18) !important;
   filter: none !important;
+}
+[data-theme$="-light"] #home-fab-quick-add.home-fab-quick-add:hover,
+[data-theme$="-light"] #btn-discover-swipe-open.home-fab-quick-add:hover,
+[data-theme$="-light"] .home-fab-btn.home-fab-quick-add:hover {
+  background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.36) 52%, rgba(255, 255, 255, 0.56) 100%) !important;
+  border-color: #ffffff !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12),
+              inset 0 2px 4px rgba(255, 255, 255, 1),
+              inset 0 -2px 4px rgba(0, 0, 0, 0.06) !important;
 }
 
 #home-fab-quick-add.home-fab-quick-add:hover svg {
