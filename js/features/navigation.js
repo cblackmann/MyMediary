@@ -1484,9 +1484,6 @@ function cambiarCat(cat, subDestino = null, pushNav = true) {
     actualizarVisibilidadCamposEspeciales();
     configurarFormularioFechas();
     filtrarYMostrarHistorial();
-    if (typeof renderizarDiscoverEnCategoria === 'function') {
-      renderizarDiscoverEnCategoria(cat);
-    }
     if (typeof animarEntradaSubtab === 'function' && vCat) {
       animarEntradaSubtab(vCat);
     }

@@ -1865,6 +1865,9 @@ function renderizarDiscoverVista(forzar = false) {
 function renderizarDiscoverEnCategoria(cat) {
   const box = document.getElementById('categoria-discover-dedicado');
   if (!box) return;
+  box.style.display = 'none';
+  box.innerHTML = '';
+  return;
   const catMap = {
     Peliculas: ['peliculas'],
     Documentales: ['documentales', 'docuseries'],
