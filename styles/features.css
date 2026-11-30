@@ -749,21 +749,27 @@ html:not([data-theme*="-light"]) .feed-status-inprog {background:rgba(245,158,11
 @keyframes discoverSpin { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
 .discover-grid-3col {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;width:100%;}
 .discover-grid-3col .discover-card {width:100%;min-width:0;max-width:none;margin:0;}
-.discover-grid-3col .discover-poster {width:100%;height:auto;aspect-ratio:2/3;object-fit:cover;}
+.discover-poster-wrap {position:relative;width:100%;overflow:hidden;}
+.discover-grid-3col .discover-poster {width:100%;height:auto;aspect-ratio:2/3;object-fit:cover;display:block;}
+.discover-poster-actions {position:absolute;top:6px;right:6px;display:flex;flex-direction:column;gap:6px;z-index:3;}
+.btn-discover-poster-icon {background:transparent;border:none;padding:3px;margin:0;color:#ffffff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.85)) drop-shadow(0 0 6px rgba(0,0,0,0.6));transition:transform 0.16s ease, color 0.16s ease;}
+.btn-discover-poster-icon svg {width:19px;height:19px;}
+.btn-discover-poster-icon:hover {transform:scale(1.14);color:var(--accent);}
+.btn-discover-poster-icon.added,
+.btn-discover-poster-icon.logged {color:var(--accent);}
+.discover-grid-3col .discover-body {padding:9px 8px 10px;}
+.discover-grid-3col .discover-item-title {font-size:0.84rem;font-weight:700;color:var(--text);line-height:1.25;margin-bottom:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.discover-grid-3col .discover-item-meta {font-size:0.72rem;color:var(--muted);opacity:0.85;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
 .discover-show-more-wrap {display:flex;justify-content:center;margin:18px 0 8px;}
 .btn-discover-show-more {display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 24px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:0.84rem;font-weight:700;cursor:pointer;transition:var(--tr);}
 .btn-discover-show-more:hover:not(:disabled) {border-color:var(--accent);color:var(--accent);background:var(--card-hover);}
 .btn-discover-show-more:disabled {opacity:0.65;cursor:wait;}
 @media (max-width: 600px){
   .discover-grid-3col {gap:8px;}
-  .discover-grid-3col .discover-body {padding:8px 7px;}
+  .discover-grid-3col .discover-body {padding:7px 6px 8px;}
   .discover-grid-3col .discover-item-title {font-size:0.76rem;line-height:1.2;}
-  .discover-grid-3col .discover-item-en-sub,
   .discover-grid-3col .discover-item-meta {font-size:0.66rem;}
-  .discover-grid-3col .discover-rec-badge,
-  .discover-grid-3col .discover-year-badge {font-size:0.62rem;padding:2px 5px;}
-  .discover-grid-3col .btn-add-discover {font-size:0.68rem;padding:5px 4px;}
-  .discover-grid-3col .btn-log-discover {padding:5px 7px;}
+  .btn-discover-poster-icon svg {width:17px;height:17px;}
 }
 /* SELECTOR DE AÑO Y PRECISIÓN DE FECHAS */
 .btn-year-picker {background:var(--card);border:1px solid var(--border);cursor:pointer;padding:4px 10px;border-radius:10px;display:inline-flex;align-items:center;gap:6px;transition:var(--tr);outline:none;}

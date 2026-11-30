@@ -1866,44 +1866,56 @@ function renderizarDiscoverVista(forzar = false) {
       const card = document.createElement('div');
       card.className = 'discover-card';
       const titOrig = it.tituloOriginal || it.titulo || tLang('Sin título', 'Untitled');
-      const titEn = (it.tituloIngles && it.tituloIngles.toLowerCase() !== titOrig.toLowerCase()) ? it.tituloIngles : '';
       const posterFallback = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='240' fill='%23334155'><rect width='100%' height='100%'/></svg>";
       const yaEnLista = estaEnWatchlist(it);
-      const creadorConRol = formatearCreadorConRol(sec.cat, sec.sub, it.creador);
-      const btnAddTxt = yaEnLista ? (l === 'en' ? `${getHeroIcon('check', '', 13)} In List` : `${getHeroIcon('check', '', 13)} En Lista`) : (l === 'en' ? `${getHeroIcon('plus', '', 13)} Watchlist` : `${getHeroIcon('plus', '', 13)} Lista`);
-      const btnLogTitle = l === 'en' ? 'Log in my history now' : 'Registrar ahora en mi historial';
+      const creadorLimpio = (it.creador && it.creador !== 'Desconocido') ? String(it.creador).trim() : '';
+      const metaTexto = [creadorLimpio, it.anio].filter(Boolean).join(', ');
+      const btnWlTitle = yaEnLista ? tLang('En tu Watchlist', 'In your Watchlist') : tLang('Agregar a Watchlist', 'Add to Watchlist');
+      const btnQuickTitle = tLang('Registro rápido', 'Quick log');
 
       card.innerHTML = `
-        ${it.motivo ? `<div class="discover-rec-badge">${formatearMotivoHeroicon(it.motivo)}</div>` : ''}
-        ${it.anio ? `<div class="discover-year-badge">${it.anio}</div>` : ''}
-        <img class="discover-poster" loading="lazy" src="${it.poster || posterFallback}">
+        <div class="discover-poster-wrap">
+          <img class="discover-poster" loading="lazy" src="${it.poster || posterFallback}">
+          <div class="discover-poster-actions">
+            <button type="button" class="btn-discover-poster-icon btn-discover-wl-icon ${yaEnLista ? 'added' : ''}" title="${btnWlTitle}" aria-label="${btnWlTitle}">
+              <svg viewBox="0 0 24 24" fill="${yaEnLista ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
+            </button>
+            <button type="button" class="btn-discover-poster-icon btn-discover-quick-icon" title="${btnQuickTitle}" aria-label="${btnQuickTitle}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
+            </button>
+          </div>
+        </div>
         <div class="discover-body">
           <div>
             <div class="discover-item-title">${titOrig}</div>
-            ${titEn ? `<div class="discover-item-en-sub">(${titEn})</div>` : ''}
-            <div class="discover-item-meta">
-              ${creadorConRol ? `<span class="discover-creator-tag">${creadorConRol}</span>` : ''}
-              ${it.anio ? `<span class="discover-year-sub">(${it.anio})</span>` : ''}
-            </div>
+            ${metaTexto ? `<div class="discover-item-meta">${metaTexto}</div>` : ''}
             ${renderizarInsigniasAmigosDiscover(it, sec.cat)}
-          </div>
-          <div class="discover-actions">
-            <button type="button" class="btn-add-discover ${yaEnLista ? 'added' : ''}">${btnAddTxt}</button>
-            <button type="button" class="btn-log-discover" title="${btnLogTitle}"><svg style="width:15px;height:15px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg></button>
           </div>
         </div>
       `;
-      const btnAdd = card.querySelector('.btn-add-discover');
-      btnAdd.onclick = () => {
-        if (btnAdd.classList.contains('added')) return;
-        btnAdd.classList.add('added');
-        btnAdd.innerHTML = l === 'en' ? '<svg style="width:13px;height:13px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg> Added' : '<svg style="width:13px;height:13px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg> Agregado';
-        agregarAWatchlistDirecto(it, btnAdd);
+      const btnWl = card.querySelector('.btn-discover-wl-icon');
+      btnWl.onclick = e => {
+        e.stopPropagation();
+        if (btnWl.classList.contains('added')) return;
+        btnWl.classList.add('added');
+        const svgEl = btnWl.querySelector('svg');
+        if (svgEl) svgEl.setAttribute('fill', 'currentColor');
+        agregarAWatchlistDirecto(it, null);
       };
-      card.querySelector('.btn-log-discover').onclick = () => registrarDirectoDesdeDiscover(it);
+      const btnQuick = card.querySelector('.btn-discover-quick-icon');
+      btnQuick.onclick = e => {
+        e.stopPropagation();
+        if (typeof abrirModalRegistroRapidoSwipe === 'function') {
+          abrirModalRegistroRapidoSwipe({ ...it, categoria: it.categoria || sec.cat, subcategoria: it.subcategoria || sec.sub }, () => {
+            btnQuick.classList.add('logged');
+          });
+        } else {
+          registrarDirectoDesdeDiscover(it);
+        }
+      };
       card.style.cursor = 'pointer';
       card.onclick = e => {
-        if (e.target.closest('.btn-add-discover, .btn-log-discover')) return;
+        if (e.target.closest('.btn-discover-poster-icon')) return;
         abrirDetalleProductoDiscover(it);
       };
       dGridFrag.appendChild(card);
