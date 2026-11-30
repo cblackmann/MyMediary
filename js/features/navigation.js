@@ -1927,16 +1927,25 @@ if (info.totalTemporadas) estado.seleccionado.totalSeasons = info.totalTemporada
   function actualizarFabInicio() {
     const vIni = document.getElementById('vista-inicio');
     const fab = document.getElementById('home-floating-actions');
-    if (!vIni || !fab) return;
-    const visible = vIni.style.display !== 'none';
-    fab.style.display = visible ? 'flex' : 'none';
+    if (vIni && fab) {
+      const visible = vIni.style.display !== 'none';
+      fab.style.display = visible ? 'flex' : 'none';
+    }
+    const vDisc = document.getElementById('vista-discover');
+    const fabDisc = document.getElementById('discover-floating-actions');
+    if (vDisc && fabDisc) {
+      const visibleDisc = vDisc.style.display !== 'none';
+      fabDisc.style.display = visibleDisc ? 'flex' : 'none';
+    }
   }
   function initSync() {
     const vIni = document.getElementById('vista-inicio');
-    if (!vIni) return;
+    const vDisc = document.getElementById('vista-discover');
+    if (!vIni && !vDisc) return;
     actualizarFabInicio();
     const obs = new MutationObserver(actualizarFabInicio);
-    obs.observe(vIni, { attributes: true, attributeFilter: ['style'] });
+    if (vIni) obs.observe(vIni, { attributes: true, attributeFilter: ['style'] });
+    if (vDisc) obs.observe(vDisc, { attributes: true, attributeFilter: ['style'] });
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initSync);

@@ -1842,7 +1842,9 @@ function renderizarDiscoverVista(forzar = false) {
 
     if (!estado.discoverLimites || typeof estado.discoverLimites !== 'object') estado.discoverLimites = {};
     const limite = estado.discoverLimites[sec.key] || 24;
-    const itemsVisibles = poolFinal.slice(0, limite);
+    const incluirColecciones = sec.key === 'peliculas';
+    const cantProductos = incluirColecciones ? Math.max(1, limite - 1) : limite;
+    const itemsVisibles = poolFinal.slice(0, cantProductos);
     registrarDiscoverVistos(sec.key, itemsVisibles);
 
     const secWrapper = document.createElement('div');
@@ -1862,6 +1864,22 @@ function renderizarDiscoverVista(forzar = false) {
     grid.id = `discover-grid-${sec.key}`;
 
     const dGridFrag = document.createDocumentFragment();
+    if (incluirColecciones) {
+      const colBtn = document.createElement('button');
+      colBtn.type = 'button';
+      colBtn.className = 'discover-feature-sq-btn discover-grid-colecciones-btn';
+      colBtn.id = 'btn-discover-colecciones-open';
+      colBtn.onclick = () => {
+        if (typeof abrirIndiceColeccionesDiscover === 'function') abrirIndiceColeccionesDiscover();
+      };
+      colBtn.innerHTML = `
+        <span class="discover-feature-sq-icon">
+          <svg class="h-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/></svg>
+        </span>
+        <span class="discover-feature-sq-label" data-i18n="btn_discover_collections">${typeof tLang === 'function' ? tLang('Explorar Colecciones', 'Explore Collections') : 'Explorar Colecciones'}</span>
+      `;
+      dGridFrag.appendChild(colBtn);
+    }
     itemsVisibles.forEach(it => {
       const card = document.createElement('div');
       card.className = 'discover-card';

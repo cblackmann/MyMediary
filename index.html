@@ -340,22 +340,6 @@
         <div class="home-indice-carousel" id="discover-subcats-summary-pills"></div>
       </div>
 
-      <!-- BOTONES EN FORMATO PORTADA: EXPLORAR COLECCIONES Y MODO SWIPE -->
-      <div class="discover-feature-squares" id="discover-feature-squares">
-        <button type="button" class="discover-feature-sq-btn" id="btn-discover-colecciones-open" onclick="abrirIndiceColeccionesDiscover()">
-          <span class="discover-feature-sq-icon">
-            <svg class="h-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/></svg>
-          </span>
-          <span class="discover-feature-sq-label" data-i18n="btn_discover_collections">Explorar Colecciones</span>
-        </button>
-        <button type="button" class="discover-feature-sq-btn" id="btn-discover-swipe-open" onclick="abrirModoSwipeDiscover()">
-          <span class="discover-feature-sq-icon">
-            <svg class="h-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/></svg>
-          </span>
-          <span class="discover-feature-sq-label" data-i18n="btn_discover_swipe">Modo Swipe</span>
-        </button>
-      </div>
-
       <!-- BUSCADOR EN DISCOVER PARA LA CATEGORÍA SELECCIONADA -->
       <div class="search-row" id="discover-search-row" style="margin-bottom:16px;">
         <div class="search-box">
@@ -1007,6 +991,12 @@
 <div class="home-floating-actions" id="home-floating-actions">
   <button type="button" class="home-fab-btn home-fab-quick-add" id="home-fab-quick-add" onclick="abrirModalAgregadoRapido()" title="Agregado Rápido" aria-label="Agregado Rápido" data-i18n-title="btn_quick_add_hero" data-i18n-aria-label="btn_quick_add_hero">
     <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5v15m7.5-7.5h-15"/></svg>
+  </button>
+</div>
+<!-- BOTÓN FLOTANTE DE DISCOVER: MODO SWIPE (FUERA DE #vista-discover PARA POSITION FIXED INSTANTÁNEO) -->
+<div class="home-floating-actions" id="discover-floating-actions" style="display:none;">
+  <button type="button" class="home-fab-btn home-fab-quick-add" id="btn-discover-swipe-open" onclick="abrirModoSwipeDiscover()" title="Modo Swipe" aria-label="Modo Swipe" data-i18n-title="btn_discover_swipe" data-i18n-aria-label="btn_discover_swipe">
+    <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/></svg>
   </button>
 </div>
 <!-- MENÚ FLOTANTE MÓVIL CON 5 BOTONES (SOLO ÍCONOS) -->
