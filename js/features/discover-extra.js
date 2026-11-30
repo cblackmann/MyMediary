@@ -784,7 +784,7 @@ function recargarMasParaSwipe() {
     const isDoc = cat === 'Documentales';
     const isTv = cat === 'Series' || (isDoc && page % 2 === 0);
     const l = (typeof userPrefs !== 'undefined' && userPrefs.lang) || 'es';
-    const langTmdb = l === 'en' ? 'en-US' : 'es-ES';
+    const langTmdb = 'en-US';
     const endpoint = isDoc
       ? `https://api.themoviedb.org/3/discover/${isTv ? 'tv' : 'movie'}?api_key=${TMDB_K}&with_genres=99&language=${langTmdb}&sort_by=popularity.desc&vote_count.gte=25&page=${Math.ceil(page / 2)}`
       : (page % 2 === 1
@@ -795,19 +795,25 @@ function recargarMasParaSwipe() {
       .then(async data => {
         const mapped = (data?.results || [])
           .filter(x => x.poster_path && (isDoc || !Array.isArray(x.genre_ids) || !x.genre_ids.includes(99)))
-          .map(x => ({
-            _tmdbId: x.id,
-            _isTv: isTv,
-            idRef: isTv ? `tmdb_${x.id}` : x.id,
-            categoria: cat,
-            subcategoria: isDoc ? (isTv ? 'Series Documentales' : 'Documentales') : (isTv ? 'Temporadas' : 'Películas'),
-            tituloOriginal: isTv ? (x.original_name || x.name) : (x.original_title || x.title),
-            tituloIngles: isTv ? (x.name || '') : (x.title || ''),
-            creador: '',
-            anio: (isTv ? x.first_air_date : x.release_date || '').substring(0, 4),
-            sinopsis: x.overview || '',
-            poster: `https://image.tmdb.org/t/p/w500${x.poster_path}`
-          }));
+          .map(x => {
+            const origT = String(isTv ? (x.original_name || x.name || '') : (x.original_title || x.title || '')).trim();
+            const engT = String(isTv ? (x.name || '') : (x.title || '')).trim();
+            const origLang = String(x.original_language || '').toLowerCase();
+            const showEng = (origLang && origLang !== 'en' && origLang !== 'es') && engT && engT.toLowerCase() !== origT.toLowerCase();
+            return {
+              _tmdbId: x.id,
+              _isTv: isTv,
+              idRef: isTv ? `tmdb_${x.id}` : x.id,
+              categoria: cat,
+              subcategoria: isDoc ? (isTv ? 'Series Documentales' : 'Documentales') : (isTv ? 'Temporadas' : 'Películas'),
+              tituloOriginal: origT,
+              tituloIngles: showEng ? engT : '',
+              creador: '',
+              anio: (isTv ? x.first_air_date : x.release_date || '').substring(0, 4),
+              sinopsis: x.overview || '',
+              poster: `https://image.tmdb.org/t/p/w500${x.poster_path}`
+            };
+          });
         await Promise.all(mapped.slice(0, 12).map(async item => {
           try {
             const urlC = item._isTv
@@ -1143,6 +1149,7 @@ function renderizarTarjetaSwipeActual() {
           <img class="swipe-card-poster" src="${esc(highResPoster)}" onerror="this.onerror=null;this.src='${fallbackSvg}';" alt="${esc(current.tituloOriginal || '')}" draggable="false">
           <div class="swipe-card-overlay">
             <h3 class="swipe-card-title">${esc(current.tituloOriginal || current.titulo || '')}</h3>
+            ${(current.tituloIngles && current.tituloIngles.toLowerCase() !== String(current.tituloOriginal || current.titulo || '').toLowerCase()) ? `<div style="font-size:0.86rem;color:rgba(255,255,255,0.78);margin:-2px 0 4px;">(${esc(current.tituloIngles)})</div>` : ''}
             <div class="swipe-card-meta" id="swipe-card-meta">${esc(current.creador || (current.idRef ? '...' : tLang('Creador desconocido', 'Unknown creator')))}${current.anio ? ` · ${esc(current.anio)}` : ''}</div>
           </div>
         </div>

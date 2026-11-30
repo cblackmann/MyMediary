@@ -1866,6 +1866,7 @@ function renderizarDiscoverVista(forzar = false) {
       const card = document.createElement('div');
       card.className = 'discover-card';
       const titOrig = it.tituloOriginal || it.titulo || tLang('Sin título', 'Untitled');
+      const titEn = (it.tituloIngles && it.tituloIngles.toLowerCase() !== titOrig.toLowerCase()) ? it.tituloIngles : '';
       const posterFallback = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='240' fill='%23334155'><rect width='100%' height='100%'/></svg>";
       const yaEnLista = estaEnWatchlist(it);
       const creadorLimpio = (it.creador && it.creador !== 'Desconocido') ? String(it.creador).trim() : '';
@@ -1888,6 +1889,7 @@ function renderizarDiscoverVista(forzar = false) {
         <div class="discover-body">
           <div>
             <div class="discover-item-title">${titOrig}</div>
+            ${titEn ? `<div class="discover-item-en-sub">(${titEn})</div>` : ''}
             ${metaTexto ? `<div class="discover-item-meta">${metaTexto}</div>` : ''}
             ${renderizarInsigniasAmigosDiscover(it, sec.cat)}
           </div>

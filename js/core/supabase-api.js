@@ -572,7 +572,7 @@ return { exito: true }; } catch (e) { return { exito: false, error: e.toString()
   }
 }, async obtenerDescubrimientos(seedPage, gustosUsuario = null) {
   const isEn = (typeof getLang_ === 'function' && getLang_() === 'en');
-  const tmdbLang = isEn ? 'en-US' : 'es-ES';
+  const tmdbLang = 'en-US';
   const datos = {
     peliculas: [],
     documentales: [],

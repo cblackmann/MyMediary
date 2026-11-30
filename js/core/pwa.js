@@ -91,36 +91,7 @@ if (!window.IS_APPS_SCRIPT && 'serviceWorker' in navigator && location.protocol.
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
       reg.update().catch(() => {});
-      if (reg.waiting) {
-        reg.waiting.postMessage({ action: 'skipWaiting' });
-      }
-      reg.addEventListener('updatefound', () => {
-        const newWorker = reg.installing;
-        if (!newWorker) return;
-        newWorker.addEventListener('statechange', () => {
-          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-            newWorker.postMessage({ action: 'skipWaiting' });
-          }
-        });
-      });
     }).catch(() => {});
-  });
-
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && navigator.serviceWorker && navigator.serviceWorker.ready) {
-      navigator.serviceWorker.ready.then(reg => {
-        reg.update().catch(() => {});
-        if (reg.waiting) reg.waiting.postMessage({ action: 'skipWaiting' });
-      }).catch(() => {});
-    }
-  });
-
-  let refreshing = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!refreshing) {
-      refreshing = true;
-      window.location.reload();
-    }
   });
 }
 
