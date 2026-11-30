@@ -682,25 +682,26 @@ function inicializarNavegacionHorizontalTabs() {
     return PESTANAS_PRINCIPALES_NAV.findIndex(p => p.id === cat);
   }
 
-  function estaEnScrollHorizontalInterno(target, direccionX) {
+  function estaEnScrollHorizontalInterno(target) {
     let el = target;
     while (el && el !== document.body && el !== document.documentElement) {
-      if (el.classList && (
-        el.classList.contains('home-live-carousel') ||
-        el.classList.contains('home-en-progreso-carousel') ||
-        el.classList.contains('home-indice-carousel') ||
-        el.classList.contains('tabs-scroll-horizontal') ||
-        el.classList.contains('chips-scroll')
-      )) {
-        if (direccionX > 0 && el.scrollLeft < (el.scrollWidth - el.clientWidth - 5)) return true;
-        if (direccionX < 0 && el.scrollLeft > 5) return true;
+      if (el.classList) {
+        const clsStr = typeof el.className === 'string' ? el.className : '';
+        if (
+          clsStr.includes('carousel') ||
+          el.classList.contains('tabs-scroll-horizontal') ||
+          el.classList.contains('chips-scroll') ||
+          el.classList.contains('discover-collections-grid') ||
+          el.classList.contains('prod-detail-season-tabs')
+        ) {
+          return true;
+        }
       }
       if (el.scrollWidth > (el.clientWidth + 8)) {
         const style = window.getComputedStyle(el);
         const ox = style.overflowX;
         if (ox === 'auto' || ox === 'scroll') {
-          if (direccionX > 0 && el.scrollLeft < (el.scrollWidth - el.clientWidth - 5)) return true;
-          if (direccionX < 0 && el.scrollLeft > 5) return true;
+          return true;
         }
       }
       el = el.parentElement;
