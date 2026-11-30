@@ -2067,6 +2067,53 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
       if (albumsWrap && det.studioAlbums?.length) {
         albumsWrap.innerHTML = renderStudioAlbumsHtml(det);
         bindReviewEditButtons(albumsWrap);
+        albumsWrap.querySelectorAll('.prod-detail-album-card').forEach(cardEl => {
+          const idx = Number(cardEl.getAttribute('data-album-idx'));
+          const alb = det.studioAlbums[idx];
+          const rowEl = cardEl.querySelector('.prod-detail-album-row');
+          if (rowEl && alb) {
+            rowEl.onclick = (e) => {
+              if (e.target.closest('button, a')) return;
+              abrirDetalleProductoDiscover({
+                categoria: 'Musica',
+                subcategoria: 'Discos',
+                titulo: alb.titulo,
+                tituloOriginal: alb.titulo,
+                creador: det.artista || creadorInicial,
+                anio: alb.anio,
+                poster: alb.poster
+              });
+            };
+          }
+          const spBtn = cardEl.querySelector('.btn-prod-spotify');
+          if (spBtn && alb && !alb.hasDirectSpotify && typeof obtenerTokenSpotifyValido === 'function') {
+            spBtn.onclick = async (e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              try {
+                const tok = await obtenerTokenSpotifyValido().catch(() => null);
+                if (tok) {
+                  const qSp = encodeURIComponent(`album:${alb.titulo} artist:${det.artista || creadorInicial}`);
+                  const r = await fetch(`https://api.spotify.com/v1/search?q=${qSp}&type=album&limit=3`, {
+                    headers: { Authorization: `Bearer ${tok}` }
+                  });
+                  if (r.ok) {
+                    const data = await r.json();
+                    const direct = data?.albums?.items?.[0]?.external_urls?.spotify;
+                    if (direct) {
+                      alb.spotifyUrl = direct;
+                      alb.hasDirectSpotify = true;
+                      spBtn.href = direct;
+                      window.open(direct, '_blank', 'noopener,noreferrer');
+                      return;
+                    }
+                  }
+                }
+              } catch (_) {}
+              window.open(alb.spotifyUrl, '_blank', 'noopener,noreferrer');
+            };
+          }
+        });
         albumsWrap.querySelectorAll('[data-album-log]').forEach(btn => {
           btn.onclick = (e) => {
             e.stopPropagation();

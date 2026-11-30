@@ -1316,11 +1316,42 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
       res.tipoMusica = 'artista';
 
       try {
-        const [mbRgArt, itArtAlbums] = await Promise.all([
-          artObj?.id ? getJson_(`https://musicbrainz.org/ws/2/release-group?artist=${artObj.id}&type=album&fmt=json&limit=50`).catch(() => null) : Promise.resolve(null),
-          getJson_(`https://itunes.apple.com/search?term=${qArt}&entity=album&limit=40`).catch(() => null)
+        const spToken = (typeof obtenerTokenSpotifyValido === 'function')
+          ? await obtenerTokenSpotifyValido().catch(() => null)
+          : null;
+        const spFetchArtistAlbums = async () => {
+          if (!spToken) return [];
+          try {
+            const sRes = await fetch(`https://api.spotify.com/v1/search?q=${qArt}&type=artist&limit=3`, {
+              headers: { Authorization: `Bearer ${spToken}` }
+            });
+            if (!sRes.ok) return [];
+            const sJson = await sRes.json();
+            const spArt = _pickBestMatch(sJson?.artists?.items || [], x => x.name, null, null);
+            if (!spArt?.id) return [];
+            let url = `https://api.spotify.com/v1/artists/${spArt.id}/albums?include_groups=album&limit=50`;
+            const out = [];
+            while (url && out.length < 150) {
+              const aRes = await fetch(url, { headers: { Authorization: `Bearer ${spToken}` } });
+              if (!aRes.ok) break;
+              const aJson = await aRes.json();
+              if (Array.isArray(aJson?.items)) out.push(...aJson.items);
+              url = aJson?.next || null;
+            }
+            return out;
+          } catch (_) {
+            return [];
+          }
+        };
+
+        const [mbRgArt, itArtAlbums, spAlbums] = await Promise.all([
+          artObj?.id ? getJson_(`https://musicbrainz.org/ws/2/release-group?artist=${artObj.id}&type=album&inc=url-rels&fmt=json&limit=100`).catch(() => null) : Promise.resolve(null),
+          getJson_(`https://itunes.apple.com/search?term=${qArt}&entity=album&limit=50`).catch(() => null),
+          spFetchArtistAlbums()
         ]);
         const normAlb = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\([^)]*\)|\[[^\]]*\]/g, '').replace(/[^a-z0-9]/g, '');
+        const isNonStudioTitle = t => /\b(live at|live in|in concert|mtv unplugged|greatest hits|best of|anthology|complete collection|box set|karaoke|instrumental version)\b/i.test(String(t || ''));
+
         const itList = (itArtAlbums?.results || []).filter(al => {
           const aName = normAlb(al.artistName);
           const targetName = normAlb(res.artista);
@@ -1332,12 +1363,22 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
           if (k && !itMap.has(k)) itMap.set(k, al);
         });
 
-        let studioAlbums = [];
-        const mbRgs = (mbRgArt?.['release-groups'] || []).filter(rg => {
-          const pType = (rg['primary-type'] || '').toLowerCase();
-          const secTypes = rg['secondary-types'] || [];
-          return pType === 'album' && secTypes.length === 0;
+        const spMap = new Map();
+        (spAlbums || []).forEach(al => {
+          if (al.album_group !== 'album' && al.album_type !== 'album') return;
+          if (isNonStudioTitle(al.name)) return;
+          const k = normAlb(al.name);
+          if (k && !spMap.has(k)) spMap.set(k, al);
         });
+
+        let studioAlbums = [];
+        const mbRgs = (mbRgArt?.['release-groups'] || [])
+          .filter(rg => {
+            const pType = (rg['primary-type'] || '').toLowerCase();
+            const secTypes = rg['secondary-types'] || [];
+            return pType === 'album' && secTypes.length === 0 && !isNonStudioTitle(rg.title);
+          })
+          .sort((a, b) => (a['first-release-date'] || '9999').localeCompare(b['first-release-date'] || '9999'));
 
         if (mbRgs.length) {
           const seenAlb = new Set();
@@ -1346,11 +1387,14 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
             if (!k || seenAlb.has(k)) return;
             seenAlb.add(k);
             const itMatch = itMap.get(k);
-            const fecha = rg['first-release-date'] || (itMatch?.releaseDate ? itMatch.releaseDate.split('T')[0] : '');
+            const spMatch = spMap.get(k);
+            const mbSpRel = (rg.relations || []).find(rel => /open\.spotify\.com\/album\//i.test(rel?.url?.resource || ''));
+            const fecha = rg['first-release-date'] || spMatch?.release_date || (itMatch?.releaseDate ? itMatch.releaseDate.split('T')[0] : '');
             const anioAlb = fecha ? fecha.substring(0, 4) : '';
-            const posterAlb = itMatch?.artworkUrl100
-              ? itMatch.artworkUrl100.replace('100x100bb', '300x300bb')
-              : `https://coverartarchive.org/release-group/${rg.id}/front-250`;
+            const posterAlb = spMatch?.images?.[0]?.url
+              || (itMatch?.artworkUrl100 ? itMatch.artworkUrl100.replace('100x100bb', '300x300bb') : '')
+              || `https://coverartarchive.org/release-group/${rg.id}/front-250`;
+            const directSpotify = spMatch?.external_urls?.spotify || mbSpRel?.url?.resource || '';
             studioAlbums.push({
               titulo: rg.title,
               anio: anioAlb,
@@ -1358,14 +1402,30 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
               poster: posterAlb,
               mbId: rg.id,
               rating5: 0,
-              spotifyUrl: `https://open.spotify.com/search/${encodeURIComponent(`${res.artista} ${rg.title}`)}`
+              spotifyUrl: directSpotify || `https://open.spotify.com/search/${encodeURIComponent(`${res.artista} ${rg.title}`)}`,
+              hasDirectSpotify: Boolean(directSpotify)
+            });
+          });
+        } else if (spMap.size) {
+          spMap.forEach(al => {
+            const fecha = al.release_date || '';
+            const directSpotify = al.external_urls?.spotify || '';
+            studioAlbums.push({
+              titulo: al.name,
+              anio: fecha ? fecha.substring(0, 4) : '',
+              fecha,
+              poster: al.images?.[0]?.url || '',
+              mbId: '',
+              rating5: 0,
+              spotifyUrl: directSpotify || `https://open.spotify.com/search/${encodeURIComponent(`${res.artista} ${al.name}`)}`,
+              hasDirectSpotify: Boolean(directSpotify)
             });
           });
         } else if (itList.length) {
           const seenAlb = new Set();
           itList.forEach(al => {
             const nameRaw = al.collectionName || '';
-            if (/\b(live|greatest hits|best of|anthology|compilation|deluxe|remaster|remix)\b/i.test(nameRaw)) return;
+            if (isNonStudioTitle(nameRaw) || /\b(deluxe|remaster|remix|single|ep)\b/i.test(nameRaw)) return;
             const k = normAlb(nameRaw);
             if (!k || seenAlb.has(k)) return;
             seenAlb.add(k);
@@ -1377,7 +1437,8 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
               poster: (al.artworkUrl100 || '').replace('100x100bb', '300x300bb'),
               mbId: '',
               rating5: 0,
-              spotifyUrl: `https://open.spotify.com/search/${encodeURIComponent(`${res.artista} ${nameRaw}`)}`
+              spotifyUrl: `https://open.spotify.com/search/${encodeURIComponent(`${res.artista} ${nameRaw}`)}`,
+              hasDirectSpotify: false
             });
           });
         }

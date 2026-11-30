@@ -3077,14 +3077,17 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
 .prod-detail-albums-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0;
 }
 
 .prod-detail-album-card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  overflow: hidden;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+}
+.prod-detail-album-card:last-child {
+  border-bottom: none;
 }
 
 .prod-detail-season-head {
@@ -3134,9 +3137,9 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
 }
 
 .prod-detail-album-reviews {
-  padding: 10px 12px 12px;
-  border-top: 1px solid var(--border);
-  background: color-mix(in srgb, var(--bg) 45%, var(--card));
+  padding: 6px 0 12px;
+  border-top: 1px dashed var(--border);
+  background: transparent;
 }
 
 .prod-detail-season-subttl {
@@ -3199,7 +3202,8 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 12px;
+  padding: 12px 0;
+  cursor: pointer;
 }
 
 .prod-detail-album-cover {
