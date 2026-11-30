@@ -358,8 +358,8 @@ function abrirIndiceColeccionesDiscover(pushNav = true) {
   };
 
   vCols.innerHTML = `
-    <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
-      <button type="button" class="btn-cal-volver btn-mediary-back" id="btn-cols-volver" title="${tLang('Volver', 'Back')}">
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+      <button type="button" class="btn-discover-back" id="btn-cols-volver" title="${tLang('Volver', 'Back')}" aria-label="${tLang('Volver', 'Back')}">
         <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
       </button>
       <h2 style="margin:0; font-size:1.22rem; font-weight:800; color:var(--text);">${tLang('Colecciones', 'Collections')}</h2>
@@ -415,8 +415,8 @@ function abrirColeccionDiscover(col, pushNav = true) {
   const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
   vCol.innerHTML = `
-    <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
-      <button type="button" class="btn-cal-volver btn-mediary-back" id="btn-col-volver" title="${tLang('Volver', 'Back')}">
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;">
+      <button type="button" class="btn-discover-back" id="btn-col-volver" title="${tLang('Volver', 'Back')}" aria-label="${tLang('Volver', 'Back')}">
         <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
       </button>
       <h2 style="margin:0; font-size:1.25rem; font-weight:800; color:var(--text); min-width:0; flex:1;">${esc(col.titulo)}</h2>
@@ -726,16 +726,29 @@ function swipeAccionLike() {
   renderizarTarjetaSwipeActual();
 }
 
+function obtenerPosterAltaResSwipe(url) {
+  const u = String(url || '').trim();
+  if (!u) return '';
+  return u
+    .replace(/\/t\/p\/w(?:92|154|185|300|342|500)\//i, '/t/p/w780/')
+    .replace(/\/(\d+)x(\d+)bb\.(jpg|png|webp)/i, '/1000x1000bb.$3')
+    .replace(/\/(\d+)x(\d+)-(\d+)\.(jpg|png|webp)/i, '/1000x1000-$3.$4')
+    .replace(/-(S|M)\.jpg$/i, '-L.jpg')
+    .replace(/&zoom=1\b/i, '&zoom=2')
+    .replace(/\/media\/(?:resize\/\d+\/-|crop\/\d+\/\d+)\/games\//i, '/media/games/');
+}
+
 function renderizarTarjetaSwipeActual() {
   const vSwp = document.getElementById('vista-discover-swipe');
   if (!vSwp) return;
   const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const current = _swipeState.deck[0] || null;
   const fallbackSvg = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='450' fill='%23334155'><rect width='100%' height='100%'/></svg>";
+  const highResPoster = current ? (obtenerPosterAltaResSwipe(current.poster) || fallbackSvg) : fallbackSvg;
 
   vSwp.innerHTML = `
     <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
-      <button type="button" class="btn-cal-volver btn-mediary-back" id="btn-swipe-volver" title="${tLang('Volver', 'Back')}">
+      <button type="button" class="btn-discover-back" id="btn-swipe-volver" title="${tLang('Volver', 'Back')}" aria-label="${tLang('Volver', 'Back')}">
         <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
       </button>
       <div style="font-size:0.86rem; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em;">
@@ -749,7 +762,7 @@ function renderizarTarjetaSwipeActual() {
         <div class="swipe-card" id="swipe-active-card">
           <div class="swipe-stamp swipe-stamp-no" id="swipe-stamp-no">${tLang('NO ME INTERESA', 'NOT INTERESTED')}</div>
           <div class="swipe-stamp swipe-stamp-yes" id="swipe-stamp-yes">${tLang('WATCHLIST', 'WATCHLIST')}</div>
-          <img class="swipe-card-poster" src="${esc(current.poster || fallbackSvg)}" onerror="this.onerror=null;this.src='${fallbackSvg}';" alt="${esc(current.tituloOriginal || '')}" draggable="false">
+          <img class="swipe-card-poster" src="${esc(highResPoster)}" onerror="this.onerror=null;this.src='${fallbackSvg}';" alt="${esc(current.tituloOriginal || '')}" draggable="false">
           <div class="swipe-card-overlay">
             <h3 class="swipe-card-title">${esc(current.tituloOriginal || current.titulo || '')}</h3>
             <div class="swipe-card-meta">${esc(current.creador || tLang('Creador desconocido', 'Unknown creator'))}${current.anio ? ` · ${esc(current.anio)}` : ''}</div>

@@ -113,6 +113,39 @@ html[data-app-theme="minimalist"] .btn-cal-volver {
   transform: scale(0.94) !important;
 }
 
+.btn-discover-back {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: var(--text);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  outline: none;
+  transition: color 0.16s ease, transform 0.16s ease;
+}
+.btn-discover-back svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+  transition: transform 0.16s ease;
+}
+.btn-discover-back:hover {
+  color: var(--accent);
+}
+.btn-discover-back:hover svg {
+  transform: translateX(-2px);
+}
+.btn-discover-back:active {
+  transform: scale(0.92);
+}
+
 .calendario-header-title {
   margin: 0;
   font-size: 1.25rem;
