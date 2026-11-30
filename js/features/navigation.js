@@ -341,7 +341,7 @@ function inicializarManejoBotonAtras() {
     }
 
     // Pestañas principales de navegación horizontal
-    const PESTANAS_PRINCIPALES = ['inicio', 'listas', 'discover', 'amigos', 'perfil'];
+    const PESTANAS_PRINCIPALES = ['inicio', 'discover', 'listas', 'amigos', 'perfil'];
 
     // 1. REGLA 1: Si estamos en una pestaña principal (Listas, Amigos, Perfil),
     // retroceder debe volver a Inicio con animación fluida de scroll lateral entre pestañas,
@@ -651,8 +651,8 @@ function inicializarPullToRefresh() {
 function inicializarNavegacionHorizontalTabs() {
   const PESTANAS_PRINCIPALES_NAV = [
     { id: 'inicio', nav: (p) => irInicio(p) },
-    { id: 'listas', nav: (p) => abrirVistaDashboardListas(p) },
     { id: 'discover', nav: (p) => abrirVistaDiscover(p) },
+    { id: 'listas', nav: (p) => abrirVistaDashboardListas(p) },
     { id: 'amigos', nav: (p) => abrirVistaAmigos(p) },
     { id: 'perfil', nav: (p) => abrirVistaPerfil(p) }
   ];
@@ -866,7 +866,7 @@ window.actualizarVisibilidadMenuInferior = actualizarVisibilidadMenuInferior;
 window.__tabActualIndice = 0;
 function animarCambioTabVista(targetId) {
   if (window.__animacionAtrasEnCurso) return;
-  const tabs = ['inicio', 'listas', 'discover', 'amigos', 'perfil'];
+  const tabs = ['inicio', 'discover', 'listas', 'amigos', 'perfil'];
   const nuevoIdx = tabs.indexOf(targetId);
   if (nuevoIdx === -1) return;
   const viejoIdx = (typeof window.__tabActualIndice === 'number') ? window.__tabActualIndice : 0;
