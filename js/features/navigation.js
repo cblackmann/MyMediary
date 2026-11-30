@@ -174,6 +174,11 @@ function restaurarPestanaGuardada() {
         abrirVistaDiscover(false);
         return true;
       }
+    } else if (cat === 'discover-swipe') {
+      if (typeof abrirModoSwipeDiscover === 'function') {
+        abrirModoSwipeDiscover(false);
+        return true;
+      }
     } else if (cat === 'amigo-perfil') {
       if (typeof abrirVistaPerfilAmigo === 'function' && sub) {
         abrirVistaPerfilAmigo(sub, false);
@@ -626,7 +631,8 @@ function inicializarPullToRefresh() {
   let touchStartY = 0;
   let isPulling = false;
   window.addEventListener('touchstart', (e) => {
-    if (window.scrollY === 0 && e.touches.length === 1) {
+    const inSwipeOrModal = (typeof estado !== 'undefined' && estado?.categoria === 'discover-swipe') || (e.target?.closest && e.target.closest('#vista-discover-swipe, .modal, .modal-overlay'));
+    if (!inSwipeOrModal && window.scrollY === 0 && e.touches.length === 1) {
       touchStartY = e.touches[0].clientY;
       isPulling = true;
     } else {
@@ -808,7 +814,8 @@ function inicializarNavegacionHorizontalTabs() {
 
   window.addEventListener('touchend', (e) => {
     if (!e.changedTouches || e.changedTouches.length !== 1) return;
-    if (touchStartTarget && touchStartTarget.closest && touchStartTarget.closest('.toast-popup')) return;
+    if (typeof estado !== 'undefined' && (estado?.categoria === 'discover-swipe' || estado?.categoria === 'discover-colecciones' || estado?.categoria === 'discover-coleccion')) return;
+    if (touchStartTarget && touchStartTarget.closest && touchStartTarget.closest('.toast-popup, #vista-discover-swipe')) return;
     if (hayModalAbierto()) return;
     const curIdx = obtenerIndicePestanaActual();
     if (curIdx === -1) return;

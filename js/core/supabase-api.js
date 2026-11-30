@@ -600,13 +600,13 @@ return { exito: true }; } catch (e) { return { exito: false, error: e.toString()
 
   const urls = [
     `https://api.themoviedb.org/3/trending/movie/week?api_key=${TMDB_K}&language=${tmdbLang}&page=${p1}`,
-    `https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_K}&primary_release_date.gte=1998-01-01&sort_by=vote_count.desc&language=${tmdbLang}&page=${p1}`,
-    `https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_K}&primary_release_date.gte=2024-01-01&sort_by=popularity.desc&vote_count.gte=25&language=${tmdbLang}&page=${p2}`,
+    `https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_K}&without_genres=99&primary_release_date.gte=1998-01-01&sort_by=vote_count.desc&language=${tmdbLang}&page=${p1}`,
+    `https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_K}&without_genres=99&primary_release_date.gte=2024-01-01&sort_by=popularity.desc&vote_count.gte=25&language=${tmdbLang}&page=${p2}`,
     `https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_K}&with_genres=99&primary_release_date.gte=2010-01-01&sort_by=vote_count.desc&language=${tmdbLang}&page=${p1}`,
     `https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_K}&with_genres=99&primary_release_date.gte=2023-01-01&sort_by=popularity.desc&language=${tmdbLang}&page=${p2}`,
     `https://api.themoviedb.org/3/trending/tv/week?api_key=${TMDB_K}&language=${tmdbLang}&page=${p1}`,
-    `https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_K}&first_air_date.gte=1999-01-01&sort_by=vote_count.desc&language=${tmdbLang}&page=${p1}`,
-    `https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_K}&first_air_date.gte=2023-01-01&sort_by=popularity.desc&vote_count.gte=15&language=${tmdbLang}&page=${p2}`,
+    `https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_K}&without_genres=99&first_air_date.gte=1999-01-01&sort_by=vote_count.desc&language=${tmdbLang}&page=${p1}`,
+    `https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_K}&without_genres=99&first_air_date.gte=2023-01-01&sort_by=popularity.desc&vote_count.gte=15&language=${tmdbLang}&page=${p2}`,
     `https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_K}&with_genres=99&first_air_date.gte=2012-01-01&sort_by=vote_count.desc&language=${tmdbLang}&page=${p1}`,
     `https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_K}&with_genres=99&first_air_date.gte=2022-01-01&sort_by=popularity.desc&language=${tmdbLang}&page=${p2}`,
     `https://api.deezer.com/chart/0/albums?index=${offOl}&limit=14`,
@@ -643,7 +643,7 @@ return { exito: true }; } catch (e) { return { exito: false, error: e.toString()
     // --- 1. PELÍCULAS (Tendencias + Populares/Aclamadas + Gustos) ---
     const vistosPeli = new Set();
     const agregarPeli = (m, motivo) => {
-      if (!m || !m.poster_path || vistosPeli.has(m.id) || datos.peliculas.length >= 24) return;
+      if (!m || !m.poster_path || (Array.isArray(m.genre_ids) && m.genre_ids.includes(99)) || vistosPeli.has(m.id) || datos.peliculas.length >= 24) return;
       vistosPeli.add(m.id);
       const tits = fmtTitIdioma_(m.original_title, m.title, m.original_language);
       datos.peliculas.push({
@@ -691,7 +691,7 @@ return { exito: true }; } catch (e) { return { exito: false, error: e.toString()
     // --- 3. SERIES (Tendencias + Populares/Aclamadas + Gustos) ---
     const vistosTv = new Set();
     const agregarTv = (s, motivo) => {
-      if (!s || !s.poster_path || vistosTv.has(s.id) || datos.series.length >= 24) return;
+      if (!s || !s.poster_path || (Array.isArray(s.genre_ids) && s.genre_ids.includes(99)) || vistosTv.has(s.id) || datos.series.length >= 24) return;
       vistosTv.add(s.id);
       const tits = fmtTitIdioma_(s.original_name, s.name, s.original_language);
       datos.series.push({

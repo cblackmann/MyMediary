@@ -669,9 +669,9 @@ function construirMazoSwipe(cat, sub) {
 
   const d = estado.discoverData || {};
   let pool = [];
-  if (cat === 'Peliculas') pool = [...(d.peliculas || [])];
+  if (cat === 'Peliculas') pool = [...(d.peliculas || [])].filter(x => !String(x?.subcategoria || '').toLowerCase().includes('docu') && (!Array.isArray(x?.genre_ids) || !x.genre_ids.includes(99)));
   else if (cat === 'Documentales') pool = [...(d.documentales || []), ...(d.docuseries || [])];
-  else if (cat === 'Series') pool = [...(d.series || [])];
+  else if (cat === 'Series') pool = [...(d.series || [])].filter(x => !String(x?.subcategoria || '').toLowerCase().includes('docu') && (!Array.isArray(x?.genre_ids) || !x.genre_ids.includes(99)));
   else if (cat === 'Musica') pool = [...(d.musica || [])];
   else if (cat === 'Juegos') pool = [...(d.juegos || [])];
   else if (cat === 'Lecturas') {
@@ -789,12 +789,12 @@ function recargarMasParaSwipe() {
       ? `https://api.themoviedb.org/3/discover/${isTv ? 'tv' : 'movie'}?api_key=${TMDB_K}&with_genres=99&language=${langTmdb}&sort_by=popularity.desc&vote_count.gte=25&page=${Math.ceil(page / 2)}`
       : (page % 2 === 1
         ? `https://api.themoviedb.org/3/trending/${isTv ? 'tv' : 'movie'}/week?api_key=${TMDB_K}&language=${langTmdb}&page=${Math.ceil(page / 2)}`
-        : `https://api.themoviedb.org/3/discover/${isTv ? 'tv' : 'movie'}?api_key=${TMDB_K}&language=${langTmdb}&sort_by=popularity.desc&vote_count.gte=150&page=${page}`);
+        : `https://api.themoviedb.org/3/discover/${isTv ? 'tv' : 'movie'}?api_key=${TMDB_K}&without_genres=99&language=${langTmdb}&sort_by=popularity.desc&vote_count.gte=150&page=${page}`);
     fetch(endpoint)
       .then(r => (r.ok ? r.json() : null))
       .then(data => {
         const mapped = (data?.results || [])
-          .filter(x => x.poster_path)
+          .filter(x => x.poster_path && (isDoc || !Array.isArray(x.genre_ids) || !x.genre_ids.includes(99)))
           .map(x => ({
             idRef: isTv ? `tmdb_${x.id}` : x.id,
             categoria: cat,
@@ -852,6 +852,9 @@ function abrirModoSwipeDiscover(pushNav = true) {
 
   estado.categoria = 'discover-swipe';
   estado.subcategoria = '';
+  if (typeof guardarEstadoNavegacionActual === 'function') {
+    guardarEstadoNavegacionActual('discover-swipe', '');
+  }
   if (pushNav && typeof registrarNavegacionApp === 'function') {
     registrarNavegacionApp('discover-swipe');
   }

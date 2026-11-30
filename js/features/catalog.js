@@ -1069,8 +1069,8 @@ function precargarDiscoverEnSegundoPlano(seed, resetearLimites = false) {
         if (!estado.discoverData?.comics || !estado.discoverData.comics.length) {
           if (estado.discoverData) estado.discoverData.comics = [...COMICS_FALLBACK_DEFAULT];
         }
-        if (estado.categoria === 'discover' || estado.categoria === 'inicio') renderizarDiscoverVista();
-        else if (typeof renderizarDiscoverEnCategoria === 'function') renderizarDiscoverEnCategoria(estado.categoria);
+        if (estado.categoria === 'discover') renderizarDiscoverVista();
+        else if (estado.categoria !== 'inicio' && typeof renderizarDiscoverEnCategoria === 'function') renderizarDiscoverEnCategoria(estado.categoria);
       }
     } catch(e) {}
   }
@@ -1096,8 +1096,8 @@ function precargarDiscoverEnSegundoPlano(seed, resetearLimites = false) {
     if (resetearLimites) estado.discoverLimites = {};
     const stEl = document.getElementById('discover-status-txt');
     if (stEl) stEl.textContent = tLang(`Actualizado ${d.timestamp || 'ahora'}`, `Updated ${d.timestamp || 'just now'}`);
-    if ((estado.categoria === 'discover' || estado.categoria === 'inicio') && (!hadDiscoverData || resetearLimites)) {
-      renderizarDiscoverVista();
+    if (estado.categoria === 'discover' && (!hadDiscoverData || resetearLimites)) {
+      renderizarDiscoverVista(true);
     } else if (estado.categoria !== 'discover' && estado.categoria !== 'inicio' && typeof renderizarDiscoverEnCategoria === 'function') {
       renderizarDiscoverEnCategoria(estado.categoria);
     }
@@ -1136,7 +1136,7 @@ estado.discoverCatsActivas = [catKey]; } else { if (estado.discoverCatsActivas.i
 } else { estado.discoverCatsActivas.push(catKey); }
 }
 }
-actualizarBotonesFiltroDiscoverUI(); renderizarDiscoverVista(); }
+actualizarBotonesFiltroDiscoverUI(); renderizarDiscoverVista(true); }
 function desplazarCarruselDiscover(secKey, dir) {
   const el = document.getElementById('carousel-track-' + secKey);
   if (!el) return;
@@ -1220,7 +1220,7 @@ function seleccionarIndiceDiscover(cat, sub) {
       if (resEl) { resEl.innerHTML = ''; resEl.style.display = 'none'; }
     }
   }
-  renderizarDiscoverVista();
+  renderizarDiscoverVista(true);
 }
 window.seleccionarIndiceDiscover = seleccionarIndiceDiscover;
 
@@ -1716,12 +1716,17 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
   }
 }
 
-function renderizarDiscoverVista() {
-  if (typeof renderizarColeccionesDiscover === 'function') renderizarColeccionesDiscover();
+let _discoverRenderSig = '';
+function renderizarDiscoverVista(forzar = false) {
+  if (estado.categoria !== 'discover') return;
   const box = document.getElementById('contenedor-discover-secciones');
   if (!box || !estado.discoverData) return;
-  box.innerHTML = '';
   const l = userPrefs.lang || 'es';
+  const sig = `${estado.discoverSeed || 1}|${estado.discoverIndiceCat || 'Peliculas'}|${estado.discoverIndiceSub || ''}|${(estado.discoverCatsActivas || []).join(',')}|${l}|${estado.discoverData.timestamp || ''}`;
+  if (!forzar && _discoverRenderSig === sig && box.children.length > 0) return;
+  _discoverRenderSig = sig;
+  if (typeof renderizarColeccionesDiscover === 'function') renderizarColeccionesDiscover();
+  box.innerHTML = '';
   const secTitulos = {
     peliculas: l === 'en' ? '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z"/></svg> Trending & Popular Movies' : '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z"/></svg> Películas en Tendencia y Populares',
     documentales: l === 'en' ? '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z"/></svg> Featured & Acclaimed Documentaries' : '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z"/></svg> Documentales Destacados y Aclamados',

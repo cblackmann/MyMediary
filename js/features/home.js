@@ -1015,9 +1015,6 @@ function renderizarResumenInicio() {
   if (typeof renderizarPlayStationNowPlayingInicio === 'function') {
     renderizarPlayStationNowPlayingInicio();
   }
-  if (typeof renderizarDiscoverVista === 'function' && estado.discoverData) {
-    renderizarDiscoverVista();
-  }
 }
 
 function clasificarSubcatOnGoing(r) {

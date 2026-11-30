@@ -10,8 +10,8 @@ function cargarActividadAmigos() {
   google.script.run.withSuccessHandler(res => {
     if (res && res.exito) {
       estado.amigosActividad = res.actividad || {};
-      if (estado.categoria === 'discover' || estado.categoria === 'inicio') {
-        renderizarDiscoverVista();
+      if (estado.categoria === 'discover') {
+        renderizarDiscoverVista(true);
       }
     }
   }).obtenerActividadAmigos(estado.userEmail);
