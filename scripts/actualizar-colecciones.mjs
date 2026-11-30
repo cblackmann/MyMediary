@@ -660,6 +660,55 @@ async function fetchBooks(titulo, query, desc, tipo = 'Creador') {
   return { id: `col_bk_${query.toLowerCase().replace(/[^a-z0-9]/g, '')}`, titulo, tipo, query, desc, coverPoster: finalItems[0]?.poster || '', items: finalItems };
 }
 
+const _bookResolveCache = new Map();
+
+async function resolveBookEntry({ titulo, creador, anio }) {
+  const key = `${titulo}__${creador}`.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (_bookResolveCache.has(key)) return _bookResolveCache.get(key);
+
+  const prom = (async () => {
+    const firstAuthor = String(creador || '').split(',')[0].trim();
+    const olUrl = `https://openlibrary.org/search.json?title=${encodeURIComponent(titulo)}&author=${encodeURIComponent(firstAuthor)}&fields=key,title,first_publish_year,cover_i&limit=5`;
+    const ol = await getJson(olUrl);
+    const docs = ol?.docs || [];
+    const withCover = docs.find(d => d.cover_i) || docs[0];
+    let poster = withCover?.cover_i ? `https://covers.openlibrary.org/b/id/${withCover.cover_i}-L.jpg` : '';
+    let idRef = withCover?.key || '';
+
+    if (!poster) {
+      const gb = await getJson(`https://www.googleapis.com/books/v1/volumes?q=intitle:${encodeURIComponent(titulo)}+inauthor:${encodeURIComponent(firstAuthor)}&maxResults=3`);
+      const vol = (gb?.items || []).find(v => v.volumeInfo?.imageLinks?.thumbnail) || gb?.items?.[0];
+      if (vol?.volumeInfo?.imageLinks?.thumbnail) {
+        poster = vol.volumeInfo.imageLinks.thumbnail.replace(/^http:/, 'https:').replace('&edge=curl', '');
+      }
+      if (!idRef && vol?.id) idRef = `gb_${vol.id}`;
+    }
+
+    return {
+      idRef: idRef || `bk_${key.slice(0, 24)}`,
+      tituloOriginal: titulo,
+      tituloIngles: '',
+      creador,
+      anio: String(anio || withCover?.first_publish_year || ''),
+      _date: String(anio || withCover?.first_publish_year || '9999'),
+      sinopsis: 'Libro literario',
+      poster
+    };
+  })();
+
+  _bookResolveCache.set(key, prom);
+  return prom;
+}
+
+async function fetchCuratedBooksCollection({ id, titulo, tipo, desc, books = [], preserveOrder = false }) {
+  const resolved = await Promise.all(books.map(b => resolveBookEntry(b)));
+  const ordered = preserveOrder ? resolved : [...resolved].sort(sortByYearAsc);
+  const items = ordered.map(({ _date, ...rest }) => rest);
+  if (!items.length) return null;
+  const coverPoster = items.find(i => i.poster)?.poster || '';
+  return { id, titulo, tipo, query: titulo, desc, coverPoster, items };
+}
+
 async function fetchManga(titulo, query, desc, tipo = 'Creador') {
   const kRes = await getJson(`https://kitsu.io/api/edge/manga?filter[text]=${encodeURIComponent(query)}&page[limit]=12`);
   const items = (kRes?.data || [])
@@ -1222,12 +1271,629 @@ async function main() {
   ];
 
   const librosTasks = [
-    fetchBooks('Brandon Sanderson', 'Brandon Sanderson', 'Cosmere y fantasía épica'),
-    fetchBooks('Stephen King', 'Stephen King', 'Terror y suspenso'),
-    fetchBooks('Gabriel García Márquez', 'Gabriel Garcia Marquez', 'Realismo mágico'),
-    fetchBooks('Haruki Murakami', 'Haruki Murakami', 'Ficción contemporánea'),
-    fetchBooks('Agatha Christie', 'Agatha Christie', 'Misterio clásico'),
-    fetchBooks('Saga Dune', 'Dune Frank Herbert', 'Universo de Arrakis', 'Saga')
+    // Categoría 1: Autores Destacados (22)
+    fetchCuratedBooksCollection({
+      id: 'col_bk_brandon_sanderson', titulo: 'Brandon Sanderson', tipo: 'Creador', desc: 'Novelas principales en orden cronológico',
+      books: [
+        { titulo: 'Elantris', creador: 'Brandon Sanderson', anio: 2005 },
+        { titulo: 'Mistborn: The Final Empire', creador: 'Brandon Sanderson', anio: 2006 },
+        { titulo: 'The Well of Ascension', creador: 'Brandon Sanderson', anio: 2007 },
+        { titulo: 'The Hero of Ages', creador: 'Brandon Sanderson', anio: 2008 },
+        { titulo: 'Warbreaker', creador: 'Brandon Sanderson', anio: 2009 },
+        { titulo: 'The Way of Kings', creador: 'Brandon Sanderson', anio: 2010 },
+        { titulo: 'The Alloy of Law', creador: 'Brandon Sanderson', anio: 2011 },
+        { titulo: 'Words of Radiance', creador: 'Brandon Sanderson', anio: 2014 },
+        { titulo: 'Shadows of Self', creador: 'Brandon Sanderson', anio: 2015 },
+        { titulo: 'The Bands of Mourning', creador: 'Brandon Sanderson', anio: 2016 },
+        { titulo: 'Oathbringer', creador: 'Brandon Sanderson', anio: 2017 },
+        { titulo: 'Skyward', creador: 'Brandon Sanderson', anio: 2018 },
+        { titulo: 'Rhythm of War', creador: 'Brandon Sanderson', anio: 2020 },
+        { titulo: 'The Lost Metal', creador: 'Brandon Sanderson', anio: 2022 },
+        { titulo: 'Tress of the Emerald Sea', creador: 'Brandon Sanderson', anio: 2023 },
+        { titulo: 'Yumi and the Nightmare Painter', creador: 'Brandon Sanderson', anio: 2023 },
+        { titulo: 'The Sunlit Man', creador: 'Brandon Sanderson', anio: 2023 },
+        { titulo: 'Wind and Truth', creador: 'Brandon Sanderson', anio: 2024 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_stephen_king', titulo: 'Stephen King', tipo: 'Creador', desc: 'Novelas esenciales en orden de publicación',
+      books: [
+        { titulo: 'Carrie', creador: 'Stephen King', anio: 1974 },
+        { titulo: "'Salem's Lot", creador: 'Stephen King', anio: 1975 },
+        { titulo: 'The Shining', creador: 'Stephen King', anio: 1977 },
+        { titulo: 'The Stand', creador: 'Stephen King', anio: 1978 },
+        { titulo: 'The Dead Zone', creador: 'Stephen King', anio: 1979 },
+        { titulo: 'Pet Sematary', creador: 'Stephen King', anio: 1983 },
+        { titulo: 'It', creador: 'Stephen King', anio: 1986 },
+        { titulo: 'Misery', creador: 'Stephen King', anio: 1987 },
+        { titulo: 'The Green Mile', creador: 'Stephen King', anio: 1996 },
+        { titulo: '11/22/63', creador: 'Stephen King', anio: 2011 },
+        { titulo: 'Doctor Sleep', creador: 'Stephen King', anio: 2013 },
+        { titulo: 'The Institute', creador: 'Stephen King', anio: 2019 },
+        { titulo: 'Fairy Tale', creador: 'Stephen King', anio: 2022 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_jrr_tolkien', titulo: 'J.R.R. Tolkien', tipo: 'Creador', desc: 'Obras principales en orden',
+      books: [
+        { titulo: 'The Hobbit', creador: 'J.R.R. Tolkien', anio: 1937 },
+        { titulo: 'The Fellowship of the Ring', creador: 'J.R.R. Tolkien', anio: 1954 },
+        { titulo: 'The Two Towers', creador: 'J.R.R. Tolkien', anio: 1954 },
+        { titulo: 'The Return of the King', creador: 'J.R.R. Tolkien', anio: 1955 },
+        { titulo: 'The Silmarillion', creador: 'J.R.R. Tolkien', anio: 1977 },
+        { titulo: 'Unfinished Tales', creador: 'J.R.R. Tolkien', anio: 1980 },
+        { titulo: 'The Children of Húrin', creador: 'J.R.R. Tolkien', anio: 2007 },
+        { titulo: 'Beren and Lúthien', creador: 'J.R.R. Tolkien', anio: 2017 },
+        { titulo: 'The Fall of Gondolin', creador: 'J.R.R. Tolkien', anio: 2018 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_george_rr_martin', titulo: 'George R.R. Martin', tipo: 'Creador', desc: 'Novelas principales en orden',
+      books: [
+        { titulo: 'Dying of the Light', creador: 'George R.R. Martin', anio: 1977 },
+        { titulo: 'Fevre Dream', creador: 'George R.R. Martin', anio: 1982 },
+        { titulo: 'A Game of Thrones', creador: 'George R.R. Martin', anio: 1996 },
+        { titulo: 'A Clash of Kings', creador: 'George R.R. Martin', anio: 1998 },
+        { titulo: 'A Storm of Swords', creador: 'George R.R. Martin', anio: 2000 },
+        { titulo: 'A Feast for Crows', creador: 'George R.R. Martin', anio: 2005 },
+        { titulo: 'A Dance with Dragons', creador: 'George R.R. Martin', anio: 2011 },
+        { titulo: 'A Knight of the Seven Kingdoms', creador: 'George R.R. Martin', anio: 2015 },
+        { titulo: 'Fire & Blood', creador: 'George R.R. Martin', anio: 2018 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_agatha_christie', titulo: 'Agatha Christie', tipo: 'Creador', desc: 'Novelas de misterio imprescindibles',
+      books: [
+        { titulo: 'The Mysterious Affair at Styles', creador: 'Agatha Christie', anio: 1920 },
+        { titulo: 'The Murder of Roger Ackroyd', creador: 'Agatha Christie', anio: 1926 },
+        { titulo: 'The Murder at the Vicarage', creador: 'Agatha Christie', anio: 1930 },
+        { titulo: 'Murder on the Orient Express', creador: 'Agatha Christie', anio: 1934 },
+        { titulo: 'The A.B.C. Murders', creador: 'Agatha Christie', anio: 1936 },
+        { titulo: 'Death on the Nile', creador: 'Agatha Christie', anio: 1937 },
+        { titulo: 'And Then There Were None', creador: 'Agatha Christie', anio: 1939 },
+        { titulo: 'Evil Under the Sun', creador: 'Agatha Christie', anio: 1941 },
+        { titulo: 'Five Little Pigs', creador: 'Agatha Christie', anio: 1942 },
+        { titulo: 'Crooked House', creador: 'Agatha Christie', anio: 1949 },
+        { titulo: 'A Murder Is Announced', creador: 'Agatha Christie', anio: 1950 },
+        { titulo: 'Endless Night', creador: 'Agatha Christie', anio: 1967 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_gabriel_garcia_marquez', titulo: 'Gabriel García Márquez', tipo: 'Creador', desc: 'Novelas y relatos principales en orden',
+      books: [
+        { titulo: 'La hojarasca', creador: 'Gabriel García Márquez', anio: 1955 },
+        { titulo: 'El coronel no tiene quien le escriba', creador: 'Gabriel García Márquez', anio: 1961 },
+        { titulo: 'La mala hora', creador: 'Gabriel García Márquez', anio: 1962 },
+        { titulo: 'Cien años de soledad', creador: 'Gabriel García Márquez', anio: 1967 },
+        { titulo: 'El otoño del patriarca', creador: 'Gabriel García Márquez', anio: 1975 },
+        { titulo: 'Crónica de una muerte anunciada', creador: 'Gabriel García Márquez', anio: 1981 },
+        { titulo: 'El amor en los tiempos del cólera', creador: 'Gabriel García Márquez', anio: 1985 },
+        { titulo: 'El general en su laberinto', creador: 'Gabriel García Márquez', anio: 1989 },
+        { titulo: 'Doce cuentos peregrinos', creador: 'Gabriel García Márquez', anio: 1992 },
+        { titulo: 'Del amor y otros demonios', creador: 'Gabriel García Márquez', anio: 1994 },
+        { titulo: 'Memoria de mis putas tristes', creador: 'Gabriel García Márquez', anio: 2004 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_isabel_allende', titulo: 'Isabel Allende', tipo: 'Creador', desc: 'Novelas principales en orden',
+      books: [
+        { titulo: 'La casa de los espíritus', creador: 'Isabel Allende', anio: 1982 },
+        { titulo: 'De amor y de sombra', creador: 'Isabel Allende', anio: 1984 },
+        { titulo: 'Eva Luna', creador: 'Isabel Allende', anio: 1987 },
+        { titulo: 'El plan infinito', creador: 'Isabel Allende', anio: 1991 },
+        { titulo: 'Paula', creador: 'Isabel Allende', anio: 1994 },
+        { titulo: 'Hija de la fortuna', creador: 'Isabel Allende', anio: 1999 },
+        { titulo: 'Retrato en sepia', creador: 'Isabel Allende', anio: 2000 },
+        { titulo: 'La ciudad de las bestias', creador: 'Isabel Allende', anio: 2002 },
+        { titulo: 'Inés del alma mía', creador: 'Isabel Allende', anio: 2006 },
+        { titulo: 'El amante japonés', creador: 'Isabel Allende', anio: 2015 },
+        { titulo: 'Largo pétalo de mar', creador: 'Isabel Allende', anio: 2019 },
+        { titulo: 'Violeta', creador: 'Isabel Allende', anio: 2022 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_haruki_murakami', titulo: 'Haruki Murakami', tipo: 'Creador', desc: 'Novelas principales en orden cronológico',
+      books: [
+        { titulo: 'Hear the Wind Sing', creador: 'Haruki Murakami', anio: 1979 },
+        { titulo: 'A Wild Sheep Chase', creador: 'Haruki Murakami', anio: 1982 },
+        { titulo: 'Hard-Boiled Wonderland and the End of the World', creador: 'Haruki Murakami', anio: 1985 },
+        { titulo: 'Norwegian Wood', creador: 'Haruki Murakami', anio: 1987 },
+        { titulo: 'Dance Dance Dance', creador: 'Haruki Murakami', anio: 1988 },
+        { titulo: 'South of the Border, West of the Sun', creador: 'Haruki Murakami', anio: 1992 },
+        { titulo: 'The Wind-Up Bird Chronicle', creador: 'Haruki Murakami', anio: 1994 },
+        { titulo: 'Sputnik Sweetheart', creador: 'Haruki Murakami', anio: 1999 },
+        { titulo: 'Kafka on the Shore', creador: 'Haruki Murakami', anio: 2002 },
+        { titulo: 'After Dark', creador: 'Haruki Murakami', anio: 2004 },
+        { titulo: '1Q84', creador: 'Haruki Murakami', anio: 2009 },
+        { titulo: 'Colorless Tsukuru Tazaki and His Years of Pilgrimage', creador: 'Haruki Murakami', anio: 2013 },
+        { titulo: 'Killing Commendatore', creador: 'Haruki Murakami', anio: 2017 },
+        { titulo: 'The City and Its Uncertain Walls', creador: 'Haruki Murakami', anio: 2023 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_jk_rowling', titulo: 'J.K. Rowling', tipo: 'Creador', desc: 'Obras principales en orden cronológico',
+      books: [
+        { titulo: "Harry Potter and the Philosopher's Stone", creador: 'J.K. Rowling', anio: 1997 },
+        { titulo: 'Harry Potter and the Chamber of Secrets', creador: 'J.K. Rowling', anio: 1998 },
+        { titulo: 'Harry Potter and the Prisoner of Azkaban', creador: 'J.K. Rowling', anio: 1999 },
+        { titulo: 'Harry Potter and the Goblet of Fire', creador: 'J.K. Rowling', anio: 2000 },
+        { titulo: 'Harry Potter and the Order of the Phoenix', creador: 'J.K. Rowling', anio: 2003 },
+        { titulo: 'Harry Potter and the Half-Blood Prince', creador: 'J.K. Rowling', anio: 2005 },
+        { titulo: 'Harry Potter and the Deathly Hallows', creador: 'J.K. Rowling', anio: 2007 },
+        { titulo: 'The Casual Vacancy', creador: 'J.K. Rowling', anio: 2012 },
+        { titulo: "The Cuckoo's Calling", creador: 'J.K. Rowling', anio: 2013 },
+        { titulo: 'The Silkworm', creador: 'J.K. Rowling', anio: 2014 },
+        { titulo: 'Career of Evil', creador: 'J.K. Rowling', anio: 2015 },
+        { titulo: 'Lethal White', creador: 'J.K. Rowling', anio: 2018 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_neil_gaiman', titulo: 'Neil Gaiman', tipo: 'Creador', desc: 'Novelas y relatos principales en orden',
+      books: [
+        { titulo: 'Good Omens', creador: 'Neil Gaiman, Terry Pratchett', anio: 1990 },
+        { titulo: 'Neverwhere', creador: 'Neil Gaiman', anio: 1996 },
+        { titulo: 'Stardust', creador: 'Neil Gaiman', anio: 1999 },
+        { titulo: 'American Gods', creador: 'Neil Gaiman', anio: 2001 },
+        { titulo: 'Coraline', creador: 'Neil Gaiman', anio: 2002 },
+        { titulo: 'Anansi Boys', creador: 'Neil Gaiman', anio: 2005 },
+        { titulo: 'Fragile Things', creador: 'Neil Gaiman', anio: 2006 },
+        { titulo: 'The Graveyard Book', creador: 'Neil Gaiman', anio: 2008 },
+        { titulo: 'The Ocean at the End of the Lane', creador: 'Neil Gaiman', anio: 2013 },
+        { titulo: 'Norse Mythology', creador: 'Neil Gaiman', anio: 2017 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_isaac_asimov', titulo: 'Isaac Asimov', tipo: 'Creador', desc: 'Ciencia ficción y relatos esenciales',
+      books: [
+        { titulo: 'Pebble in the Sky', creador: 'Isaac Asimov', anio: 1950 },
+        { titulo: 'I, Robot', creador: 'Isaac Asimov', anio: 1950 },
+        { titulo: 'Foundation', creador: 'Isaac Asimov', anio: 1951 },
+        { titulo: 'Foundation and Empire', creador: 'Isaac Asimov', anio: 1952 },
+        { titulo: 'Second Foundation', creador: 'Isaac Asimov', anio: 1953 },
+        { titulo: 'The Caves of Steel', creador: 'Isaac Asimov', anio: 1954 },
+        { titulo: 'The End of Eternity', creador: 'Isaac Asimov', anio: 1955 },
+        { titulo: 'The Naked Sun', creador: 'Isaac Asimov', anio: 1957 },
+        { titulo: 'The Gods Themselves', creador: 'Isaac Asimov', anio: 1972 },
+        { titulo: "Foundation's Edge", creador: 'Isaac Asimov', anio: 1982 },
+        { titulo: 'The Robots of Dawn', creador: 'Isaac Asimov', anio: 1983 },
+        { titulo: 'Prelude to Foundation', creador: 'Isaac Asimov', anio: 1988 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_george_orwell', titulo: 'George Orwell', tipo: 'Creador', desc: 'Obras principales en orden cronológico',
+      books: [
+        { titulo: 'Down and Out in Paris and London', creador: 'George Orwell', anio: 1933 },
+        { titulo: 'Burmese Days', creador: 'George Orwell', anio: 1934 },
+        { titulo: "A Clergyman's Daughter", creador: 'George Orwell', anio: 1935 },
+        { titulo: 'Keep the Aspidistra Flying', creador: 'George Orwell', anio: 1936 },
+        { titulo: 'The Road to Wigan Pier', creador: 'George Orwell', anio: 1937 },
+        { titulo: 'Homage to Catalonia', creador: 'George Orwell', anio: 1938 },
+        { titulo: 'Coming Up for Air', creador: 'George Orwell', anio: 1939 },
+        { titulo: 'Animal Farm', creador: 'George Orwell', anio: 1945 },
+        { titulo: 'Nineteen Eighty-Four', creador: 'George Orwell', anio: 1949 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_dostoyevski', titulo: 'Fiódor Dostoyevski', tipo: 'Creador', desc: 'Novelas principales en orden cronológico',
+      books: [
+        { titulo: 'Poor Folk', creador: 'Fiódor Dostoyevski', anio: 1846 },
+        { titulo: 'The Double', creador: 'Fiódor Dostoyevski', anio: 1846 },
+        { titulo: 'White Nights', creador: 'Fiódor Dostoyevski', anio: 1848 },
+        { titulo: 'The House of the Dead', creador: 'Fiódor Dostoyevski', anio: 1862 },
+        { titulo: 'Notes from Underground', creador: 'Fiódor Dostoyevski', anio: 1864 },
+        { titulo: 'Crime and Punishment', creador: 'Fiódor Dostoyevski', anio: 1866 },
+        { titulo: 'The Gambler', creador: 'Fiódor Dostoyevski', anio: 1867 },
+        { titulo: 'The Idiot', creador: 'Fiódor Dostoyevski', anio: 1869 },
+        { titulo: 'Demons', creador: 'Fiódor Dostoyevski', anio: 1872 },
+        { titulo: 'The Brothers Karamazov', creador: 'Fiódor Dostoyevski', anio: 1880 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_jane_austen', titulo: 'Jane Austen', tipo: 'Creador', desc: 'Novelas completas en orden de publicación',
+      books: [
+        { titulo: 'Sense and Sensibility', creador: 'Jane Austen', anio: 1811 },
+        { titulo: 'Pride and Prejudice', creador: 'Jane Austen', anio: 1813 },
+        { titulo: 'Mansfield Park', creador: 'Jane Austen', anio: 1814 },
+        { titulo: 'Emma', creador: 'Jane Austen', anio: 1815 },
+        { titulo: 'Northanger Abbey', creador: 'Jane Austen', anio: 1817 },
+        { titulo: 'Persuasion', creador: 'Jane Austen', anio: 1817 },
+        { titulo: 'Lady Susan', creador: 'Jane Austen', anio: 1871 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_ursula_leguin', titulo: 'Ursula K. Le Guin', tipo: 'Creador', desc: 'Novelas principales en orden cronológico',
+      books: [
+        { titulo: "Rocannon's World", creador: 'Ursula K. Le Guin', anio: 1966 },
+        { titulo: 'A Wizard of Earthsea', creador: 'Ursula K. Le Guin', anio: 1968 },
+        { titulo: 'The Left Hand of Darkness', creador: 'Ursula K. Le Guin', anio: 1969 },
+        { titulo: 'The Tombs of Atuan', creador: 'Ursula K. Le Guin', anio: 1970 },
+        { titulo: 'The Lathe of Heaven', creador: 'Ursula K. Le Guin', anio: 1971 },
+        { titulo: 'The Farthest Shore', creador: 'Ursula K. Le Guin', anio: 1972 },
+        { titulo: 'The Dispossessed', creador: 'Ursula K. Le Guin', anio: 1974 },
+        { titulo: 'Tehanu', creador: 'Ursula K. Le Guin', anio: 1990 },
+        { titulo: 'The Telling', creador: 'Ursula K. Le Guin', anio: 2000 },
+        { titulo: 'Lavinia', creador: 'Ursula K. Le Guin', anio: 2008 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_margaret_atwood', titulo: 'Margaret Atwood', tipo: 'Creador', desc: 'Novelas principales en orden cronológico',
+      books: [
+        { titulo: 'The Edible Woman', creador: 'Margaret Atwood', anio: 1969 },
+        { titulo: 'Surfacing', creador: 'Margaret Atwood', anio: 1972 },
+        { titulo: 'The Handmaid\'s Tale', creador: 'Margaret Atwood', anio: 1985 },
+        { titulo: "Cat's Eye", creador: 'Margaret Atwood', anio: 1988 },
+        { titulo: 'The Robber Bride', creador: 'Margaret Atwood', anio: 1993 },
+        { titulo: 'Alias Grace', creador: 'Margaret Atwood', anio: 1996 },
+        { titulo: 'The Blind Assassin', creador: 'Margaret Atwood', anio: 2000 },
+        { titulo: 'Oryx and Crake', creador: 'Margaret Atwood', anio: 2003 },
+        { titulo: 'The Penelopiad', creador: 'Margaret Atwood', anio: 2005 },
+        { titulo: 'The Year of the Flood', creador: 'Margaret Atwood', anio: 2009 },
+        { titulo: 'MaddAddam', creador: 'Margaret Atwood', anio: 2013 },
+        { titulo: 'The Testaments', creador: 'Margaret Atwood', anio: 2019 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_julio_cortazar', titulo: 'Julio Cortázar', tipo: 'Creador', desc: 'Novelas y colecciones de relatos en orden',
+      books: [
+        { titulo: 'Bestiario', creador: 'Julio Cortázar', anio: 1951 },
+        { titulo: 'Final del juego', creador: 'Julio Cortázar', anio: 1956 },
+        { titulo: 'Las armas secretas', creador: 'Julio Cortázar', anio: 1959 },
+        { titulo: 'Los premios', creador: 'Julio Cortázar', anio: 1960 },
+        { titulo: 'Historias de cronopios y de famas', creador: 'Julio Cortázar', anio: 1962 },
+        { titulo: 'Rayuela', creador: 'Julio Cortázar', anio: 1963 },
+        { titulo: 'Todos los fuegos el fuego', creador: 'Julio Cortázar', anio: 1966 },
+        { titulo: '62/Modelo para armar', creador: 'Julio Cortázar', anio: 1968 },
+        { titulo: 'Libro de Manuel', creador: 'Julio Cortázar', anio: 1973 },
+        { titulo: 'Queremos tanto a Glenda', creador: 'Julio Cortázar', anio: 1980 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_roberto_bolano', titulo: 'Roberto Bolaño', tipo: 'Creador', desc: 'Novelas y relatos esenciales en orden',
+      books: [
+        { titulo: 'La pista de hielo', creador: 'Roberto Bolaño', anio: 1993 },
+        { titulo: 'La literatura nazi en América', creador: 'Roberto Bolaño', anio: 1996 },
+        { titulo: 'Estrella distante', creador: 'Roberto Bolaño', anio: 1996 },
+        { titulo: 'Llamadas telefónicas', creador: 'Roberto Bolaño', anio: 1997 },
+        { titulo: 'Los detectives salvajes', creador: 'Roberto Bolaño', anio: 1998 },
+        { titulo: 'Amuleto', creador: 'Roberto Bolaño', anio: 1999 },
+        { titulo: 'Nocturno de Chile', creador: 'Roberto Bolaño', anio: 2000 },
+        { titulo: 'Putas asesinas', creador: 'Roberto Bolaño', anio: 2001 },
+        { titulo: '2666', creador: 'Roberto Bolaño', anio: 2004 },
+        { titulo: 'El Tercer Reich', creador: 'Roberto Bolaño', anio: 2010 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_jorge_luis_borges', titulo: 'Jorge Luis Borges', tipo: 'Creador', desc: 'Colecciones de relatos y ensayos esenciales',
+      books: [
+        { titulo: 'Historia universal de la infamia', creador: 'Jorge Luis Borges', anio: 1935 },
+        { titulo: 'El jardín de senderos que se bifurcan', creador: 'Jorge Luis Borges', anio: 1941 },
+        { titulo: 'Ficciones', creador: 'Jorge Luis Borges', anio: 1944 },
+        { titulo: 'El Aleph', creador: 'Jorge Luis Borges', anio: 1949 },
+        { titulo: 'Otras inquisiciones', creador: 'Jorge Luis Borges', anio: 1952 },
+        { titulo: 'El hacedor', creador: 'Jorge Luis Borges', anio: 1960 },
+        { titulo: 'El informe de Brodie', creador: 'Jorge Luis Borges', anio: 1970 },
+        { titulo: 'El libro de arena', creador: 'Jorge Luis Borges', anio: 1975 },
+        { titulo: 'La memoria de Shakespeare', creador: 'Jorge Luis Borges', anio: 1983 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_mario_vargas_llosa', titulo: 'Mario Vargas Llosa', tipo: 'Creador', desc: 'Novelas principales en orden cronológico',
+      books: [
+        { titulo: 'La ciudad y los perros', creador: 'Mario Vargas Llosa', anio: 1963 },
+        { titulo: 'La casa verde', creador: 'Mario Vargas Llosa', anio: 1966 },
+        { titulo: 'Conversación en La Catedral', creador: 'Mario Vargas Llosa', anio: 1969 },
+        { titulo: 'Pantaleón y las visitadoras', creador: 'Mario Vargas Llosa', anio: 1973 },
+        { titulo: 'La tía Julia y el escribidor', creador: 'Mario Vargas Llosa', anio: 1977 },
+        { titulo: 'La guerra del fin del mundo', creador: 'Mario Vargas Llosa', anio: 1981 },
+        { titulo: 'Lituma en los Andes', creador: 'Mario Vargas Llosa', anio: 1993 },
+        { titulo: 'La fiesta del Chivo', creador: 'Mario Vargas Llosa', anio: 2000 },
+        { titulo: 'Travesuras de la niña mala', creador: 'Mario Vargas Llosa', anio: 2006 },
+        { titulo: 'El sueño del celta', creador: 'Mario Vargas Llosa', anio: 2010 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_patrick_rothfuss', titulo: 'Patrick Rothfuss', tipo: 'Creador', desc: 'Obras principales en orden cronológico',
+      books: [
+        { titulo: 'The Name of the Wind', creador: 'Patrick Rothfuss', anio: 2007 },
+        { titulo: "The Wise Man's Fear", creador: 'Patrick Rothfuss', anio: 2011 },
+        { titulo: 'The Slow Regard of Silent Things', creador: 'Patrick Rothfuss', anio: 2014 },
+        { titulo: 'The Narrow Road Between Desires', creador: 'Patrick Rothfuss', anio: 2023 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_pierce_brown', titulo: 'Pierce Brown', tipo: 'Creador', desc: 'Novelas principales en orden cronológico',
+      books: [
+        { titulo: 'Red Rising', creador: 'Pierce Brown', anio: 2014 },
+        { titulo: 'Golden Son', creador: 'Pierce Brown', anio: 2015 },
+        { titulo: 'Morning Star', creador: 'Pierce Brown', anio: 2016 },
+        { titulo: 'Iron Gold', creador: 'Pierce Brown', anio: 2018 },
+        { titulo: 'Dark Age', creador: 'Pierce Brown', anio: 2019 },
+        { titulo: 'Light Bringer', creador: 'Pierce Brown', anio: 2023 }
+      ]
+    }),
+
+    // Categoría 2: Sagas Literarias (22)
+    fetchCuratedBooksCollection({
+      id: 'col_bk_saga_stormlight', titulo: 'The Stormlight Archive', tipo: 'Saga', preserveOrder: true, desc: 'Orden oficial de lectura de Roshar',
+      books: [
+        { titulo: 'The Way of Kings', creador: 'Brandon Sanderson', anio: 2010 },
+        { titulo: 'Words of Radiance', creador: 'Brandon Sanderson', anio: 2014 },
+        { titulo: 'Edgedancer', creador: 'Brandon Sanderson', anio: 2016 },
+        { titulo: 'Oathbringer', creador: 'Brandon Sanderson', anio: 2017 },
+        { titulo: 'Dawnshard', creador: 'Brandon Sanderson', anio: 2020 },
+        { titulo: 'Rhythm of War', creador: 'Brandon Sanderson', anio: 2020 },
+        { titulo: 'Wind and Truth', creador: 'Brandon Sanderson', anio: 2024 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_saga_mistborn', titulo: 'Mistborn', tipo: 'Saga', preserveOrder: true, desc: 'Era 1 y Era 2 en orden oficial',
+      books: [
+        { titulo: 'Mistborn: The Final Empire', creador: 'Brandon Sanderson', anio: 2006 },
+        { titulo: 'The Well of Ascension', creador: 'Brandon Sanderson', anio: 2007 },
+        { titulo: 'The Hero of Ages', creador: 'Brandon Sanderson', anio: 2008 },
+        { titulo: 'The Alloy of Law', creador: 'Brandon Sanderson', anio: 2011 },
+        { titulo: 'Shadows of Self', creador: 'Brandon Sanderson', anio: 2015 },
+        { titulo: 'The Bands of Mourning', creador: 'Brandon Sanderson', anio: 2016 },
+        { titulo: 'Mistborn: Secret History', creador: 'Brandon Sanderson', anio: 2016 },
+        { titulo: 'The Lost Metal', creador: 'Brandon Sanderson', anio: 2022 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_saga_cosmere', titulo: 'Cosmere', tipo: 'Saga', preserveOrder: true, desc: 'Universo del Cosmere en orden de publicación',
+      books: [
+        { titulo: 'Elantris', creador: 'Brandon Sanderson', anio: 2005 },
+        { titulo: 'Mistborn: The Final Empire', creador: 'Brandon Sanderson', anio: 2006 },
+        { titulo: 'The Well of Ascension', creador: 'Brandon Sanderson', anio: 2007 },
+        { titulo: 'The Hero of Ages', creador: 'Brandon Sanderson', anio: 2008 },
+        { titulo: 'Warbreaker', creador: 'Brandon Sanderson', anio: 2009 },
+        { titulo: 'The Way of Kings', creador: 'Brandon Sanderson', anio: 2010 },
+        { titulo: 'The Alloy of Law', creador: 'Brandon Sanderson', anio: 2011 },
+        { titulo: 'Words of Radiance', creador: 'Brandon Sanderson', anio: 2014 },
+        { titulo: 'Arcanum Unbounded', creador: 'Brandon Sanderson', anio: 2016 },
+        { titulo: 'Oathbringer', creador: 'Brandon Sanderson', anio: 2017 },
+        { titulo: 'Rhythm of War', creador: 'Brandon Sanderson', anio: 2020 },
+        { titulo: 'The Lost Metal', creador: 'Brandon Sanderson', anio: 2022 },
+        { titulo: 'Tress of the Emerald Sea', creador: 'Brandon Sanderson', anio: 2023 },
+        { titulo: 'Yumi and the Nightmare Painter', creador: 'Brandon Sanderson', anio: 2023 },
+        { titulo: 'The Sunlit Man', creador: 'Brandon Sanderson', anio: 2023 },
+        { titulo: 'Wind and Truth', creador: 'Brandon Sanderson', anio: 2024 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_saga_middle_earth', titulo: 'Middle-earth', tipo: 'Saga', preserveOrder: true, desc: 'The Hobbit, The Lord of the Rings y Silmarillion',
+      books: [
+        { titulo: 'The Hobbit', creador: 'J.R.R. Tolkien', anio: 1937 },
+        { titulo: 'The Fellowship of the Ring', creador: 'J.R.R. Tolkien', anio: 1954 },
+        { titulo: 'The Two Towers', creador: 'J.R.R. Tolkien', anio: 1954 },
+        { titulo: 'The Return of the King', creador: 'J.R.R. Tolkien', anio: 1955 },
+        { titulo: 'The Silmarillion', creador: 'J.R.R. Tolkien', anio: 1977 },
+        { titulo: 'The Children of Húrin', creador: 'J.R.R. Tolkien', anio: 2007 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_saga_asoiaf', titulo: 'A Song of Ice and Fire', tipo: 'Saga', preserveOrder: true, desc: 'Serie principal en orden oficial',
+      books: [
+        { titulo: 'A Game of Thrones', creador: 'George R.R. Martin', anio: 1996 },
+        { titulo: 'A Clash of Kings', creador: 'George R.R. Martin', anio: 1998 },
+        { titulo: 'A Storm of Swords', creador: 'George R.R. Martin', anio: 2000 },
+        { titulo: 'A Feast for Crows', creador: 'George R.R. Martin', anio: 2005 },
+        { titulo: 'A Dance with Dragons', creador: 'George R.R. Martin', anio: 2011 },
+        { titulo: 'A Knight of the Seven Kingdoms', creador: 'George R.R. Martin', anio: 2015 },
+        { titulo: 'Fire & Blood', creador: 'George R.R. Martin', anio: 2018 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_saga_harry_potter', titulo: 'Harry Potter', tipo: 'Saga', preserveOrder: true, desc: 'Los siete libros oficiales en orden',
+      books: [
+        { titulo: "Harry Potter and the Philosopher's Stone", creador: 'J.K. Rowling', anio: 1997 },
+        { titulo: 'Harry Potter and the Chamber of Secrets', creador: 'J.K. Rowling', anio: 1998 },
+        { titulo: 'Harry Potter and the Prisoner of Azkaban', creador: 'J.K. Rowling', anio: 1999 },
+        { titulo: 'Harry Potter and the Goblet of Fire', creador: 'J.K. Rowling', anio: 2000 },
+        { titulo: 'Harry Potter and the Order of the Phoenix', creador: 'J.K. Rowling', anio: 2003 },
+        { titulo: 'Harry Potter and the Half-Blood Prince', creador: 'J.K. Rowling', anio: 2005 },
+        { titulo: 'Harry Potter and the Deathly Hallows', creador: 'J.K. Rowling', anio: 2007 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_saga_percy_jackson', titulo: 'Percy Jackson & the Olympians', tipo: 'Saga', preserveOrder: true, desc: 'Serie principal en orden oficial',
+      books: [
+        { titulo: 'The Lightning Thief', creador: 'Rick Riordan', anio: 2005 },
+        { titulo: 'The Sea of Monsters', creador: 'Rick Riordan', anio: 2006 },
+        { titulo: "The Titan's Curse", creador: 'Rick Riordan', anio: 2007 },
+        { titulo: 'The Battle of the Labyrinth', creador: 'Rick Riordan', anio: 2008 },
+        { titulo: 'The Last Olympian', creador: 'Rick Riordan', anio: 2009 },
+        { titulo: 'The Chalice of the Gods', creador: 'Rick Riordan', anio: 2023 },
+        { titulo: 'Wrath of the Triple Goddess', creador: 'Rick Riordan', anio: 2024 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_saga_witcher', titulo: 'The Witcher', tipo: 'Saga', preserveOrder: true, desc: 'Orden oficial de lectura de Geralt de Rivia',
+      books: [
+        { titulo: 'Ostatnie życzenie', creador: 'Andrzej Sapkowski', anio: 1993 },
+        { titulo: 'Miecz przeznaczenia', creador: 'Andrzej Sapkowski', anio: 1992 },
+        { titulo: 'Krew elfów', creador: 'Andrzej Sapkowski', anio: 1994 },
+        { titulo: 'Czas pogardy', creador: 'Andrzej Sapkowski', anio: 1995 },
+        { titulo: 'Chrzest ognia', creador: 'Andrzej Sapkowski', anio: 1996 },
+        { titulo: 'Wieża Jaskółki', creador: 'Andrzej Sapkowski', anio: 1997 },
+        { titulo: 'Pani Jeziora', creador: 'Andrzej Sapkowski', anio: 1999 },
+        { titulo: 'Sezon burz', creador: 'Andrzej Sapkowski', anio: 2013 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_saga_dune', titulo: 'Dune', tipo: 'Saga', preserveOrder: true, desc: 'Hexalogía original de Frank Herbert',
+      books: [
+        { titulo: 'Dune', creador: 'Frank Herbert', anio: 1965 },
+        { titulo: 'Dune Messiah', creador: 'Frank Herbert', anio: 1969 },
+        { titulo: 'Children of Dune', creador: 'Frank Herbert', anio: 1976 },
+        { titulo: 'God Emperor of Dune', creador: 'Frank Herbert', anio: 1981 },
+        { titulo: 'Heretics of Dune', creador: 'Frank Herbert', anio: 1984 },
+        { titulo: 'Chapterhouse: Dune', creador: 'Frank Herbert', anio: 1985 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_saga_foundation', titulo: 'Foundation', tipo: 'Saga', preserveOrder: true, desc: 'Ciclo oficial de la Fundación en orden de publicación',
+      books: [
+        { titulo: 'Foundation', creador: 'Isaac Asimov', anio: 1951 },
+        { titulo: 'Foundation and Empire', creador: 'Isaac Asimov', anio: 1952 },
+        { titulo: 'Second Foundation', creador: 'Isaac Asimov', anio: 1953 },
+        { titulo: "Foundation's Edge", creador: 'Isaac Asimov', anio: 1982 },
+        { titulo: 'Foundation and Earth', creador: 'Isaac Asimov', anio: 1986 },
+        { titulo: 'Prelude to Foundation', creador: 'Isaac Asimov', anio: 1988 },
+        { titulo: 'Forward the Foundation', creador: 'Isaac Asimov', anio: 1993 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_saga_wheel_of_time', titulo: 'The Wheel of Time', tipo: 'Saga', preserveOrder: true, desc: 'Los 14 libros principales y precuela oficial',
+      books: [
+        { titulo: 'The Eye of the World', creador: 'Robert Jordan', anio: 1990 },
+        { titulo: 'The Great Hunt', creador: 'Robert Jordan', anio: 1990 },
+        { titulo: 'The Dragon Reborn', creador: 'Robert Jordan', anio: 1991 },
+        { titulo: 'The Shadow Rising', creador: 'Robert Jordan', anio: 1992 },
+        { titulo: 'The Fires of Heaven', creador: 'Robert Jordan', anio: 1993 },
+        { titulo: 'Lord of Chaos', creador: 'Robert Jordan', anio: 1994 },
+        { titulo: 'A Crown of Swords', creador: 'Robert Jordan', anio: 1996 },
+        { titulo: 'The Path of Daggers', creador: 'Robert Jordan', anio: 1998 },
+        { titulo: "Winter's Heart", creador: 'Robert Jordan', anio: 2000 },
+        { titulo: 'Crossroads of Twilight', creador: 'Robert Jordan', anio: 2003 },
+        { titulo: 'New Spring', creador: 'Robert Jordan', anio: 2004 },
+        { titulo: 'Knife of Dreams', creador: 'Robert Jordan', anio: 2005 },
+        { titulo: 'The Gathering Storm', creador: 'Robert Jordan, Brandon Sanderson', anio: 2009 },
+        { titulo: 'Towers of Midnight', creador: 'Robert Jordan, Brandon Sanderson', anio: 2010 },
+        { titulo: 'A Memory of Light', creador: 'Robert Jordan, Brandon Sanderson', anio: 2013 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_saga_dark_tower', titulo: 'The Dark Tower', tipo: 'Saga', preserveOrder: true, desc: 'Serie completa en orden oficial',
+      books: [
+        { titulo: 'The Gunslinger', creador: 'Stephen King', anio: 1982 },
+        { titulo: 'The Drawing of the Three', creador: 'Stephen King', anio: 1987 },
+        { titulo: 'The Waste Lands', creador: 'Stephen King', anio: 1991 },
+        { titulo: 'Wizard and Glass', creador: 'Stephen King', anio: 1997 },
+        { titulo: 'Wolves of the Calla', creador: 'Stephen King', anio: 2003 },
+        { titulo: 'Song of Susannah', creador: 'Stephen King', anio: 2004 },
+        { titulo: 'The Dark Tower', creador: 'Stephen King', anio: 2004 },
+        { titulo: 'The Wind Through the Keyhole', creador: 'Stephen King', anio: 2012 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_saga_kingkiller', titulo: 'The Kingkiller Chronicle', tipo: 'Saga', preserveOrder: true, desc: 'Crónica del Asesino de Reyes en orden',
+      books: [
+        { titulo: 'The Name of the Wind', creador: 'Patrick Rothfuss', anio: 2007 },
+        { titulo: "The Wise Man's Fear", creador: 'Patrick Rothfuss', anio: 2011 },
+        { titulo: 'The Slow Regard of Silent Things', creador: 'Patrick Rothfuss', anio: 2014 },
+        { titulo: 'The Narrow Road Between Desires', creador: 'Patrick Rothfuss', anio: 2023 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_saga_red_rising', titulo: 'Red Rising', tipo: 'Saga', preserveOrder: true, desc: 'Saga completa de Amanecer Rojo en orden',
+      books: [
+        { titulo: 'Red Rising', creador: 'Pierce Brown', anio: 2014 },
+        { titulo: 'Golden Son', creador: 'Pierce Brown', anio: 2015 },
+        { titulo: 'Morning Star', creador: 'Pierce Brown', anio: 2016 },
+        { titulo: 'Iron Gold', creador: 'Pierce Brown', anio: 2018 },
+        { titulo: 'Dark Age', creador: 'Pierce Brown', anio: 2019 },
+        { titulo: 'Light Bringer', creador: 'Pierce Brown', anio: 2023 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_saga_hunger_games', titulo: 'The Hunger Games', tipo: 'Saga', preserveOrder: true, desc: 'Trilogía original y precuelas oficiales',
+      books: [
+        { titulo: 'The Hunger Games', creador: 'Suzanne Collins', anio: 2008 },
+        { titulo: 'Catching Fire', creador: 'Suzanne Collins', anio: 2009 },
+        { titulo: 'Mockingjay', creador: 'Suzanne Collins', anio: 2010 },
+        { titulo: 'The Ballad of Songbirds and Snakes', creador: 'Suzanne Collins', anio: 2020 },
+        { titulo: 'Sunrise on the Reaping', creador: 'Suzanne Collins', anio: 2025 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_saga_narnia', titulo: 'The Chronicles of Narnia', tipo: 'Saga', preserveOrder: true, desc: 'Los siete libros en orden de publicación',
+      books: [
+        { titulo: 'The Lion, the Witch and the Wardrobe', creador: 'C.S. Lewis', anio: 1950 },
+        { titulo: 'Prince Caspian', creador: 'C.S. Lewis', anio: 1951 },
+        { titulo: 'The Voyage of the Dawn Treader', creador: 'C.S. Lewis', anio: 1952 },
+        { titulo: 'The Silver Chair', creador: 'C.S. Lewis', anio: 1953 },
+        { titulo: 'The Horse and His Boy', creador: 'C.S. Lewis', anio: 1954 },
+        { titulo: "The Magician's Nephew", creador: 'C.S. Lewis', anio: 1955 },
+        { titulo: 'The Last Battle', creador: 'C.S. Lewis', anio: 1956 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_saga_discworld', titulo: 'Discworld', tipo: 'Saga', preserveOrder: true, desc: 'Entregas fundamentales del Mundodisco en orden',
+      books: [
+        { titulo: 'The Colour of Magic', creador: 'Terry Pratchett', anio: 1983 },
+        { titulo: 'The Light Fantastic', creador: 'Terry Pratchett', anio: 1986 },
+        { titulo: 'Equal Rites', creador: 'Terry Pratchett', anio: 1987 },
+        { titulo: 'Mort', creador: 'Terry Pratchett', anio: 1987 },
+        { titulo: 'Wyrd Sisters', creador: 'Terry Pratchett', anio: 1988 },
+        { titulo: 'Guards! Guards!', creador: 'Terry Pratchett', anio: 1989 },
+        { titulo: 'Small Gods', creador: 'Terry Pratchett', anio: 1992 },
+        { titulo: 'Men at Arms', creador: 'Terry Pratchett', anio: 1993 },
+        { titulo: 'Hogfather', creador: 'Terry Pratchett', anio: 1996 },
+        { titulo: 'Night Watch', creador: 'Terry Pratchett', anio: 2002 },
+        { titulo: 'Going Postal', creador: 'Terry Pratchett', anio: 2004 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_saga_expanse', titulo: 'The Expanse', tipo: 'Saga', preserveOrder: true, desc: 'Las 9 novelas principales en orden oficial',
+      books: [
+        { titulo: 'Leviathan Wakes', creador: 'James S.A. Corey', anio: 2011 },
+        { titulo: "Caliban's War", creador: 'James S.A. Corey', anio: 2012 },
+        { titulo: "Abaddon's Gate", creador: 'James S.A. Corey', anio: 2013 },
+        { titulo: 'Cibola Burn', creador: 'James S.A. Corey', anio: 2014 },
+        { titulo: 'Nemesis Games', creador: 'James S.A. Corey', anio: 2015 },
+        { titulo: "Babylon's Ashes", creador: 'James S.A. Corey', anio: 2016 },
+        { titulo: 'Persepolis Rising', creador: 'James S.A. Corey', anio: 2017 },
+        { titulo: "Tiamat's Wrath", creador: 'James S.A. Corey', anio: 2019 },
+        { titulo: 'Leviathan Falls', creador: 'James S.A. Corey', anio: 2021 },
+        { titulo: "Memory's Legion", creador: 'James S.A. Corey', anio: 2022 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_saga_three_body', titulo: "Remembrance of Earth's Past", tipo: 'Saga', preserveOrder: true, desc: 'Trilogía del Problema de los Tres Cuerpos',
+      books: [
+        { titulo: 'The Three-Body Problem', creador: 'Liu Cixin', anio: 2008 },
+        { titulo: 'The Dark Forest', creador: 'Liu Cixin', anio: 2008 },
+        { titulo: "Death's End", creador: 'Liu Cixin', anio: 2010 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_saga_sherlock', titulo: 'Sherlock Holmes', tipo: 'Saga', preserveOrder: true, desc: 'Canon completo de Arthur Conan Doyle en orden',
+      books: [
+        { titulo: 'A Study in Scarlet', creador: 'Arthur Conan Doyle', anio: 1887 },
+        { titulo: 'The Sign of the Four', creador: 'Arthur Conan Doyle', anio: 1890 },
+        { titulo: 'The Adventures of Sherlock Holmes', creador: 'Arthur Conan Doyle', anio: 1892 },
+        { titulo: 'The Memoirs of Sherlock Holmes', creador: 'Arthur Conan Doyle', anio: 1893 },
+        { titulo: 'The Hound of the Baskervilles', creador: 'Arthur Conan Doyle', anio: 1902 },
+        { titulo: 'The Return of Sherlock Holmes', creador: 'Arthur Conan Doyle', anio: 1905 },
+        { titulo: 'The Valley of Fear', creador: 'Arthur Conan Doyle', anio: 1915 },
+        { titulo: 'His Last Bow', creador: 'Arthur Conan Doyle', anio: 1917 },
+        { titulo: 'The Case-Book of Sherlock Holmes', creador: 'Arthur Conan Doyle', anio: 1927 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_saga_poirot', titulo: 'Hercule Poirot', tipo: 'Saga', preserveOrder: true, desc: 'Casos esenciales de Hercule Poirot en orden',
+      books: [
+        { titulo: 'The Mysterious Affair at Styles', creador: 'Agatha Christie', anio: 1920 },
+        { titulo: 'The Murder of Roger Ackroyd', creador: 'Agatha Christie', anio: 1926 },
+        { titulo: 'Peril at End House', creador: 'Agatha Christie', anio: 1932 },
+        { titulo: 'Murder on the Orient Express', creador: 'Agatha Christie', anio: 1934 },
+        { titulo: 'The A.B.C. Murders', creador: 'Agatha Christie', anio: 1936 },
+        { titulo: 'Cards on the Table', creador: 'Agatha Christie', anio: 1936 },
+        { titulo: 'Death on the Nile', creador: 'Agatha Christie', anio: 1937 },
+        { titulo: 'Evil Under the Sun', creador: 'Agatha Christie', anio: 1941 },
+        { titulo: 'Five Little Pigs', creador: 'Agatha Christie', anio: 1942 },
+        { titulo: 'Curtain', creador: 'Agatha Christie', anio: 1975 }
+      ]
+    }),
+    fetchCuratedBooksCollection({
+      id: 'col_bk_saga_cementerio', titulo: 'The Cemetery of Forgotten Books', tipo: 'Saga', preserveOrder: true, desc: 'Tetralogía de El Cementerio de los Libros Olvidados',
+      books: [
+        { titulo: 'La sombra del viento', creador: 'Carlos Ruiz Zafón', anio: 2001 },
+        { titulo: 'El juego del ángel', creador: 'Carlos Ruiz Zafón', anio: 2008 },
+        { titulo: 'El prisionero del cielo', creador: 'Carlos Ruiz Zafón', anio: 2011 },
+        { titulo: 'El laberinto de los espíritus', creador: 'Carlos Ruiz Zafón', anio: 2016 }
+      ]
+    })
   ];
 
   const comicsTasks = [
@@ -1244,6 +1910,17 @@ async function main() {
     fetchManga('Takehiko Inoue', 'Vagabond', 'Vagabond & Slam Dunk'),
     fetchManga('Tatsuki Fujimoto', 'Chainsaw Man', 'Chainsaw Man & Look Back')
   ];
+
+  const onlyLibros = process.argv.includes('--only=libros');
+  if (onlyLibros) {
+    const existing = JSON.parse(await fs.readFile(OUT_FILE, 'utf8'));
+    const librosRaw = await Promise.all(librosTasks);
+    existing.updatedAt = new Date().toISOString();
+    existing.categorias.Libros = librosRaw.filter(Boolean);
+    await fs.writeFile(OUT_FILE, JSON.stringify(existing, null, 2) + '\n', 'utf8');
+    console.log('Colecciones guardadas (solo Libros):', Object.fromEntries(Object.entries(existing.categorias).map(([k, v]) => [k, v.length])));
+    return;
+  }
 
   const [peliculasRaw, seriesRaw, musicaArtistsRaw, juegosRaw, librosRaw, comicsRaw, mangasRaw] = await Promise.all([
     Promise.all(peliculasTasks),

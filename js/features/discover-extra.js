@@ -147,12 +147,50 @@ const COLECCIONES_DISCOVER_BASE = {
     { id: 'col_ff', titulo: 'Final Fantasy', tipo: 'Saga', query: 'Final Fantasy', desc: 'RPG legendario' }
   ],
   Libros: [
-    { id: 'col_sanderson', titulo: 'Brandon Sanderson', tipo: 'Creador', query: 'Brandon Sanderson', desc: 'Cosmere y fantasía épica' },
-    { id: 'col_king', titulo: 'Stephen King', tipo: 'Creador', query: 'Stephen King', desc: 'Terror y suspenso' },
-    { id: 'col_marquez', titulo: 'Gabriel García Márquez', tipo: 'Creador', query: 'Gabriel Garcia Marquez', desc: 'Realismo mágico' },
-    { id: 'col_murakami', titulo: 'Haruki Murakami', tipo: 'Creador', query: 'Haruki Murakami', desc: 'Ficción contemporánea' },
-    { id: 'col_christie', titulo: 'Agatha Christie', tipo: 'Creador', query: 'Agatha Christie', desc: 'Misterio clásico' },
-    { id: 'col_dune_bk', titulo: 'Saga Dune', tipo: 'Saga', query: 'Dune Frank Herbert', desc: 'Universo de Arrakis' }
+    { id: 'col_bk_brandon_sanderson', titulo: 'Brandon Sanderson', tipo: 'Creador', query: 'Brandon Sanderson', desc: 'Novelas principales en orden cronológico' },
+    { id: 'col_bk_stephen_king', titulo: 'Stephen King', tipo: 'Creador', query: 'Stephen King', desc: 'Novelas esenciales en orden de publicación' },
+    { id: 'col_bk_jrr_tolkien', titulo: 'J.R.R. Tolkien', tipo: 'Creador', query: 'J.R.R. Tolkien', desc: 'Obras principales en orden' },
+    { id: 'col_bk_george_rr_martin', titulo: 'George R.R. Martin', tipo: 'Creador', query: 'George R.R. Martin', desc: 'Novelas principales en orden' },
+    { id: 'col_bk_agatha_christie', titulo: 'Agatha Christie', tipo: 'Creador', query: 'Agatha Christie', desc: 'Novelas de misterio imprescindibles' },
+    { id: 'col_bk_gabriel_garcia_marquez', titulo: 'Gabriel García Márquez', tipo: 'Creador', query: 'Gabriel García Márquez', desc: 'Novelas y relatos principales en orden' },
+    { id: 'col_bk_isabel_allende', titulo: 'Isabel Allende', tipo: 'Creador', query: 'Isabel Allende', desc: 'Novelas principales en orden' },
+    { id: 'col_bk_haruki_murakami', titulo: 'Haruki Murakami', tipo: 'Creador', query: 'Haruki Murakami', desc: 'Novelas principales en orden cronológico' },
+    { id: 'col_bk_jk_rowling', titulo: 'J.K. Rowling', tipo: 'Creador', query: 'J.K. Rowling', desc: 'Obras principales en orden cronológico' },
+    { id: 'col_bk_neil_gaiman', titulo: 'Neil Gaiman', tipo: 'Creador', query: 'Neil Gaiman', desc: 'Novelas y relatos principales en orden' },
+    { id: 'col_bk_isaac_asimov', titulo: 'Isaac Asimov', tipo: 'Creador', query: 'Isaac Asimov', desc: 'Ciencia ficción y relatos esenciales' },
+    { id: 'col_bk_george_orwell', titulo: 'George Orwell', tipo: 'Creador', query: 'George Orwell', desc: 'Obras principales en orden cronológico' },
+    { id: 'col_bk_dostoyevski', titulo: 'Fiódor Dostoyevski', tipo: 'Creador', query: 'Fiódor Dostoyevski', desc: 'Novelas principales en orden cronológico' },
+    { id: 'col_bk_jane_austen', titulo: 'Jane Austen', tipo: 'Creador', query: 'Jane Austen', desc: 'Novelas completas en orden de publicación' },
+    { id: 'col_bk_ursula_leguin', titulo: 'Ursula K. Le Guin', tipo: 'Creador', query: 'Ursula K. Le Guin', desc: 'Novelas principales en orden cronológico' },
+    { id: 'col_bk_margaret_atwood', titulo: 'Margaret Atwood', tipo: 'Creador', query: 'Margaret Atwood', desc: 'Novelas principales en orden cronológico' },
+    { id: 'col_bk_julio_cortazar', titulo: 'Julio Cortázar', tipo: 'Creador', query: 'Julio Cortázar', desc: 'Novelas y colecciones de relatos en orden' },
+    { id: 'col_bk_roberto_bolano', titulo: 'Roberto Bolaño', tipo: 'Creador', query: 'Roberto Bolaño', desc: 'Novelas y relatos esenciales en orden' },
+    { id: 'col_bk_jorge_luis_borges', titulo: 'Jorge Luis Borges', tipo: 'Creador', query: 'Jorge Luis Borges', desc: 'Colecciones de relatos y ensayos esenciales' },
+    { id: 'col_bk_mario_vargas_llosa', titulo: 'Mario Vargas Llosa', tipo: 'Creador', query: 'Mario Vargas Llosa', desc: 'Novelas principales en orden cronológico' },
+    { id: 'col_bk_patrick_rothfuss', titulo: 'Patrick Rothfuss', tipo: 'Creador', query: 'Patrick Rothfuss', desc: 'Obras principales en orden cronológico' },
+    { id: 'col_bk_pierce_brown', titulo: 'Pierce Brown', tipo: 'Creador', query: 'Pierce Brown', desc: 'Novelas principales en orden cronológico' },
+    { id: 'col_bk_saga_stormlight', titulo: 'The Stormlight Archive', tipo: 'Saga', query: 'The Stormlight Archive', desc: 'Orden oficial de lectura de Roshar' },
+    { id: 'col_bk_saga_mistborn', titulo: 'Mistborn', tipo: 'Saga', query: 'Mistborn', desc: 'Era 1 y Era 2 en orden oficial' },
+    { id: 'col_bk_saga_cosmere', titulo: 'Cosmere', tipo: 'Saga', query: 'Cosmere', desc: 'Universo del Cosmere en orden de publicación' },
+    { id: 'col_bk_saga_middle_earth', titulo: 'Middle-earth', tipo: 'Saga', query: 'Middle-earth', desc: 'The Hobbit, The Lord of the Rings y Silmarillion' },
+    { id: 'col_bk_saga_asoiaf', titulo: 'A Song of Ice and Fire', tipo: 'Saga', query: 'A Song of Ice and Fire', desc: 'Serie principal en orden oficial' },
+    { id: 'col_bk_saga_harry_potter', titulo: 'Harry Potter', tipo: 'Saga', query: 'Harry Potter', desc: 'Los siete libros oficiales en orden' },
+    { id: 'col_bk_saga_percy_jackson', titulo: 'Percy Jackson & the Olympians', tipo: 'Saga', query: 'Percy Jackson', desc: 'Serie principal en orden oficial' },
+    { id: 'col_bk_saga_witcher', titulo: 'The Witcher', tipo: 'Saga', query: 'The Witcher', desc: 'Orden oficial de lectura de Geralt de Rivia' },
+    { id: 'col_bk_saga_dune', titulo: 'Dune', tipo: 'Saga', query: 'Dune', desc: 'Hexalogía original de Frank Herbert' },
+    { id: 'col_bk_saga_foundation', titulo: 'Foundation', tipo: 'Saga', query: 'Foundation', desc: 'Ciclo oficial de la Fundación en orden de publicación' },
+    { id: 'col_bk_saga_wheel_of_time', titulo: 'The Wheel of Time', tipo: 'Saga', query: 'The Wheel of Time', desc: 'Los 14 libros principales y precuela oficial' },
+    { id: 'col_bk_saga_dark_tower', titulo: 'The Dark Tower', tipo: 'Saga', query: 'The Dark Tower', desc: 'Serie completa en orden oficial' },
+    { id: 'col_bk_saga_kingkiller', titulo: 'The Kingkiller Chronicle', tipo: 'Saga', query: 'The Kingkiller Chronicle', desc: 'Crónica del Asesino de Reyes en orden' },
+    { id: 'col_bk_saga_red_rising', titulo: 'Red Rising', tipo: 'Saga', query: 'Red Rising', desc: 'Saga completa de Amanecer Rojo en orden' },
+    { id: 'col_bk_saga_hunger_games', titulo: 'The Hunger Games', tipo: 'Saga', query: 'The Hunger Games', desc: 'Trilogía original y precuelas oficiales' },
+    { id: 'col_bk_saga_narnia', titulo: 'The Chronicles of Narnia', tipo: 'Saga', query: 'The Chronicles of Narnia', desc: 'Los siete libros en orden de publicación' },
+    { id: 'col_bk_saga_discworld', titulo: 'Discworld', tipo: 'Saga', query: 'Discworld', desc: 'Entregas fundamentales del Mundodisco en orden' },
+    { id: 'col_bk_saga_expanse', titulo: 'The Expanse', tipo: 'Saga', query: 'The Expanse', desc: 'Las 9 novelas principales en orden oficial' },
+    { id: 'col_bk_saga_three_body', titulo: "Remembrance of Earth's Past", tipo: 'Saga', query: "Remembrance of Earth's Past", desc: 'Trilogía del Problema de los Tres Cuerpos' },
+    { id: 'col_bk_saga_sherlock', titulo: 'Sherlock Holmes', tipo: 'Saga', query: 'Sherlock Holmes', desc: 'Canon completo de Arthur Conan Doyle en orden' },
+    { id: 'col_bk_saga_poirot', titulo: 'Hercule Poirot', tipo: 'Saga', query: 'Hercule Poirot', desc: 'Casos esenciales de Hercule Poirot en orden' },
+    { id: 'col_bk_saga_cementerio', titulo: 'The Cemetery of Forgotten Books', tipo: 'Saga', query: 'The Cemetery of Forgotten Books', desc: 'Tetralogía de El Cementerio de los Libros Olvidados' }
   ],
   Comics: [
     { id: 'col_moore', titulo: 'Alan Moore', tipo: 'Creador', query: 'Alan Moore', desc: 'Watchmen, V de Vendetta' },
@@ -188,7 +226,7 @@ let _EXT_COLECCIONES_PROMISE = null;
 function cargarColeccionesExternasBot() {
   if (_EXT_COLECCIONES_DATA) return Promise.resolve(_EXT_COLECCIONES_DATA);
   if (_EXT_COLECCIONES_PROMISE) return _EXT_COLECCIONES_PROMISE;
-  _EXT_COLECCIONES_PROMISE = fetch('./data/colecciones.json?v=316')
+  _EXT_COLECCIONES_PROMISE = fetch('./data/colecciones.json?v=320')
     .then(r => (r.ok ? r.json() : null))
     .then(data => {
       if (data && data.categorias) {
