@@ -422,7 +422,6 @@ function verificarYMostrarPromptDiscoCompletado() {
   const titEl = document.getElementById('prompt-album-titulo');
   const artEl = document.getElementById('prompt-album-artista');
   const infoEl = document.getElementById('prompt-album-pistas-info');
-  const fechaInp = document.getElementById('input-disco-detectado-fecha');
   const comInp = document.getElementById('input-disco-detectado-comentario');
   const btnGuardar = document.getElementById('btn-guardar-disco-detectado');
 
@@ -447,12 +446,41 @@ function verificarYMostrarPromptDiscoCompletado() {
     }
   }
 
-  if (fechaInp) {
-    fechaInp.value = fechaInicial;
+  const inpFechaSp = document.getElementById('input-fecha-spotify-disco');
+  const txtFechaSp = document.getElementById('txt-fecha-spotify-disco');
+  const btnFechaSp = document.getElementById('btn-trigger-fecha-spotify-disco');
+  const chkNoFechaSp = document.getElementById('chk-no-fecha-spotify-disco');
+  const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
+
+  if (chkNoFechaSp) {
+    chkNoFechaSp.checked = false;
+    chkNoFechaSp.onchange = () => {
+      if (btnFechaSp) btnFechaSp.classList.toggle('disabled', chkNoFechaSp.checked);
+      if (chkNoFechaSp.checked) {
+        if (inpFechaSp) inpFechaSp.value = '';
+        if (txtFechaSp) {
+          txtFechaSp.textContent = isEn ? 'Select date...' : 'Seleccionar fecha...';
+          txtFechaSp.classList.add('is-placeholder');
+        }
+      } else {
+        const fallbackHoy = fechaInicial || obtenerFechaLocalFormateada();
+        if (inpFechaSp && !inpFechaSp.value) inpFechaSp.value = fallbackHoy;
+        if (txtFechaSp && txtFechaSp.classList.contains('is-placeholder')) {
+          txtFechaSp.textContent = inpFechaSp?.value || fallbackHoy;
+          txtFechaSp.classList.remove('is-placeholder');
+        }
+      }
+    };
+  }
+  if (btnFechaSp) btnFechaSp.classList.remove('disabled');
+  if (inpFechaSp) inpFechaSp.value = fechaInicial;
+  if (txtFechaSp) {
+    txtFechaSp.removeAttribute('data-i18n');
+    txtFechaSp.textContent = fechaInicial;
+    txtFechaSp.classList.remove('is-placeholder');
   }
 
   // Actualizar banner conmemorativo y textos segun idioma
-  const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
   const bannerTit = document.getElementById('prompt-album-banner-title');
   const bannerSub = document.getElementById('prompt-album-banner-sub');
   const lblFecha = document.getElementById('lbl-prompt-disco-fecha');
@@ -462,22 +490,6 @@ function verificarYMostrarPromptDiscoCompletado() {
 
   renderizarEstrellasPromptAlbum(5.0);
   modal.style.display = 'flex';
-
-  // Integrar selector de fecha oficial de la app (flatpickr) con el modal ya visible
-  if (typeof flatpickr !== 'undefined') {
-    try {
-      if (window.fpDiscoDetectado) {
-        try { window.fpDiscoDetectado.destroy(); } catch (e) {}
-      }
-      window.fpDiscoDetectado = flatpickr('#input-disco-detectado-fecha', {
-        locale: (isEn ? 'default' : 'es'),
-        dateFormat: 'd/m/Y',
-        defaultDate: fechaInicial,
-        allowInput: false,
-        disableMobile: true
-      });
-    } catch (_) {}
-  }
 }
 
 function establecerFechaHoyDiscoDetectado() {
@@ -488,12 +500,16 @@ function establecerFechaHoyDiscoDetectado() {
     const y = now.getFullYear();
     return `${d}/${m}/${y}`;
   })();
-  const inp = document.getElementById('input-disco-detectado-fecha');
-  if (inp) {
-    inp.value = hoy;
-    if (window.fpDiscoDetectado) {
-      try { window.fpDiscoDetectado.setDate(hoy, true, 'd/m/Y'); } catch (e) {}
-    }
+  const inp = document.getElementById('input-fecha-spotify-disco');
+  const txt = document.getElementById('txt-fecha-spotify-disco');
+  const chk = document.getElementById('chk-no-fecha-spotify-disco');
+  const btn = document.getElementById('btn-trigger-fecha-spotify-disco');
+  if (chk) chk.checked = false;
+  if (btn) btn.classList.remove('disabled');
+  if (inp) inp.value = hoy;
+  if (txt) {
+    txt.textContent = hoy;
+    txt.classList.remove('is-placeholder');
   }
 }
 window.establecerFechaHoyDiscoDetectado = establecerFechaHoyDiscoDetectado;
@@ -508,14 +524,16 @@ function guardarDiscoDetectadoEnMediary() {
     btnGuardar.innerHTML = '<span>Guardando...</span>';
   }
 
-  const fechaInp = document.getElementById('input-disco-detectado-fecha');
+  const fechaInp = document.getElementById('input-fecha-spotify-disco');
+  const chkNoFecha = document.getElementById('chk-no-fecha-spotify-disco');
   const comInp = document.getElementById('input-disco-detectado-comentario');
 
+  const sinFecha = Boolean(chkNoFecha && chkNoFecha.checked);
   let fechaVal = (fechaInp && fechaInp.value) ? fechaInp.value.trim() : '';
-  if (!fechaVal) fechaVal = obtenerFechaLocalFormateada();
+  if (!sinFecha && !fechaVal) fechaVal = obtenerFechaLocalFormateada();
 
-  let fechaFormateada = fechaVal;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(fechaVal)) {
+  let fechaFormateada = sinFecha ? 'Sin fecha' : fechaVal;
+  if (!sinFecha && /^\d{4}-\d{2}-\d{2}$/.test(fechaVal)) {
     const [y, m, d] = fechaVal.split('-');
     fechaFormateada = `${d}/${m}/${y}`;
   }

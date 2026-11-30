@@ -2791,14 +2791,26 @@
       </div>
     </div>
 
-    <!-- Selector de Fecha estándar y limpio con botón Hoy -->
+    <!-- Selector de Fecha oficial de Mediary -->
     <div class="form-group" style="margin:0;">
-      <label id="lbl-prompt-disco-fecha" style="font-size:0.8rem; font-weight:700; color:var(--muted); margin-bottom:6px; display:block;" data-i18n="sp_album_date_lbl">
-        NoneFecha de escucha:
+      <label id="lbl-prompt-disco-fecha" class="fecha-section-title" style="display:block; margin-bottom:6px;" data-i18n="sp_album_date_lbl">
+        Fecha de escucha:
       </label>
-      <div class="date-input-group">
-        <input type="text" id="input-disco-detectado-fecha" class="form-input date-input" readonly placeholder="dd/mm/aaaa" data-i18n-placeholder="ph_date_format">
-        <button type="button" class="btn-today-pill btn-today-input" onclick="establecerFechaHoyDiscoDetectado()" title="Poner fecha de hoy" data-i18n="btn_today" data-i18n-title="title_today_date"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;margin-right:3px;"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5m-9-3h.008v.008H12v-.008ZM12 15h.008v.008H12V15Zm0 2.25h.008v.008H12v-.008ZM9.75 15h.008v.008H9.75V15Zm0 2.25h.008v.008H9.75v-.008ZM7.5 15h.008v.008H7.5V15Zm0 2.25h.008v.008H7.5v-.008Zm6.75-4.5h.008v.008h-.008v-.008Zm0 2.25h.008v.008h-.008V15Zm0 2.25h.008v.008h-.008v-.008Zm2.25-4.5h.008v.008H16.5v-.008Zm0 2.25h.008v.008H16.5V15Z"/></svg>Hoy</button>
+      <div class="fecha-row-2col">
+        <div class="fecha-col-btn">
+          <button type="button" class="btn-fecha-custom" id="btn-trigger-fecha-spotify-disco" onclick="abrirCalendarioMediary('spotify-disco')">
+            <svg class="h-icon icon-calendar-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg>
+            <span class="btn-fecha-txt" id="txt-fecha-spotify-disco" data-i18n="ph_select_date">Seleccionar fecha...</span>
+            <svg class="h-icon icon-chevron-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+          </button>
+          <input type="hidden" id="input-fecha-spotify-disco" value="">
+        </div>
+        <div class="fecha-col-noreg-right">
+          <label for="chk-no-fecha-spotify-disco" class="chk-no-reg-label">
+            <input type="checkbox" id="chk-no-fecha-spotify-disco">
+            <span data-i18n="chk_no_register">No registrar</span>
+          </label>
+        </div>
       </div>
     </div>
 
@@ -3106,12 +3118,12 @@
   <script defer src="./js/features/home.js?v=327"></script>
   <script defer src="./js/features/stats.js?v=326"></script>
   <script defer src="./js/features/settings.js?v=290"></script>
-  <script defer src="./js/integrations/spotify.js"></script>
+  <script defer src="./js/integrations/spotify.js?v=343"></script>
   <script defer src="./js/integrations/steam.js"></script>
   <script defer src="./js/integrations/lastfm.js"></script>
   <script defer src="./js/integrations/playstation.js"></script>
   <script defer src="./js/features/navigation.js?v=342"></script>
-  <script defer src="./js/features/catalog.js?v=340"></script>
+  <script defer src="./js/features/catalog.js?v=343"></script>
   <script defer src="./js/features/discover-extra.js?v=337"></script>
   <script defer src="./js/features/calendar.js?v=326"></script>
   <script defer src="./js/main.js?v=330"></script>

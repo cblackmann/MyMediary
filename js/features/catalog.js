@@ -22,7 +22,7 @@ function abrirCalendarioMediary(seccion = 'inicio') {
   calSeccionActiva = seccion;
   cerrarMenuModoCalendario();
 
-  const chkNoId = seccion === 'inicio' ? 'chk-no-fecha' : (seccion === 'fin' ? 'chk-no-fecha-fin' : (seccion === 'edit-inicio' ? 'chk-no-fecha-edit-inicio' : (seccion === 'edit-fin' ? 'chk-no-fecha-edit-fin' : (seccion === 'swipe-reg' ? 'chk-no-fecha-swipe-reg' : ''))));
+  const chkNoId = seccion === 'inicio' ? 'chk-no-fecha' : (seccion === 'fin' ? 'chk-no-fecha-fin' : (seccion === 'edit-inicio' ? 'chk-no-fecha-edit-inicio' : (seccion === 'edit-fin' ? 'chk-no-fecha-edit-fin' : (seccion === 'swipe-reg' ? 'chk-no-fecha-swipe-reg' : (seccion === 'spotify-disco' ? 'chk-no-fecha-spotify-disco' : '')))));
   const chkNo = chkNoId ? document.getElementById(chkNoId) : null;
   if (chkNo && chkNo.checked) {
     chkNo.checked = false;
