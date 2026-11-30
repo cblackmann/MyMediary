@@ -1812,6 +1812,7 @@ function renderizarDiscoverVista(forzar = false) {
     else keysPermitidas = ['libros'];
   }
   const discFrag = document.createDocumentFragment();
+  let primeraSeccionRenderizada = false;
   secciones.forEach(sec => {
     if (!keysPermitidas.includes(sec.key)) return;
     let items = estado.discoverData[sec.key] || [];
@@ -1842,7 +1843,8 @@ function renderizarDiscoverVista(forzar = false) {
 
     if (!estado.discoverLimites || typeof estado.discoverLimites !== 'object') estado.discoverLimites = {};
     const limite = estado.discoverLimites[sec.key] || 24;
-    const incluirColecciones = sec.key === 'peliculas';
+    const incluirColecciones = !primeraSeccionRenderizada;
+    primeraSeccionRenderizada = true;
     const cantProductos = incluirColecciones ? Math.max(1, limite - 1) : limite;
     const itemsVisibles = poolFinal.slice(0, cantProductos);
     registrarDiscoverVistos(sec.key, itemsVisibles);
