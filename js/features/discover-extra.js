@@ -538,8 +538,8 @@ function abrirColeccionDiscover(col, pushNav = true) {
           e.stopPropagation();
           if (miReg && typeof abrirEditorRegistroCompleto === 'function') {
             abrirEditorRegistroCompleto(miReg.id);
-          } else if (typeof registrarDirectoDesdeDiscover === 'function') {
-            registrarDirectoDesdeDiscover(itemConCat);
+          } else {
+            abrirModalRegistroRapidoSwipe(itemConCat, () => abrirColeccionDiscover(col, false));
           }
         };
       }
@@ -817,7 +817,7 @@ function swipeAccionLike() {
   renderizarTarjetaSwipeActual();
 }
 
-function abrirModalRegistroRapidoSwipe(item) {
+function abrirModalRegistroRapidoSwipe(item, onSavedCallback = null) {
   if (!item) return;
   const modal = document.getElementById('modal-edicion');
   const tituloEl = document.getElementById('modal-titulo');
@@ -825,59 +825,37 @@ function abrirModalRegistroRapidoSwipe(item) {
   const btnConfirm = document.getElementById('btn-modal-confirmar');
   if (!modal || !tituloEl || !contEl || !btnConfirm) return;
 
-  const l = (typeof userPrefs !== 'undefined' && userPrefs.lang) || 'es';
   const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const tit = item.tituloOriginal || item.titulo || '';
-  const phFecha = tLang('dd/mm/aaaa', 'dd/mm/yyyy');
   const hoy = new Date();
   const hoyStr = `${String(hoy.getDate()).padStart(2, '0')}/${String(hoy.getMonth() + 1).padStart(2, '0')}/${hoy.getFullYear()}`;
+  const phSinFecha = tLang('Seleccionar fecha...', 'Select date...');
 
   tituloEl.textContent = tLang('Registro rápido', 'Quick Log');
   contEl.innerHTML = `
-    <div style="margin-bottom:12px;">
+    <div style="margin-bottom:14px;">
       <div style="font-size:0.95rem; font-weight:700; color:var(--text);">${esc(tit)}</div>
       <div style="font-size:0.78rem; color:var(--muted);">${esc(item.creador || '')}${item.anio ? ` (${esc(item.anio)})` : ''}</div>
     </div>
 
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
-      <span style="font-size:0.8rem;color:var(--muted);font-weight:600;">${tLang('Fecha:', 'Date:')}</span>
-      <div class="date-precision-tabs" id="swipe-prec-tabs">
-        <button type="button" class="date-prec-btn active" data-prec="dia">${tLang('Día', 'Day')}</button>
-        <button type="button" class="date-prec-btn" data-prec="semana">${tLang('Semana', 'Week')}</button>
-        <button type="button" class="date-prec-btn" data-prec="mes">${tLang('Mes', 'Month')}</button>
-        <button type="button" class="date-prec-btn" data-prec="anio">${tLang('Año', 'Year')}</button>
+    <div style="margin-bottom:14px;">
+      <label class="fecha-section-title" style="display:block; margin-bottom:6px;">${tLang('Fecha:', 'Date:')}</label>
+      <div class="fecha-row-2col">
+        <div class="fecha-col-btn">
+          <button type="button" class="btn-fecha-custom" id="btn-trigger-fecha-swipe-reg" onclick="abrirCalendarioMediary('swipe-reg')">
+            <svg class="h-icon icon-calendar-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg>
+            <span class="btn-fecha-txt" id="txt-fecha-swipe-reg">${hoyStr}</span>
+            <svg class="h-icon icon-chevron-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+          </button>
+          <input type="hidden" id="input-fecha-swipe-reg" value="${hoyStr}">
+        </div>
+        <div class="fecha-col-noreg-right">
+          <label for="chk-no-fecha-swipe-reg" class="chk-no-reg-label">
+            <input type="checkbox" id="chk-no-fecha-swipe-reg">
+            <span>${tLang('No registrar', 'Do not log')}</span>
+          </label>
+        </div>
       </div>
-    </div>
-
-    <div id="swipe-wrap-prec-dia" style="margin-bottom:10px;">
-      <div style="display:flex; gap:8px; align-items:center;">
-        <input type="text" id="swipe-reg-fecha-dia" class="form-input date-input" placeholder="${phFecha}" value="${hoyStr}" style="flex:1;">
-        <button type="button" class="btn-today-pill btn-today-input" id="btn-swipe-fecha-hoy" style="height:38px; padding:0 12px;">${tLang('Hoy', 'Today')}</button>
-      </div>
-    </div>
-
-    <div id="swipe-wrap-prec-semana" style="display:none;margin-bottom:10px;">
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <div style="flex:1;min-width:85px;"><label style="font-size:0.74rem;color:var(--muted);">${tLang('Año:', 'Year:')}</label><select id="swipe-sel-sem-anio" class="form-input" style="height:38px;padding:4px 8px;"></select></div>
-        <div style="flex:1.2;min-width:105px;"><label style="font-size:0.74rem;color:var(--muted);">${tLang('Mes:', 'Month:')}</label><select id="swipe-sel-sem-mes" class="form-input" style="height:38px;padding:4px 8px;"></select></div>
-        <div style="flex:1.8;min-width:150px;"><label style="font-size:0.74rem;color:var(--muted);">${tLang('Semana:', 'Week:')}</label><select id="swipe-sel-sem-num" class="form-input" style="height:38px;padding:4px 8px;"></select></div>
-      </div>
-    </div>
-
-    <div id="swipe-wrap-prec-mes" style="display:none;margin-bottom:10px;">
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <div style="flex:1.2;min-width:120px;"><label style="font-size:0.74rem;color:var(--muted);">${tLang('Mes:', 'Month:')}</label><select id="swipe-sel-mes-nombre" class="form-input" style="height:38px;padding:4px 8px;"></select></div>
-        <div style="flex:1;min-width:95px;"><label style="font-size:0.74rem;color:var(--muted);">${tLang('Año:', 'Year:')}</label><select id="swipe-sel-mes-anio" class="form-input" style="height:38px;padding:4px 8px;"></select></div>
-      </div>
-    </div>
-
-    <div id="swipe-wrap-prec-anio" style="display:none;margin-bottom:10px;">
-      <label style="font-size:0.74rem;color:var(--muted);">${tLang('Año:', 'Year:')}</label><select id="swipe-sel-solo-anio" class="form-input" style="height:38px;padding:4px 8px;max-width:160px;"></select>
-    </div>
-
-    <div class="checkbox-row" style="margin-bottom:14px;">
-      <input type="checkbox" id="swipe-reg-sin-fecha">
-      <label for="swipe-reg-sin-fecha">${tLang('Sin fecha', 'No date')}</label>
     </div>
 
     <div style="margin-bottom:12px;">
@@ -894,81 +872,20 @@ function abrirModalRegistroRapidoSwipe(item) {
     </div>
   `;
 
-  let precActual = 'dia';
-  const tabs = contEl.querySelectorAll('#swipe-prec-tabs .date-prec-btn');
-  const wraps = {
-    dia: document.getElementById('swipe-wrap-prec-dia'),
-    semana: document.getElementById('swipe-wrap-prec-semana'),
-    mes: document.getElementById('swipe-wrap-prec-mes'),
-    anio: document.getElementById('swipe-wrap-prec-anio')
-  };
-  tabs.forEach(btn => {
-    btn.onclick = () => {
-      precActual = btn.dataset.prec || 'dia';
-      tabs.forEach(b => b.classList.toggle('active', b === btn));
-      Object.entries(wraps).forEach(([k, el]) => {
-        if (el) el.style.display = (k === precActual) ? 'block' : 'none';
-      });
-    };
-  });
-
-  const anios = typeof obtenerListaAniosFechaAproximada === 'function' ? obtenerListaAniosFechaAproximada() : [hoy.getFullYear(), hoy.getFullYear() - 1];
-  const mesesEs = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-  const mesesEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  const mesesDisp = l === 'en' ? mesesEn : mesesEs;
-
-  const semAnio = document.getElementById('swipe-sel-sem-anio');
-  const semMes = document.getElementById('swipe-sel-sem-mes');
-  const semNum = document.getElementById('swipe-sel-sem-num');
-  const poblarSemSwipe = () => {
-    if (!semAnio || !semMes || !semNum) return;
-    const y = Number(semAnio.value) || hoy.getFullYear();
-    const m = Number(semMes.value) || 0;
-    const daysInM = new Date(y, m + 1, 0).getDate();
-    const opts = [];
-    for (let dStart = 1; dStart <= daysInM; dStart += 7) {
-      const dEnd = Math.min(daysInM, dStart + 6);
-      const s1 = `${String(dStart).padStart(2, '0')}/${String(m + 1).padStart(2, '0')}/${y}`;
-      const s2 = `${String(dEnd).padStart(2, '0')}/${String(m + 1).padStart(2, '0')}/${y}`;
-      opts.push(`<option value="${s1} ➔ ${s2}">${s1} ➔ ${s2}</option>`);
-    }
-    semNum.innerHTML = opts.join('');
-  };
-  if (semAnio && semMes) {
-    semAnio.innerHTML = anios.map(a => `<option value="${a}">${a}</option>`).join('');
-    semMes.innerHTML = mesesDisp.map((m, idx) => `<option value="${idx}" ${idx === hoy.getMonth() ? 'selected' : ''}>${m}</option>`).join('');
-    poblarSemSwipe();
-    semAnio.onchange = poblarSemSwipe;
-    semMes.onchange = poblarSemSwipe;
-  }
-
-  const mesNom = document.getElementById('swipe-sel-mes-nombre');
-  const mesAnio = document.getElementById('swipe-sel-mes-anio');
-  if (mesNom && mesAnio) {
-    mesNom.innerHTML = mesesEs.map((m, idx) => `<option value="${m}" ${idx === hoy.getMonth() ? 'selected' : ''}>${mesesDisp[idx]}</option>`).join('');
-    mesAnio.innerHTML = anios.map(a => `<option value="${a}">${a}</option>`).join('');
-  }
-  const soloAnio = document.getElementById('swipe-sel-solo-anio');
-  if (soloAnio) soloAnio.innerHTML = anios.map(a => `<option value="${a}">${a}</option>`).join('');
-
-  let fpSwipe = null;
-  if (typeof flatpickr !== 'undefined') {
-    fpSwipe = flatpickr('#swipe-reg-fecha-dia', {
-      locale: (l === 'en' ? 'default' : 'es'),
-      dateFormat: 'd/m/Y',
-      allowInput: false,
-      disableMobile: true,
-      defaultDate: hoyStr
-    });
-  }
-  const btnHoy = document.getElementById('btn-swipe-fecha-hoy');
-  if (btnHoy) {
-    btnHoy.onclick = () => {
-      const inp = document.getElementById('swipe-reg-fecha-dia');
-      if (fpSwipe) fpSwipe.setDate(new Date(), true);
-      else if (inp) inp.value = hoyStr;
-      const chk = document.getElementById('swipe-reg-sin-fecha');
-      if (chk) chk.checked = false;
+  const chkSinFecha = document.getElementById('chk-no-fecha-swipe-reg');
+  if (chkSinFecha) {
+    chkSinFecha.onchange = () => {
+      const btnT = document.getElementById('btn-trigger-fecha-swipe-reg');
+      const inpF = document.getElementById('input-fecha-swipe-reg');
+      const txtF = document.getElementById('txt-fecha-swipe-reg');
+      if (btnT) btnT.classList.toggle('disabled', chkSinFecha.checked);
+      if (chkSinFecha.checked) {
+        if (inpF) inpF.value = '';
+        if (txtF) { txtF.textContent = phSinFecha; txtF.classList.add('is-placeholder'); }
+      } else {
+        if (inpF && !inpF.value) inpF.value = hoyStr;
+        if (txtF && txtF.classList.contains('is-placeholder')) { txtF.textContent = hoyStr; txtF.classList.remove('is-placeholder'); }
+      }
     };
   }
 
@@ -1004,19 +921,9 @@ function abrirModalRegistroRapidoSwipe(item) {
   btnConfirm.textContent = tLang('Guardar registro', 'Save log');
   btnConfirm.disabled = false;
   btnConfirm.onclick = () => {
-    const sinF = document.getElementById('swipe-reg-sin-fecha')?.checked;
-    let fechaGuardar = 'Sin fecha';
-    if (!sinF) {
-      if (precActual === 'dia') {
-        fechaGuardar = (document.getElementById('swipe-reg-fecha-dia')?.value || '').trim() || hoyStr;
-      } else if (precActual === 'semana') {
-        fechaGuardar = document.getElementById('swipe-sel-sem-num')?.value || hoyStr;
-      } else if (precActual === 'mes') {
-        fechaGuardar = `${document.getElementById('swipe-sel-mes-nombre')?.value || mesesEs[hoy.getMonth()]} ${document.getElementById('swipe-sel-mes-anio')?.value || hoy.getFullYear()}`;
-      } else if (precActual === 'anio') {
-        fechaGuardar = String(document.getElementById('swipe-sel-solo-anio')?.value || hoy.getFullYear());
-      }
-    }
+    const sinF = document.getElementById('chk-no-fecha-swipe-reg')?.checked;
+    const rawFecha = (document.getElementById('input-fecha-swipe-reg')?.value || '').trim();
+    const fechaGuardar = sinF ? 'Sin fecha' : (rawFecha || 'Sin fecha');
 
     const rawCom = (document.getElementById('swipe-reg-comentario')?.value || '').trim();
     const comFinal = typeof asegurarPuntoFinal === 'function' ? asegurarPuntoFinal(rawCom) : rawCom;
@@ -1061,13 +968,18 @@ function abrirModalRegistroRapidoSwipe(item) {
       const delta = payload.calificacion >= 4 ? 4 : (payload.calificacion > 0 && payload.calificacion < 2.5 ? -2 : 2);
       actualizarAlgoritmoSwipePorCreador(item.creador, delta);
 
-      const idx = _swipeState.deck.findIndex(x => _normSwipeKey(x.tituloOriginal || x.titulo) === _normSwipeKey(tit));
-      if (idx >= 0) _swipeState.deck.splice(idx, 1);
       if (typeof cerrarModal === 'function') cerrarModal();
       else modal.style.display = 'none';
 
-      if (_swipeState.deck.length < 3) recargarMasParaSwipe();
-      renderizarTarjetaSwipeActual();
+      if (typeof onSavedCallback === 'function') {
+        onSavedCallback();
+      } else {
+        const idx = _swipeState.deck.findIndex(x => _normSwipeKey(x.tituloOriginal || x.titulo) === _normSwipeKey(tit));
+        if (idx >= 0) _swipeState.deck.splice(idx, 1);
+        if (_swipeState.deck.length < 3) recargarMasParaSwipe();
+        renderizarTarjetaSwipeActual();
+      }
+
       if (typeof mostrarToastPersonalizado === 'function') {
         mostrarToastPersonalizado(tLang('¡Registrado! Recomendaciones actualizadas', 'Logged! Recommendations updated'));
       }
@@ -1139,7 +1051,7 @@ function renderizarTarjetaSwipeActual() {
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6l12 12"/></svg>
         </button>
         <button type="button" class="swipe-btn swipe-btn-skip" id="btn-swipe-skip" title="${tLang('Saltar', 'Skip')}">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z"/><path d="M19.5 5.25v13.5"/></svg>
         </button>
         <button type="button" class="swipe-btn swipe-btn-quick" id="btn-swipe-quick-log" title="${tLang('Registro rápido', 'Quick log')}">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
