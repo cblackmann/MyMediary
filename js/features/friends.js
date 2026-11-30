@@ -44,7 +44,9 @@ function obtenerAmigosActividadItem(it, catFallback) {
     if (!k) return;
     const lista = estado.amigosActividad[k] || [];
     lista.forEach(act => {
-      const uKey = `${act.amigoEmail || act.amigo}_${act.tipo}`;
+      const uKey = act.tipo === 'visto'
+        ? `${act.amigoEmail || act.amigo}_visto_${act.recordId || act.fechaFin || ''}`
+        : `${act.amigoEmail || act.amigo}_${act.tipo}`;
       if (!vistos.has(uKey)) {
         vistos.add(uKey);
         encontrados.push(act);

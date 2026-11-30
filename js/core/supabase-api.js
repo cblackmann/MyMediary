@@ -997,7 +997,24 @@ return { exito: true }; } catch (e) { return { exito: false, error: e.toString()
 }, async obtenerDatosSerieInfo(showId, numTemp) { try { const seasons = await getJson_(`https://api.tvmaze.com/shows/${showId}/seasons`); if (seasons?.length) { const s = seasons.find(x => Number(x.number) === Number(numTemp));
 return { anioFinTemp: (s?.endDate || s?.premiereDate || '').substring(0, 4), totalTemporadas: seasons.length }; }
 } catch (e) {}
-return { anioFinTemp: '', totalTemporadas: 0 }; }, async buscarPortadaGenerica(t, cr, cat) { if (!t) return ''; const q = encodeURIComponent(t.trim()), qC = encodeURIComponent(`${t} ${cr || ''}`.trim()); try { if (cat === 'Peliculas' || cat === 'Documentales') {
+return { anioFinTemp: '', totalTemporadas: 0 }; }, async obtenerEpisodiosTemporada(tmdbId, seasonNumber) {
+  if (!tmdbId || !seasonNumber) return [];
+  try {
+    const isEn = (typeof getLang_ === 'function' && getLang_() === 'en');
+    const tmdbLang = isEn ? 'en-US' : 'es-ES';
+    const data = await getJson_(`https://api.themoviedb.org/3/tv/${tmdbId}/season/${seasonNumber}?api_key=${TMDB_K}&language=${tmdbLang}`);
+    return (data?.episodes || []).map(ep => ({
+      episodeNumber: ep.episode_number,
+      name: ep.name || '',
+      airDate: ep.air_date || '',
+      runtime: ep.runtime || 0,
+      rating5: ep.vote_average ? Number(ep.vote_average) / 2 : 0,
+      overview: ep.overview || ''
+    }));
+  } catch (_) {
+    return [];
+  }
+}, async buscarPortadaGenerica(t, cr, cat) { if (!t) return ''; const q = encodeURIComponent(t.trim()), qC = encodeURIComponent(`${t} ${cr || ''}`.trim()); try { if (cat === 'Peliculas' || cat === 'Documentales') {
 const d = await getJson_(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_K}&query=${q}`); if (d?.results?.[0]?.poster_path) return `https://image.tmdb.org/t/p/w185${d.results[0].poster_path}`; if (cat === 'Documentales') { const dt = await getJson_(`https://api.tvmaze.com/search/shows?q=${q}`); if (dt?.[0]?.show?.image) return dt[0].show.image.original || dt[0].show.image.medium || ''; } } else if (cat === 'Series') {
 const d = await getJson_(`https://api.tvmaze.com/search/shows?q=${q}`); if (d?.[0]?.show?.image) return d[0].show.image.original || d[0].show.image.medium || ''; } else if (cat === 'Musica') { const it = await getJson_(`https://itunes.apple.com/search?term=${qC}&entity=album&limit=1`);
 if (it?.results?.[0]?.artworkUrl100) return it.results[0].artworkUrl100.replace('100x100bb', '600x600bb'); const d = await getJson_(`https://api.deezer.com/search?q=${qC}&limit=1`); return d?.data?.[0]?.album?.cover_big || d?.data?.[0]?.artist?.picture_big || ''; } else if (cat === 'Juegos') {
@@ -1201,6 +1218,20 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
           if (res.protagonistas === noEsps && tmdbDet?.credits?.cast?.length) {
             res.protagonistas = tmdbDet.credits.cast.slice(0, 5).map(x => x.name).join(', ');
           }
+          res.tmdbId = tmdbTv.id;
+          if (Array.isArray(tmdbDet?.seasons)) {
+            res.seasons = tmdbDet.seasons
+              .filter(s => Number(s.season_number) > 0)
+              .map(s => ({
+                seasonNumber: Number(s.season_number),
+                name: s.name || '',
+                episodeCount: Number(s.episode_count) || 0,
+                airDate: s.air_date || '',
+                poster: s.poster_path ? `https://image.tmdb.org/t/p/w185${s.poster_path}` : '',
+                rating5: s.vote_average ? Number(s.vote_average) / 2 : 0,
+                overview: s.overview || ''
+              }));
+          }
         }
       }
     } else if (tipoFicha === 'discos') {
@@ -1282,6 +1313,84 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
       res.artista = titulo || creador;
       res.integrantes = integrantes;
       res.sinopsis = wikiRes?.extract || (artObj?.disambiguation ? tLang(`Artista musical (${artObj.disambiguation})`, `Music artist (${artObj.disambiguation})`) : tLang('Artista musical.', 'Music artist.'));
+      res.tipoMusica = 'artista';
+
+      try {
+        const [mbRgArt, itArtAlbums] = await Promise.all([
+          artObj?.id ? getJson_(`https://musicbrainz.org/ws/2/release-group?artist=${artObj.id}&type=album&fmt=json&limit=50`).catch(() => null) : Promise.resolve(null),
+          getJson_(`https://itunes.apple.com/search?term=${qArt}&entity=album&limit=40`).catch(() => null)
+        ]);
+        const normAlb = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\([^)]*\)|\[[^\]]*\]/g, '').replace(/[^a-z0-9]/g, '');
+        const itList = (itArtAlbums?.results || []).filter(al => {
+          const aName = normAlb(al.artistName);
+          const targetName = normAlb(res.artista);
+          return !targetName || aName.includes(targetName) || targetName.includes(aName);
+        });
+        const itMap = new Map();
+        itList.forEach(al => {
+          const k = normAlb(al.collectionName);
+          if (k && !itMap.has(k)) itMap.set(k, al);
+        });
+
+        let studioAlbums = [];
+        const mbRgs = (mbRgArt?.['release-groups'] || []).filter(rg => {
+          const pType = (rg['primary-type'] || '').toLowerCase();
+          const secTypes = rg['secondary-types'] || [];
+          return pType === 'album' && secTypes.length === 0;
+        });
+
+        if (mbRgs.length) {
+          const seenAlb = new Set();
+          mbRgs.forEach(rg => {
+            const k = normAlb(rg.title);
+            if (!k || seenAlb.has(k)) return;
+            seenAlb.add(k);
+            const itMatch = itMap.get(k);
+            const fecha = rg['first-release-date'] || (itMatch?.releaseDate ? itMatch.releaseDate.split('T')[0] : '');
+            const anioAlb = fecha ? fecha.substring(0, 4) : '';
+            const posterAlb = itMatch?.artworkUrl100
+              ? itMatch.artworkUrl100.replace('100x100bb', '300x300bb')
+              : `https://coverartarchive.org/release-group/${rg.id}/front-250`;
+            studioAlbums.push({
+              titulo: rg.title,
+              anio: anioAlb,
+              fecha,
+              poster: posterAlb,
+              mbId: rg.id,
+              rating5: 0,
+              spotifyUrl: `https://open.spotify.com/search/${encodeURIComponent(`${res.artista} ${rg.title}`)}`
+            });
+          });
+        } else if (itList.length) {
+          const seenAlb = new Set();
+          itList.forEach(al => {
+            const nameRaw = al.collectionName || '';
+            if (/\b(live|greatest hits|best of|anthology|compilation|deluxe|remaster|remix)\b/i.test(nameRaw)) return;
+            const k = normAlb(nameRaw);
+            if (!k || seenAlb.has(k)) return;
+            seenAlb.add(k);
+            const fecha = al.releaseDate ? al.releaseDate.split('T')[0] : '';
+            studioAlbums.push({
+              titulo: nameRaw,
+              anio: fecha ? fecha.substring(0, 4) : '',
+              fecha,
+              poster: (al.artworkUrl100 || '').replace('100x100bb', '300x300bb'),
+              mbId: '',
+              rating5: 0,
+              spotifyUrl: `https://open.spotify.com/search/${encodeURIComponent(`${res.artista} ${nameRaw}`)}`
+            });
+          });
+        }
+
+        studioAlbums.sort((a, b) => {
+          const fa = a.fecha || a.anio || '9999';
+          const fb = b.fecha || b.anio || '9999';
+          return fa.localeCompare(fb);
+        });
+        res.studioAlbums = studioAlbums;
+      } catch (_) {
+        res.studioAlbums = [];
+      }
     } else if (tipoFicha === 'juegos') {
       const [steamSearch, igdbData, rawgSearch] = await Promise.all([
         getSteamJson_(`https://store.steampowered.com/api/storesearch/?term=${q}&l=${steamLang}&cc=US`).catch(() => null),
@@ -2001,11 +2110,12 @@ async obtenerActividadAmigos(userEmail) {
                 horas: r.horas || '',
                 fechaInicio: sanitizarFechaFrontend(r.fecha_inicio || r.fechaInicio),
                 fechaFin: sanitizarFechaFrontend(r.fecha_fin || r.fechaFin),
+                createdAt: r.created_at || '',
                 recordId: r.id
               };
               [k1, k2, k3].filter(Boolean).forEach(k => {
                 if (!mapa[k]) mapa[k] = [];
-                if (!mapa[k].some(x => x.amigoEmail === aEmail && x.tipo === 'visto')) {
+                if (!mapa[k].some(x => x.recordId && itemData.recordId && x.recordId === itemData.recordId)) {
                   mapa[k].push(itemData);
                 }
               });

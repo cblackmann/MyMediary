@@ -263,6 +263,51 @@ function obtenerColeccionesParaCategoria() {
   return COLECCIONES_DISCOVER_BASE[key] || [];
 }
 
+async function buscarColeccionesDeProducto(item, cat, sub) {
+  if (!item) return [];
+  await cargarColeccionesExternasBot().catch(() => null);
+  const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s*\(\d{4}\)$/, '').replace(/[^a-z0-9]/g, '');
+  const candTits = new Set([norm(item.tituloOriginal), norm(item.titulo), norm(item.tituloIngles)].filter(Boolean));
+  const candCreador = norm(item.creador);
+  if (!candTits.size) return [];
+
+  let key = cat || 'Peliculas';
+  if (cat === 'Lecturas') {
+    const subL = String(sub || '').toLowerCase();
+    if (subL.includes('cómic') || subL.includes('comic')) key = 'Comics';
+    else if (subL.includes('manga')) key = 'Mangas';
+    else key = 'Libros';
+  }
+  const extCols = (_EXT_COLECCIONES_DATA?.categorias?.[key]) || [];
+  const baseCols = COLECCIONES_DISCOVER_BASE[key] || [];
+  const todas = extCols.length ? extCols : baseCols;
+  const matches = [];
+  const seenIds = new Set();
+
+  todas.forEach(col => {
+    if (!col || seenIds.has(col.id)) return;
+    let found = false;
+    if (Array.isArray(col.items) && col.items.length) {
+      found = col.items.some(ci => {
+        const k1 = norm(ci.tituloOriginal || ci.titulo);
+        const k2 = norm(ci.titulo);
+        const k3 = norm(ci.tituloIngles);
+        return (k1 && candTits.has(k1)) || (k2 && candTits.has(k2)) || (k3 && candTits.has(k3));
+      });
+    }
+    if (!found && col.tipo === 'Creador' && candCreador && col.query) {
+      const qN = norm(col.query);
+      if (qN && (candCreador.includes(qN) || qN.includes(candCreador))) found = true;
+    }
+    if (found) {
+      seenIds.add(col.id);
+      matches.push(col);
+    }
+  });
+  return matches;
+}
+window.buscarColeccionesDeProducto = buscarColeccionesDeProducto;
+
 function obtenerCoverDeCategoriaDiscover() {
   const cat = estado.discoverIndiceCat || 'Peliculas';
   const sub = estado.discoverIndiceSub || '';
@@ -1061,9 +1106,9 @@ function abrirModalRegistroRapidoSwipe(item, onSavedCallback = null) {
       comentario: comFinal,
       poster: item.poster || '',
       horas: '',
-      esTemporadaUnica: false,
-      numTempActual: '',
-      totalTempOficiales: '',
+      esTemporadaUnica: !!item.esTemporadaUnica,
+      numTempActual: item.numTempActual || '',
+      totalTempOficiales: item.totalTempOficiales || '',
       esRewatch: false
     };
 

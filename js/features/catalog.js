@@ -1374,8 +1374,9 @@ function cerrarDetalleProductoDiscover() {
 
 function formatearFechaDetalle(raw) {
   if (!raw) return '';
-  const s = String(raw).trim();
+  let s = String(raw).trim();
   if (!s || s === 'Sin fecha' || s === 'undefined' || (typeof esEnProgresoTexto === 'function' && esEnProgresoTexto(s))) return '';
+  if (/^\d{4}-\d{2}-\d{2}T/.test(s)) s = s.slice(0, 10);
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
     const [y, m, d] = s.split('-');
     return `${d}/${m}/${y}`;
@@ -1390,21 +1391,54 @@ function formatearFechaDetalle(raw) {
   return s;
 }
 
-function buscarRegistroUsuarioParaProducto(item) {
-  const regs = estado.registros || [];
-  if (!regs.length || !item) return null;
-  if (item.registroId) {
-    const byId = regs.find(r => String(r.id) === String(item.registroId));
-    if (byId) return byId;
+function _parseFechaSortTs(raw) {
+  if (!raw) return 0;
+  let s = String(raw).trim();
+  if (!s || s === 'Sin fecha' || s === 'undefined' || (typeof esEnProgresoTexto === 'function' && esEnProgresoTexto(s))) return 0;
+  if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+    const t = Date.parse(s);
+    return Number.isFinite(t) ? t : 0;
   }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    const [y, m, d] = s.split('-').map(Number);
+    return Date.UTC(y, m - 1, d);
+  }
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(s)) {
+    const [d, m, y] = s.split('/').map(Number);
+    return Date.UTC(y, m - 1, d);
+  }
+  if (/^\d{4}-\d{2}$/.test(s)) {
+    const [y, m] = s.split('-').map(Number);
+    return Date.UTC(y, m - 1, 1);
+  }
+  if (/^\d{4}$/.test(s)) {
+    return Date.UTC(Number(s), 0, 1);
+  }
+  const t = Date.parse(s);
+  return Number.isFinite(t) ? t : 0;
+}
+
+function buscarRegistrosUsuarioParaProducto(item) {
+  const regs = estado.registros || [];
+  if (!regs.length || !item) return [];
   const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s*\(\d{4}\)$/, '').replace(/[^a-z0-9]/g, '');
   const candKeys = new Set([norm(item.tituloOriginal), norm(item.titulo), norm(item.tituloIngles)].filter(Boolean));
-  if (!candKeys.size) return null;
   const itemCat = item.categoria || '';
-  return regs.find(r => {
+  const encontrados = regs.filter(r => {
+    if (item.registroId && String(r.id) === String(item.registroId)) return true;
+    if (!candKeys.size) return false;
     if (itemCat && r.categoria && r.categoria !== itemCat) return false;
-    return candKeys.has(norm(r.titulo)) || (r.subtitulo && candKeys.has(norm(r.subtitulo)));
-  }) || null;
+    return candKeys.has(norm(r.titulo)) || (r.tituloBase && candKeys.has(norm(r.tituloBase))) || (r.subtitulo && candKeys.has(norm(r.subtitulo)));
+  });
+  return encontrados.sort((a, b) => {
+    const ta = _parseFechaSortTs(a.fechaFin || a.fechaInicio || a.createdAt);
+    const tb = _parseFechaSortTs(b.fechaFin || b.fechaInicio || b.createdAt);
+    return tb - ta;
+  });
+}
+
+function buscarRegistroUsuarioParaProducto(item) {
+  return buscarRegistrosUsuarioParaProducto(item)[0] || null;
 }
 
 function renderEstrellasPromedioHtml(rating5) {
@@ -1461,24 +1495,11 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
   const anio = item.anio || '';
   const creadorInicial = item.creador || '';
   const sinopsisInicial = item.sinopsis || '';
-  const miReg = buscarRegistroUsuarioParaProducto(item);
+  const misRegs = buscarRegistrosUsuarioParaProducto(item);
   const enWl = typeof estaEnWatchlist === 'function' ? estaEnWatchlist(item) : false;
 
-  const lblYaVi = cat === 'Juegos'
-    ? tLang('Ya lo jugué', 'Already played')
-    : (cat === 'Musica'
-      ? tLang('Ya lo escuché', 'Already listened')
-      : (cat === 'Lecturas' ? tLang('Ya lo leí', 'Already read') : tLang('Ya la vi', 'Already watched')));
-
-  const lblCreador = cat === 'Peliculas'
-    ? tLang('Director', 'Director')
-    : (cat === 'Series'
-      ? tLang('Showrunner', 'Showrunner')
-      : (cat === 'Juegos'
-        ? tLang('Desarrolladora', 'Developer')
-        : (cat === 'Musica' ? tLang('Artista', 'Artist') : tLang('Autor', 'Author'))));
-
   const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const normTxt = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s*\(\d{4}\)$/, '').replace(/[^a-z0-9]/g, '');
   const fallbackPosterSvg = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='108' height='160' fill='%23334155'><rect width='100%' height='100%'/></svg>";
 
   const token = (window._prodDetailToken = (window._prodDetailToken || 0) + 1);
@@ -1504,14 +1525,14 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
     const relDate = det?.estreno || det?.fechaSalida || anio;
     addRow(tLang('Estreno', 'Release'), relDate);
 
-    if (cat === 'Peliculas') {
+    if (cat === 'Peliculas' || (cat === 'Documentales' && !sub.toLowerCase().includes('serie'))) {
       addRow(tLang('Director', 'Director'), det?.director || creadorInicial);
       addRow(tLang('Reparto', 'Cast'), det?.protagonista);
       addRow(tLang('Guion', 'Screenplay'), det?.escritor);
       addRow(tLang('Música', 'Music'), det?.compositor);
       addRow(tLang('Fotografía', 'Cinematography'), det?.fotografia);
       if (det?.duracionHoras) addRow(tLang('Duración', 'Runtime'), `${det.duracionHoras} h`);
-    } else if (cat === 'Series') {
+    } else if (cat === 'Series' || cat === 'Documentales') {
       addRow(tLang('Showrunner', 'Showrunner'), det?.showrunner || creadorInicial);
       addRow(tLang('Reparto', 'Cast'), det?.protagonistas);
       addRow(tLang('Guion', 'Writers'), det?.escritores);
@@ -1545,31 +1566,174 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
     return rows.join('');
   };
 
-  const renderFriendsHtml = () => {
+  const renderAvatarHtml = (av, altName) => {
+    if (av && (String(av).startsWith('http') || String(av).startsWith('data:'))) {
+      return `<img loading="lazy" decoding="async" src="${esc(av)}" alt="${esc(altName)}" class="prod-detail-friend-avatar-img">`;
+    }
+    return `<span>${esc(av || '🦊')}</span>`;
+  };
+
+  const renderUnifiedReviewsListHtml = (myList, friendList, emptyMessage) => {
+    const miAv = (typeof perfilUsuario !== 'undefined' && (perfilUsuario?.fotoPerfil || perfilUsuario?.avatar)) || '🦊';
+    const combined = [];
+
+    (myList || []).forEach(r => {
+      const rawF = r.fechaFin || r.fechaInicio || '';
+      combined.push({
+        isMine: true,
+        id: r.id,
+        user: tLang('Tú', 'You'),
+        avatar: miAv,
+        calificacion: Number(r.calificacion) || 0,
+        comentario: r.comentario || '',
+        fechaFmt: formatearFechaDetalle(r.fechaFin) || formatearFechaDetalle(r.fechaInicio) || '',
+        sortTs: _parseFechaSortTs(rawF || r.createdAt || '')
+      });
+    });
+
+    (friendList || []).forEach(a => {
+      if (a.tipo !== 'visto') return;
+      const rawF = a.fechaFin || a.fechaInicio || '';
+      combined.push({
+        isMine: false,
+        id: a.recordId || '',
+        user: a.amigo || '',
+        avatar: a.amigoAvatar || '🦊',
+        calificacion: Number(a.calificacion) || 0,
+        comentario: a.comentario || '',
+        fechaFmt: formatearFechaDetalle(a.fechaFin) || formatearFechaDetalle(a.fechaInicio) || '',
+        sortTs: _parseFechaSortTs(rawF || a.createdAt || '')
+      });
+    });
+
+    combined.sort((a, b) => (b.sortTs || 0) - (a.sortTs || 0));
+
+    if (!combined.length) {
+      return `<p class="prod-detail-reviews-empty">${esc(emptyMessage)}</p>`;
+    }
+
+    return `
+      <div class="prod-detail-friends-list">
+        ${combined.map(rev => {
+          const starsHtml = rev.calificacion > 0
+            ? `<div class="prod-detail-friend-stars">${'★'.repeat(Math.round(rev.calificacion))}${'☆'.repeat(Math.max(0, 5 - Math.round(rev.calificacion)))}</div>`
+            : '';
+          const commHtml = rev.comentario ? `<p class="prod-detail-friend-comment">"${esc(rev.comentario)}"</p>` : '';
+          const editBtnHtml = (rev.isMine && rev.id)
+            ? `<button type="button" class="btn-delete prod-detail-review-edit" data-reg-id="${esc(rev.id)}" title="${tLang('Editar registro', 'Edit entry')}" aria-label="${tLang('Editar registro', 'Edit entry')}"><svg class="h-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/></svg></button>`
+            : '';
+          return `
+            <div class="prod-detail-friend-item ${rev.isMine ? 'is-mine' : ''}">
+              <div class="prod-detail-friend-avatar">${renderAvatarHtml(rev.avatar, rev.user)}</div>
+              <div class="prod-detail-friend-body">
+                <div class="prod-detail-friend-head">
+                  <span class="prod-detail-friend-user">${esc(rev.user)}</span>
+                  <span class="prod-detail-friend-head-right">
+                    ${rev.fechaFmt ? `<span class="prod-detail-friend-date">${esc(rev.fechaFmt)}</span>` : ''}
+                    ${editBtnHtml}
+                  </span>
+                </div>
+                ${starsHtml}
+                ${commHtml}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  };
+
+  const renderWatchlistBubblesHtml = () => {
     if (typeof obtenerAmigosActividadItem !== 'function') return '';
-    const acts = obtenerAmigosActividadItem(item, cat).filter(a => a.tipo === 'visto');
-    if (!acts.length) return '';
+    const wlFriends = obtenerAmigosActividadItem(item, cat).filter(a => a.tipo === 'pendiente');
+    if (!wlFriends.length) return '';
+    return `
+      <div class="prod-detail-section prod-detail-wl-bubbles-section">
+        <div class="prod-detail-section-title">${tLang('En la watchlist de', "In friends' watchlist")}</div>
+        <div class="prod-detail-wl-bubbles-row">
+          ${wlFriends.map(a => `
+            <div class="prod-detail-wl-bubble" title="${esc(a.amigo)}">
+              <div class="prod-detail-wl-bubble-img">${renderAvatarHtml(a.amigoAvatar, a.amigo)}</div>
+              <span class="prod-detail-wl-bubble-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
+              </span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  };
+
+  const renderReviewsSectionHtml = () => {
+    const friendsActs = typeof obtenerAmigosActividadItem === 'function' ? obtenerAmigosActividadItem(item, cat) : [];
+    const emptyMsg = tLang('Nadie en tu círculo la ha visto aún', 'No one in your circle has seen this yet');
+    return `
+      <div class="prod-detail-section prod-detail-reviews-section">
+        <div class="prod-detail-section-title">${tLang('Reseñas y Comentarios', 'Reviews & Comments')}</div>
+        ${renderUnifiedReviewsListHtml(misRegs, friendsActs, emptyMsg)}
+      </div>
+    `;
+  };
+
+  const matchSeasonNumber = (regOrAct, seasonNum) => {
+    const num = Number(seasonNum);
+    if (!num) return false;
+    if (Number(regOrAct.numTempActual) === num) return true;
+    const texto = `${regOrAct.subtitulo || ''} ${regOrAct.titulo || ''}`.toLowerCase();
+    const re = new RegExp(`(?:temporada|season|temp\\.?|t|s)\\s*0*${num}(?!\\d)`, 'i');
+    return re.test(texto);
+  };
+
+  const renderSeasonsSectionHtml = (det) => {
+    const seasons = det?.seasons || [];
+    if (!seasons.length) return '';
+    const friendsAll = typeof obtenerAmigosActividadItem === 'function' ? obtenerAmigosActividadItem(item, cat) : [];
+    const baseRegs = buscarRegistrosUsuarioParaProducto({ ...item, categoria: cat });
     return `
       <div class="prod-detail-section">
-        <div class="prod-detail-section-title">${tLang('En tu círculo', 'From your friends')}</div>
-        <div class="prod-detail-friends-list">
-          ${acts.map(a => {
-            const fechaFmt = formatearFechaDetalle(a.fechaFin) || formatearFechaDetalle(a.fechaInicio) || '';
-            const starsHtml = a.calificacion ? `<div class="prod-detail-friend-stars">${'★'.repeat(Math.round(Number(a.calificacion)))}${'☆'.repeat(Math.max(0, 5 - Math.round(Number(a.calificacion))))}</div>` : '';
-            const commHtml = a.comentario ? `<p class="prod-detail-friend-comment">"${esc(a.comentario)}"</p>` : '';
-            const avHtml = a.amigoAvatar && (a.amigoAvatar.startsWith('http') || a.amigoAvatar.startsWith('data:'))
-              ? `<img loading="lazy" decoding="async" src="${esc(a.amigoAvatar)}" alt="${esc(a.amigo)}" class="prod-detail-friend-avatar-img">`
-              : `<span>${esc(a.amigoAvatar || '🦊')}</span>`;
+        <div class="prod-detail-section-title">${tLang('Temporadas', 'Seasons')}</div>
+        <div class="prod-detail-seasons-list">
+          ${seasons.map(s => {
+            const sYear = s.airDate ? s.airDate.substring(0, 4) : '';
+            const mySeasonRegs = baseRegs.filter(r => matchSeasonNumber(r, s.seasonNumber));
+            const friendSeasonActs = friendsAll.filter(a => a.tipo === 'visto' && matchSeasonNumber(a, s.seasonNumber));
+            const seasonLabel = s.name && !new RegExp(`^(temporada|season)\\s*${s.seasonNumber}$`, 'i').test(s.name.trim())
+              ? `${tLang('Temporada', 'Season')} ${s.seasonNumber} · ${s.name}`
+              : `${tLang('Temporada', 'Season')} ${s.seasonNumber}`;
+            const seasonReviewsHtml = renderUnifiedReviewsListHtml(
+              mySeasonRegs,
+              friendSeasonActs,
+              tLang('Sin reseñas para esta temporada aún', 'No reviews for this season yet')
+            );
             return `
-              <div class="prod-detail-friend-item">
-                <div class="prod-detail-friend-avatar">${avHtml}</div>
-                <div class="prod-detail-friend-body">
-                  <div class="prod-detail-friend-head">
-                    <span class="prod-detail-friend-user">${esc(a.amigo)}</span>
-                    ${fechaFmt ? `<span class="prod-detail-friend-date">${esc(fechaFmt)}</span>` : ''}
+              <div class="prod-detail-season-card" data-season-num="${s.seasonNumber}">
+                <div class="prod-detail-season-head" role="button" tabindex="0">
+                  ${s.poster ? `<img loading="lazy" src="${esc(s.poster)}" alt="${esc(seasonLabel)}" class="prod-detail-season-poster">` : ''}
+                  <div class="prod-detail-season-info">
+                    <div class="prod-detail-season-title">${esc(seasonLabel)}</div>
+                    <div class="prod-detail-season-meta">
+                      ${sYear ? `<span>${esc(sYear)}</span>` : ''}
+                      ${s.episodeCount ? `<span>· ${s.episodeCount} ${tLang('episodios', 'episodes')}</span>` : ''}
+                      ${s.rating5 ? `<span>· ${renderEstrellasPromedioHtml(s.rating5)}</span>` : ''}
+                    </div>
                   </div>
-                  ${starsHtml}
-                  ${commHtml}
+                  <div class="prod-detail-season-actions">
+                    <button type="button" class="btn-prod-mini-log" data-season-log="${s.seasonNumber}" title="${tLang('Registrar temporada', 'Log season')}" aria-label="${tLang('Registrar temporada', 'Log season')}">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
+                    </button>
+                    <span class="prod-detail-season-chevron">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                    </span>
+                  </div>
+                </div>
+                <div class="prod-detail-season-body" style="display:none;">
+                  <div class="prod-detail-season-episodes" data-episodes-box="${s.seasonNumber}">
+                    <div class="prod-detail-season-ep-loading">${tLang('Cargando episodios...', 'Loading episodes...')}</div>
+                  </div>
+                  <div class="prod-detail-season-reviews">
+                    <div class="prod-detail-season-subttl">${tLang('Reseñas y Comentarios', 'Reviews & Comments')}</div>
+                    ${seasonReviewsHtml}
+                  </div>
                 </div>
               </div>
             `;
@@ -1579,57 +1743,78 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
     `;
   };
 
-  const renderMyLogOrActionsHtml = () => {
-    if (miReg) {
-      const enProg = typeof esEnProgresoTexto === 'function' && esEnProgresoTexto(miReg.fechaFin);
-      const lblEstado = enProg
-        ? tLang('En progreso', 'In progress')
-        : (cat === 'Juegos'
-          ? tLang('Ya lo jugaste', 'You played this')
-          : (cat === 'Musica'
-            ? tLang('Ya lo escuchaste', 'You listened to this')
-            : (cat === 'Lecturas' ? tLang('Ya lo leíste', 'You read this') : tLang('Ya la viste', 'You watched this'))));
-      const miFecha = formatearFechaDetalle(miReg.fechaFin) || formatearFechaDetalle(miReg.fechaInicio) || '';
-      const calNum = Number(miReg.calificacion) || 0;
-      const miStars = calNum > 0
-        ? `<div class="prod-detail-friend-stars" style="margin-bottom:6px;">${'★'.repeat(Math.round(calNum))}${'☆'.repeat(Math.max(0, 5 - Math.round(calNum)))}</div>`
-        : '';
-      const miComm = miReg.comentario ? `<p class="prod-detail-friend-comment" style="margin-bottom:10px;">"${esc(miReg.comentario)}"</p>` : '';
-      return `
-        <div class="prod-detail-section">
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;">
-            <div class="prod-detail-section-title" style="margin-bottom:0; color:var(--accent);">${esc(lblEstado)}</div>
-            <div style="display:inline-flex; align-items:center; gap:8px;">
-              ${miFecha ? `<span class="prod-detail-friend-date">${esc(miFecha)}</span>` : ''}
-              <button type="button" class="btn-delete" id="prod-detail-btn-edit" title="${tLang('Editar registro', 'Edit entry')}" aria-label="${tLang('Editar registro', 'Edit entry')}" style="color:var(--accent); padding:2px;">
-                <svg class="h-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/></svg>
-              </button>
-            </div>
-          </div>
-          ${miStars}
-          ${miComm}
-        </div>
-      `;
-    }
+  const renderStudioAlbumsHtml = (det) => {
+    const albums = det?.studioAlbums || [];
+    if (!albums.length) return '';
     return `
-      <div class="prod-detail-actions">
-        <button type="button" class="btn-save" id="prod-detail-btn-log">
-          ${typeof getHeroIcon === 'function' ? getHeroIcon('check', '', 17) : '✓'}
-          <span>${esc(lblYaVi)}</span>
-        </button>
-        <button type="button" class="btn-toggle-filter ${enWl ? 'is-in-wl' : ''}" id="prod-detail-btn-wl">
-          ${enWl ? (typeof getHeroIcon === 'function' ? getHeroIcon('check', '', 16) : '✓') : '+'}
-          <span>${enWl ? tLang('En Watchlist', 'In Watchlist') : tLang('Agregar a Watchlist', 'Add to Watchlist')}</span>
-        </button>
+      <div class="prod-detail-section">
+        <div class="prod-detail-section-title">${tLang('Álbumes de estudio', 'Studio Albums')}</div>
+        <div class="prod-detail-albums-list">
+          ${albums.map((alb, idx) => {
+            const albItem = { categoria: 'Musica', subcategoria: 'Discos', titulo: alb.titulo, tituloOriginal: alb.titulo, creador: det?.artista || creadorInicial, anio: alb.anio, poster: alb.poster };
+            const myAlbRegs = buscarRegistrosUsuarioParaProducto(albItem);
+            const friendAlbActs = typeof obtenerAmigosActividadItem === 'function' ? obtenerAmigosActividadItem(albItem, 'Musica') : [];
+            const allRatings = [
+              ...myAlbRegs.map(r => Number(r.calificacion)).filter(n => n > 0),
+              ...friendAlbActs.filter(a => a.tipo === 'visto').map(a => Number(a.calificacion)).filter(n => n > 0)
+            ];
+            const avgR = allRatings.length ? (allRatings.reduce((s, n) => s + n, 0) / allRatings.length) : (alb.rating5 || 0);
+            const albReviewsHtml = renderUnifiedReviewsListHtml(
+              myAlbRegs,
+              friendAlbActs,
+              tLang('Sin reseñas para este disco aún', 'No reviews for this album yet')
+            );
+            return `
+              <div class="prod-detail-album-card" data-album-idx="${idx}">
+                <div class="prod-detail-album-row">
+                  <img loading="lazy" src="${esc(alb.poster || fallbackPosterSvg)}" onerror="this.onerror=null;this.src='${fallbackPosterSvg}';" alt="${esc(alb.titulo)}" class="prod-detail-album-cover">
+                  <div class="prod-detail-album-info">
+                    <div class="prod-detail-album-title">${esc(alb.titulo)}</div>
+                    <div class="prod-detail-album-meta">
+                      ${alb.anio ? `<span>${esc(alb.anio)}</span>` : ''}
+                      ${avgR ? `<span>${alb.anio ? '· ' : ''}${renderEstrellasPromedioHtml(avgR)}</span>` : ''}
+                    </div>
+                    <div class="prod-detail-album-btns">
+                      <a href="${esc(alb.spotifyUrl)}" target="_blank" rel="noopener noreferrer" class="btn-prod-spotify" onclick="event.stopPropagation()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>
+                        <span>Spotify</span>
+                      </a>
+                      <button type="button" class="btn-prod-mini-log" data-album-log="${idx}" title="${tLang('Registrar disco', 'Log album')}" aria-label="${tLang('Registrar disco', 'Log album')}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
+                      </button>
+                      <button type="button" class="btn-prod-album-toggle" data-album-toggle="${idx}" title="${tLang('Ver reseñas', 'View reviews')}">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div class="prod-detail-album-reviews" data-album-reviews="${idx}" style="display:${(myAlbRegs.length || friendAlbActs.length) ? 'block' : 'none'};">
+                  ${albReviewsHtml}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
       </div>
     `;
   };
+
+  const btnWlTitle = enWl ? tLang('En tu Watchlist', 'In your Watchlist') : tLang('Agregar a Watchlist', 'Add to Watchlist');
+  const btnQuickTitle = tLang('Registro rápido', 'Quick log');
 
   vProd.innerHTML = `
     <div class="prod-detail-hero">
       <button type="button" class="prod-detail-back-btn" id="btn-prod-detail-back" title="${tLang('Volver', 'Back')}" aria-label="${tLang('Volver', 'Back')}">
         <svg class="h-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
       </button>
+      <div class="prod-detail-hero-actions">
+        <button type="button" class="btn-discover-poster-icon btn-discover-wl-icon ${enWl ? 'added' : ''}" id="prod-detail-btn-wl" title="${esc(btnWlTitle)}" aria-label="${esc(btnWlTitle)}">
+          <svg viewBox="0 0 24 24" fill="${enWl ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
+        </button>
+        <button type="button" class="btn-discover-poster-icon btn-discover-quick-icon ${misRegs.length ? 'logged' : ''}" id="prod-detail-btn-log" title="${esc(btnQuickTitle)}" aria-label="${esc(btnQuickTitle)}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
+        </button>
+      </div>
       ${poster ? `<img id="prod-detail-backdrop" class="prod-detail-backdrop is-blurred-fallback" src="${esc(poster)}" alt="">` : `<div id="prod-detail-backdrop-empty" style="width:100%;height:100%;background:linear-gradient(135deg, var(--card), var(--bg));"></div>`}
       <div class="prod-detail-hero-gradient"></div>
     </div>
@@ -1649,6 +1834,8 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
 
     <div class="prod-detail-genres-line" id="prod-detail-genres"></div>
 
+    <div id="prod-detail-collections-wrap"></div>
+
     <div class="prod-detail-section">
       <div class="prod-detail-section-title">${tLang('Sinopsis', 'Synopsis')}</div>
       <p class="prod-detail-synopsis-text" id="prod-detail-synopsis">${esc(sinopsisInicial || tLang('Cargando sinopsis...', 'Loading synopsis...'))}</p>
@@ -1661,14 +1848,29 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
       </div>
     </div>
 
-    <div id="prod-detail-friends-wrap">${renderFriendsHtml()}</div>
+    <div id="prod-detail-seasons-wrap"></div>
+    <div id="prod-detail-albums-wrap"></div>
 
-    ${renderMyLogOrActionsHtml()}
+    <div id="prod-detail-wl-friends-wrap">${renderWatchlistBubblesHtml()}</div>
+    <div id="prod-detail-reviews-wrap">${renderReviewsSectionHtml()}</div>
   `;
 
   vProd.style.display = 'block';
   if (typeof animarEntradaSubtab === 'function') animarEntradaSubtab(vProd);
   window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  const bindReviewEditButtons = (rootEl) => {
+    (rootEl || vProd).querySelectorAll('.prod-detail-review-edit').forEach(btn => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const rid = btn.getAttribute('data-reg-id');
+        if (rid && typeof abrirEditorRegistroCompleto === 'function') {
+          abrirEditorRegistroCompleto(rid);
+        }
+      };
+    });
+  };
+  bindReviewEditButtons(vProd);
 
   const btnBack = document.getElementById('btn-prod-detail-back');
   if (btnBack) btnBack.onclick = () => cerrarDetalleProductoDiscover();
@@ -1676,15 +1878,15 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
   const btnLog = document.getElementById('prod-detail-btn-log');
   if (btnLog) {
     btnLog.onclick = () => {
-      registrarDirectoDesdeDiscover(item);
-    };
-  }
-
-  const btnEdit = document.getElementById('prod-detail-btn-edit');
-  if (btnEdit && miReg) {
-    btnEdit.onclick = () => {
-      if (typeof abrirEditorRegistroCompleto === 'function') {
-        abrirEditorRegistroCompleto(miReg.id);
+      if (typeof abrirModalRegistroRapidoSwipe === 'function') {
+        abrirModalRegistroRapidoSwipe({ ...item, categoria: cat, subcategoria: sub }, () => {
+          btnLog.classList.add('logged');
+          if (window._prodDetailToken === token && vProd.style.display !== 'none') {
+            abrirDetalleProductoDiscover(item, false);
+          }
+        });
+      } else {
+        registrarDirectoDesdeDiscover(item);
       }
     };
   }
@@ -1692,7 +1894,11 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
   const btnWl = document.getElementById('prod-detail-btn-wl');
   if (btnWl) {
     btnWl.onclick = () => {
-      agregarAWatchlistDirecto(item, btnWl);
+      if (btnWl.classList.contains('added')) return;
+      btnWl.classList.add('added');
+      const svgEl = btnWl.querySelector('svg');
+      if (svgEl) svgEl.setAttribute('fill', 'currentColor');
+      agregarAWatchlistDirecto(item, null);
     };
   }
 
@@ -1712,6 +1918,34 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
     vProd.style.setProperty('--prod-hero-blur', `${(ratio * 14).toFixed(1)}px`);
   };
   window.addEventListener('scroll', window._prodDetailScrollHandler, { passive: true });
+
+  if (typeof buscarColeccionesDeProducto === 'function') {
+    buscarColeccionesDeProducto(item, cat, sub).then(cols => {
+      if (window._prodDetailToken !== token || vProd.style.display === 'none' || !cols?.length) return;
+      const colWrap = document.getElementById('prod-detail-collections-wrap');
+      if (!colWrap) return;
+      colWrap.innerHTML = `
+        <div class="prod-detail-collections-row">
+          ${cols.map((col, idx) => `
+            <button type="button" class="prod-detail-collection-btn" data-col-idx="${idx}">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/></svg>
+              <span>${esc(col.titulo)}</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          `).join('')}
+        </div>
+      `;
+      colWrap.querySelectorAll('.prod-detail-collection-btn').forEach(btn => {
+        btn.onclick = () => {
+          const cIdx = Number(btn.getAttribute('data-col-idx'));
+          const colObj = cols[cIdx];
+          if (colObj && typeof abrirColeccionDiscover === 'function') {
+            abrirColeccionDiscover(colObj);
+          }
+        };
+      });
+    }).catch(() => {});
+  }
 
   if (typeof SERVER_API !== 'undefined' && typeof SERVER_API.obtenerDetalleTecnicoModal === 'function') {
     SERVER_API.obtenerDetalleTecnicoModal(titulo, creadorInicial, cat, sub, anio).then(det => {
@@ -1760,6 +1994,108 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
       const resolvedCreator = det.director || det.showrunner || det.desarrolladora || det.artista || det.escritores || det.escritor || det.mangaka;
       if (isValidVal(resolvedCreator)) {
         item.creador = resolvedCreator;
+      }
+
+      const seasonsWrap = document.getElementById('prod-detail-seasons-wrap');
+      if (seasonsWrap && det.seasons?.length) {
+        seasonsWrap.innerHTML = renderSeasonsSectionHtml(det);
+        bindReviewEditButtons(seasonsWrap);
+        seasonsWrap.querySelectorAll('.prod-detail-season-card').forEach(cardEl => {
+          const sNum = Number(cardEl.getAttribute('data-season-num'));
+          const headEl = cardEl.querySelector('.prod-detail-season-head');
+          const bodyEl = cardEl.querySelector('.prod-detail-season-body');
+          const logBtn = cardEl.querySelector('[data-season-log]');
+          if (logBtn) {
+            logBtn.onclick = (e) => {
+              e.stopPropagation();
+              if (typeof abrirModalRegistroRapidoSwipe === 'function') {
+                abrirModalRegistroRapidoSwipe({
+                  ...item,
+                  categoria: cat,
+                  subcategoria: 'Temporadas',
+                  esTemporadaUnica: true,
+                  numTempActual: String(sNum),
+                  totalTempOficiales: String(det.seasons.length),
+                  subtitulo: `${tLang('Temporada', 'Season')} ${sNum}`
+                }, () => {
+                  if (window._prodDetailToken === token && vProd.style.display !== 'none') {
+                    abrirDetalleProductoDiscover(item, false);
+                  }
+                });
+              }
+            };
+          }
+          if (headEl && bodyEl) {
+            headEl.onclick = () => {
+              const isOpen = bodyEl.style.display !== 'none';
+              bodyEl.style.display = isOpen ? 'none' : 'block';
+              cardEl.classList.toggle('is-open', !isOpen);
+              if (!isOpen && !cardEl.dataset.epsLoaded && det.tmdbId && typeof SERVER_API.obtenerEpisodiosTemporada === 'function') {
+                cardEl.dataset.epsLoaded = '1';
+                const epBox = cardEl.querySelector(`[data-episodes-box="${sNum}"]`);
+                SERVER_API.obtenerEpisodiosTemporada(det.tmdbId, sNum).then(eps => {
+                  if (!epBox || window._prodDetailToken !== token) return;
+                  if (!eps?.length) {
+                    epBox.innerHTML = `<div class="prod-detail-season-ep-loading">${tLang('Episodios no disponibles', 'Episodes unavailable')}</div>`;
+                    return;
+                  }
+                  epBox.innerHTML = `
+                    <div class="prod-detail-season-subttl">${tLang('Episodios', 'Episodes')}</div>
+                    <div class="prod-detail-episodes-list">
+                      ${eps.map(ep => `
+                        <div class="prod-detail-episode-row">
+                          <span class="prod-detail-episode-num">${ep.episodeNumber}</span>
+                          <span class="prod-detail-episode-name">${esc(ep.name)}</span>
+                          ${ep.rating5 ? `<span class="prod-detail-episode-rate">★ ${ep.rating5.toFixed(1)}</span>` : ''}
+                        </div>
+                      `).join('')}
+                    </div>
+                  `;
+                }).catch(() => {});
+              }
+            };
+          }
+        });
+      }
+
+      const albumsWrap = document.getElementById('prod-detail-albums-wrap');
+      if (albumsWrap && det.studioAlbums?.length) {
+        albumsWrap.innerHTML = renderStudioAlbumsHtml(det);
+        bindReviewEditButtons(albumsWrap);
+        albumsWrap.querySelectorAll('[data-album-log]').forEach(btn => {
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            const idx = Number(btn.getAttribute('data-album-log'));
+            const alb = det.studioAlbums[idx];
+            if (alb && typeof abrirModalRegistroRapidoSwipe === 'function') {
+              abrirModalRegistroRapidoSwipe({
+                categoria: 'Musica',
+                subcategoria: 'Discos',
+                titulo: alb.titulo,
+                tituloOriginal: alb.titulo,
+                creador: det.artista || creadorInicial,
+                anio: alb.anio,
+                poster: alb.poster
+              }, () => {
+                if (window._prodDetailToken === token && vProd.style.display !== 'none') {
+                  abrirDetalleProductoDiscover(item, false);
+                }
+              });
+            }
+          };
+        });
+        albumsWrap.querySelectorAll('[data-album-toggle]').forEach(btn => {
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            const idx = btn.getAttribute('data-album-toggle');
+            const box = albumsWrap.querySelector(`[data-album-reviews="${idx}"]`);
+            if (box) {
+              const isOpen = box.style.display !== 'none';
+              box.style.display = isOpen ? 'none' : 'block';
+              btn.classList.toggle('is-open', !isOpen);
+            }
+          };
+        });
       }
     }).catch(() => {});
   }

@@ -2913,44 +2913,333 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
   display: block;
 }
 
+.prod-detail-friend-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .prod-detail-friend-date {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: var(--muted);
+}
+
+.prod-detail-review-edit {
+  color: var(--accent);
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .prod-detail-friend-stars {
   color: var(--star-active, #fbbf24);
-  font-size: 0.84rem;
-  margin-bottom: 4px;
+  font-size: 1.04rem;
+  letter-spacing: 1px;
+  margin-bottom: 5px;
 }
 
 .prod-detail-friend-comment {
-  font-size: 0.86rem;
+  font-size: 0.98rem;
   color: var(--text);
-  line-height: 1.45;
+  line-height: 1.5;
   margin: 0;
-  opacity: 0.92;
+  opacity: 0.95;
 }
 
-.prod-detail-actions {
+.prod-detail-reviews-empty {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.prod-detail-hero-actions {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 6;
   display: flex;
-  gap: 10px;
-  padding: 18px 0 8px;
-  border-top: 1px solid var(--border);
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 8px;
+}
+.prod-detail-hero-actions .btn-discover-poster-icon svg {
+  width: 22px;
+  height: 22px;
 }
 
-.prod-detail-actions .btn-save,
-.prod-detail-actions .btn-toggle-filter {
-  flex: 1;
-  min-width: 150px;
-  height: 44px;
+.prod-detail-wl-bubbles-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 2px;
+}
+
+.prod-detail-wl-bubble {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+}
+
+.prod-detail-wl-bubble-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  font-size: 1.25rem;
+}
+
+.prod-detail-wl-bubble-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-contrast, #091428);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  border: 2px solid var(--bg);
+}
+.prod-detail-wl-bubble-badge svg {
+  width: 10px;
+  height: 10px;
+}
+
+.prod-detail-collections-row {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  font-weight: 700;
+  margin: 12px 0 4px;
+}
+
+.prod-detail-collection-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
   border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  background: color-mix(in srgb, var(--accent) 12%, var(--card));
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+.prod-detail-collection-btn:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+.prod-detail-collection-btn svg:first-child {
+  color: var(--accent);
+}
+
+.prod-detail-seasons-list,
+.prod-detail-albums-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.prod-detail-season-card,
+.prod-detail-album-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.prod-detail-season-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.prod-detail-season-poster {
+  width: 44px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 4px;
+  flex-shrink: 0;
+  background: var(--bg);
+}
+
+.prod-detail-season-info,
+.prod-detail-album-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.prod-detail-season-title,
+.prod-detail-album-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.25;
+}
+
+.prod-detail-season-meta,
+.prod-detail-album-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+.prod-detail-season-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.prod-detail-season-chevron {
+  color: var(--muted);
+  transition: transform 0.18s ease;
+  display: inline-flex;
+}
+.prod-detail-season-card.is-open .prod-detail-season-chevron {
+  transform: rotate(180deg);
+}
+
+.prod-detail-season-body,
+.prod-detail-album-reviews {
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 45%, var(--card));
+}
+
+.prod-detail-season-subttl {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.prod-detail-season-episodes {
+  margin-bottom: 12px;
+}
+
+.prod-detail-season-ep-loading {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.prod-detail-episodes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.prod-detail-episode-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--text);
+  padding: 4px 0;
+  border-bottom: 1px dashed color-mix(in srgb, var(--border) 60%, transparent);
+}
+.prod-detail-episode-row:last-child {
+  border-bottom: none;
+}
+
+.prod-detail-episode-num {
+  font-weight: 800;
+  color: var(--accent);
+  min-width: 22px;
+}
+
+.prod-detail-episode-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.prod-detail-episode-rate {
+  font-size: 0.75rem;
+  color: var(--star-active, #fbbf24);
+  font-weight: 700;
+}
+
+.prod-detail-album-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+}
+
+.prod-detail-album-cover {
+  width: 58px;
+  height: 58px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+  background: var(--bg);
+}
+
+.prod-detail-album-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 7px;
+}
+
+.btn-prod-spotify {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #1db954;
+  color: #09140c;
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.btn-prod-mini-log,
+.btn-prod-album-toggle {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  cursor: pointer;
+  padding: 0;
+}
+.btn-prod-mini-log svg {
+  width: 16px;
+  height: 16px;
+}
+.btn-prod-mini-log:hover,
+.btn-prod-album-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.btn-prod-album-toggle.is-open svg {
+  transform: rotate(180deg);
 }
 
 /* ================================================================
