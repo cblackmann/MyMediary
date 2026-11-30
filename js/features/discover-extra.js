@@ -600,25 +600,57 @@ function construirMazoSwipe(cat, sub) {
   }
 
   const userCreatorScore = {};
+  const creatorLabelMap = {};
+  const addCreatorSignal = (rawCreator, weight) => {
+    const clean = String(rawCreator || '').split(',')[0].trim();
+    const c = _normSwipeKey(clean);
+    if (!c) return;
+    userCreatorScore[c] = (userCreatorScore[c] || 0) + weight;
+    if (!creatorLabelMap[c]) creatorLabelMap[c] = clean;
+  };
+
   (estado.registros || []).filter(r => r.categoria === cat && r.creador).forEach(r => {
-    const c = _normSwipeKey(String(r.creador).split(',')[0]);
-    if (c) userCreatorScore[c] = (userCreatorScore[c] || 0) + (Number(r.calificacion) >= 4 ? 2 : 1);
+    const cal = Number(r.calificacion) || 0;
+    const w = cal >= 4 ? 4 : (cal > 0 && cal < 2.5 ? -2 : 2);
+    addCreatorSignal(r.creador, w);
   });
+  (estado.watchlist || []).filter(w => w.categoria === cat && w.creador).forEach(w => {
+    addCreatorSignal(w.creador, 2.5);
+  });
+
+  // Incluir también títulos de colecciones curadas para enriquecer recomendaciones similares
+  const colsPool = (obtenerColeccionesParaCategoria() || []).flatMap(c => c.items || []);
+  const combinedPool = [...pool, ...colsPool];
 
   const seen = new Set();
   const filtered = [];
-  pool.forEach(it => {
+  combinedPool.forEach(it => {
     const tit = it.tituloOriginal || it.titulo || '';
     const k = _normSwipeKey(tit);
     if (!k || seen.has(k) || dislikedSet.has(k) || regsSet.has(k) || wlSet.has(k) || _swipeState.skippedKeys.has(k)) return;
     seen.add(k);
-    const cKey = _normSwipeKey(String(it.creador || '').split(',')[0]);
+    const rawC = String(it.creador || '').split(',')[0].trim();
+    const cKey = _normSwipeKey(rawC);
+    if (cKey && rawC && !creatorLabelMap[cKey]) creatorLabelMap[cKey] = rawC;
     const algoScore = (prefs.likedCreators[cKey] || 0) * 3 + (userCreatorScore[cKey] || 0);
-    filtered.push({ ...it, categoria: cat, subcategoria: sub, _algoScore: algoScore + Math.random() * 0.5 });
+    filtered.push({ ...it, categoria: cat, subcategoria: sub, _algoScore: algoScore + Math.random() * 0.6 });
   });
 
+  _swipeState.creatorLabelMap = { ...(prefs.creatorLabels || {}), ...creatorLabelMap };
   filtered.sort((a, b) => b._algoScore - a._algoScore);
   return filtered;
+}
+
+function actualizarAlgoritmoSwipePorCreador(rawCreator, delta) {
+  const clean = String(rawCreator || '').split(',')[0].trim();
+  const cKey = _normSwipeKey(clean);
+  if (!cKey) return;
+  const prefs = leerSwipePrefs();
+  prefs.likedCreators = prefs.likedCreators || {};
+  prefs.creatorLabels = prefs.creatorLabels || {};
+  prefs.likedCreators[cKey] = (prefs.likedCreators[cKey] || 0) + delta;
+  if (clean) prefs.creatorLabels[cKey] = clean;
+  guardarSwipePrefs(prefs);
 }
 
 function recargarMasParaSwipe() {
@@ -626,9 +658,34 @@ function recargarMasParaSwipe() {
   _swipeState.loadingMore = true;
   const cols = obtenerColeccionesParaCategoria();
   const prefs = leerSwipePrefs();
-  const topLikedCreator = Object.entries(prefs.likedCreators || {}).sort((a, b) => b[1] - a[1])[0];
+
+  // Combinar creadores de swipePrefs + registros + watchlist
+  const combinedScores = { ...(prefs.likedCreators || {}) };
+  const labelMap = { ...(prefs.creatorLabels || {}), ...(_swipeState.creatorLabelMap || {}) };
+  (estado.registros || []).filter(r => r.categoria === _swipeState.cat && r.creador).forEach(r => {
+    const clean = String(r.creador).split(',')[0].trim();
+    const k = _normSwipeKey(clean);
+    if (!k) return;
+    const cal = Number(r.calificacion) || 0;
+    combinedScores[k] = (combinedScores[k] || 0) + (cal >= 4 ? 3 : (cal > 0 && cal < 2.5 ? -2 : 1));
+    if (!labelMap[k]) labelMap[k] = clean;
+  });
+  (estado.watchlist || []).filter(w => w.categoria === _swipeState.cat && w.creador).forEach(w => {
+    const clean = String(w.creador).split(',')[0].trim();
+    const k = _normSwipeKey(clean);
+    if (!k) return;
+    combinedScores[k] = (combinedScores[k] || 0) + 2;
+    if (!labelMap[k]) labelMap[k] = clean;
+  });
+
+  const topLiked = Object.entries(combinedScores)
+    .filter(([, sc]) => sc > 0)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5);
+  const pickCreator = topLiked.length ? topLiked[Math.floor(Math.random() * topLiked.length)][0] : '';
   const randomCol = cols[Math.floor(Math.random() * cols.length)];
-  const query = (topLikedCreator && topLikedCreator[1] > 0) ? topLikedCreator[0] : (randomCol ? randomCol.query : '2024');
+  const query = (pickCreator && (labelMap[pickCreator] || pickCreator)) || (randomCol ? randomCol.query : '2024');
+
   SERVER_API.buscarEnServidor(query, _swipeState.cat, _swipeState.sub).then(items => {
     _swipeState.loadingMore = false;
     const prefsNow = leerSwipePrefs();
@@ -694,9 +751,8 @@ function swipeAccionDislike() {
     const prefs = leerSwipePrefs();
     const k = _normSwipeKey(item.tituloOriginal || item.titulo);
     if (k && !prefs.dislikedTitles.includes(k)) prefs.dislikedTitles.push(k);
-    const cKey = _normSwipeKey(String(item.creador || '').split(',')[0]);
-    if (cKey) prefs.likedCreators[cKey] = (prefs.likedCreators[cKey] || 0) - 2;
     guardarSwipePrefs(prefs);
+    actualizarAlgoritmoSwipePorCreador(item.creador, -2);
   }
   if (_swipeState.deck.length < 3) recargarMasParaSwipe();
   renderizarTarjetaSwipeActual();
@@ -714,16 +770,279 @@ function swipeAccionSkip() {
 function swipeAccionLike() {
   const item = _swipeState.deck.shift();
   if (item) {
-    const prefs = leerSwipePrefs();
-    const cKey = _normSwipeKey(String(item.creador || '').split(',')[0]);
-    if (cKey) prefs.likedCreators[cKey] = (prefs.likedCreators[cKey] || 0) + 2;
-    guardarSwipePrefs(prefs);
+    actualizarAlgoritmoSwipePorCreador(item.creador, 2.5);
     if (typeof agregarAWatchlistDirecto === 'function') {
       agregarAWatchlistDirecto(item, null);
     }
   }
   if (_swipeState.deck.length < 3) recargarMasParaSwipe();
   renderizarTarjetaSwipeActual();
+}
+
+function abrirModalRegistroRapidoSwipe(item) {
+  if (!item) return;
+  const modal = document.getElementById('modal-edicion');
+  const tituloEl = document.getElementById('modal-titulo');
+  const contEl = document.getElementById('modal-contenido');
+  const btnConfirm = document.getElementById('btn-modal-confirmar');
+  if (!modal || !tituloEl || !contEl || !btnConfirm) return;
+
+  const l = (typeof userPrefs !== 'undefined' && userPrefs.lang) || 'es';
+  const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const tit = item.tituloOriginal || item.titulo || '';
+  const phFecha = tLang('dd/mm/aaaa', 'dd/mm/yyyy');
+  const hoy = new Date();
+  const hoyStr = `${String(hoy.getDate()).padStart(2, '0')}/${String(hoy.getMonth() + 1).padStart(2, '0')}/${hoy.getFullYear()}`;
+
+  tituloEl.textContent = tLang('Registro rápido', 'Quick Log');
+  contEl.innerHTML = `
+    <div style="margin-bottom:12px;">
+      <div style="font-size:0.95rem; font-weight:700; color:var(--text);">${esc(tit)}</div>
+      <div style="font-size:0.78rem; color:var(--muted);">${esc(item.creador || '')}${item.anio ? ` (${esc(item.anio)})` : ''}</div>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
+      <span style="font-size:0.8rem;color:var(--muted);font-weight:600;">${tLang('Fecha:', 'Date:')}</span>
+      <div class="date-precision-tabs" id="swipe-prec-tabs">
+        <button type="button" class="date-prec-btn active" data-prec="dia">${tLang('Día', 'Day')}</button>
+        <button type="button" class="date-prec-btn" data-prec="semana">${tLang('Semana', 'Week')}</button>
+        <button type="button" class="date-prec-btn" data-prec="mes">${tLang('Mes', 'Month')}</button>
+        <button type="button" class="date-prec-btn" data-prec="anio">${tLang('Año', 'Year')}</button>
+      </div>
+    </div>
+
+    <div id="swipe-wrap-prec-dia" style="margin-bottom:10px;">
+      <div style="display:flex; gap:8px; align-items:center;">
+        <input type="text" id="swipe-reg-fecha-dia" class="form-input date-input" placeholder="${phFecha}" value="${hoyStr}" style="flex:1;">
+        <button type="button" class="btn-today-pill btn-today-input" id="btn-swipe-fecha-hoy" style="height:38px; padding:0 12px;">${tLang('Hoy', 'Today')}</button>
+      </div>
+    </div>
+
+    <div id="swipe-wrap-prec-semana" style="display:none;margin-bottom:10px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:85px;"><label style="font-size:0.74rem;color:var(--muted);">${tLang('Año:', 'Year:')}</label><select id="swipe-sel-sem-anio" class="form-input" style="height:38px;padding:4px 8px;"></select></div>
+        <div style="flex:1.2;min-width:105px;"><label style="font-size:0.74rem;color:var(--muted);">${tLang('Mes:', 'Month:')}</label><select id="swipe-sel-sem-mes" class="form-input" style="height:38px;padding:4px 8px;"></select></div>
+        <div style="flex:1.8;min-width:150px;"><label style="font-size:0.74rem;color:var(--muted);">${tLang('Semana:', 'Week:')}</label><select id="swipe-sel-sem-num" class="form-input" style="height:38px;padding:4px 8px;"></select></div>
+      </div>
+    </div>
+
+    <div id="swipe-wrap-prec-mes" style="display:none;margin-bottom:10px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <div style="flex:1.2;min-width:120px;"><label style="font-size:0.74rem;color:var(--muted);">${tLang('Mes:', 'Month:')}</label><select id="swipe-sel-mes-nombre" class="form-input" style="height:38px;padding:4px 8px;"></select></div>
+        <div style="flex:1;min-width:95px;"><label style="font-size:0.74rem;color:var(--muted);">${tLang('Año:', 'Year:')}</label><select id="swipe-sel-mes-anio" class="form-input" style="height:38px;padding:4px 8px;"></select></div>
+      </div>
+    </div>
+
+    <div id="swipe-wrap-prec-anio" style="display:none;margin-bottom:10px;">
+      <label style="font-size:0.74rem;color:var(--muted);">${tLang('Año:', 'Year:')}</label><select id="swipe-sel-solo-anio" class="form-input" style="height:38px;padding:4px 8px;max-width:160px;"></select>
+    </div>
+
+    <div class="checkbox-row" style="margin-bottom:14px;">
+      <input type="checkbox" id="swipe-reg-sin-fecha">
+      <label for="swipe-reg-sin-fecha">${tLang('Sin fecha', 'No date')}</label>
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
+        <label style="font-size:0.84rem; color:var(--muted); font-weight:600; margin:0;">${tLang('Calificación:', 'Rating:')}</label>
+        <span id="swipe-reg-rating-label" style="font-size:0.82rem; font-weight:700; color:var(--accent);">0.0 / 5</span>
+      </div>
+      <div id="swipe-reg-stars" style="display:flex; gap:6px; align-items:center;"></div>
+    </div>
+
+    <div>
+      <label style="font-size:0.84rem; color:var(--muted); font-weight:600; display:block; margin-bottom:4px;">${tLang('Comentario:', 'Comment:')}</label>
+      <textarea id="swipe-reg-comentario" class="comment-box" rows="3" placeholder="${tLang('Escribe una reseña o nota breve...', 'Write a short review or note...')}"></textarea>
+    </div>
+  `;
+
+  let precActual = 'dia';
+  const tabs = contEl.querySelectorAll('#swipe-prec-tabs .date-prec-btn');
+  const wraps = {
+    dia: document.getElementById('swipe-wrap-prec-dia'),
+    semana: document.getElementById('swipe-wrap-prec-semana'),
+    mes: document.getElementById('swipe-wrap-prec-mes'),
+    anio: document.getElementById('swipe-wrap-prec-anio')
+  };
+  tabs.forEach(btn => {
+    btn.onclick = () => {
+      precActual = btn.dataset.prec || 'dia';
+      tabs.forEach(b => b.classList.toggle('active', b === btn));
+      Object.entries(wraps).forEach(([k, el]) => {
+        if (el) el.style.display = (k === precActual) ? 'block' : 'none';
+      });
+    };
+  });
+
+  const anios = typeof obtenerListaAniosFechaAproximada === 'function' ? obtenerListaAniosFechaAproximada() : [hoy.getFullYear(), hoy.getFullYear() - 1];
+  const mesesEs = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  const mesesEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const mesesDisp = l === 'en' ? mesesEn : mesesEs;
+
+  const semAnio = document.getElementById('swipe-sel-sem-anio');
+  const semMes = document.getElementById('swipe-sel-sem-mes');
+  const semNum = document.getElementById('swipe-sel-sem-num');
+  const poblarSemSwipe = () => {
+    if (!semAnio || !semMes || !semNum) return;
+    const y = Number(semAnio.value) || hoy.getFullYear();
+    const m = Number(semMes.value) || 0;
+    const daysInM = new Date(y, m + 1, 0).getDate();
+    const opts = [];
+    for (let dStart = 1; dStart <= daysInM; dStart += 7) {
+      const dEnd = Math.min(daysInM, dStart + 6);
+      const s1 = `${String(dStart).padStart(2, '0')}/${String(m + 1).padStart(2, '0')}/${y}`;
+      const s2 = `${String(dEnd).padStart(2, '0')}/${String(m + 1).padStart(2, '0')}/${y}`;
+      opts.push(`<option value="${s1} ➔ ${s2}">${s1} ➔ ${s2}</option>`);
+    }
+    semNum.innerHTML = opts.join('');
+  };
+  if (semAnio && semMes) {
+    semAnio.innerHTML = anios.map(a => `<option value="${a}">${a}</option>`).join('');
+    semMes.innerHTML = mesesDisp.map((m, idx) => `<option value="${idx}" ${idx === hoy.getMonth() ? 'selected' : ''}>${m}</option>`).join('');
+    poblarSemSwipe();
+    semAnio.onchange = poblarSemSwipe;
+    semMes.onchange = poblarSemSwipe;
+  }
+
+  const mesNom = document.getElementById('swipe-sel-mes-nombre');
+  const mesAnio = document.getElementById('swipe-sel-mes-anio');
+  if (mesNom && mesAnio) {
+    mesNom.innerHTML = mesesEs.map((m, idx) => `<option value="${m}" ${idx === hoy.getMonth() ? 'selected' : ''}>${mesesDisp[idx]}</option>`).join('');
+    mesAnio.innerHTML = anios.map(a => `<option value="${a}">${a}</option>`).join('');
+  }
+  const soloAnio = document.getElementById('swipe-sel-solo-anio');
+  if (soloAnio) soloAnio.innerHTML = anios.map(a => `<option value="${a}">${a}</option>`).join('');
+
+  let fpSwipe = null;
+  if (typeof flatpickr !== 'undefined') {
+    fpSwipe = flatpickr('#swipe-reg-fecha-dia', {
+      locale: (l === 'en' ? 'default' : 'es'),
+      dateFormat: 'd/m/Y',
+      allowInput: false,
+      disableMobile: true,
+      defaultDate: hoyStr
+    });
+  }
+  const btnHoy = document.getElementById('btn-swipe-fecha-hoy');
+  if (btnHoy) {
+    btnHoy.onclick = () => {
+      const inp = document.getElementById('swipe-reg-fecha-dia');
+      if (fpSwipe) fpSwipe.setDate(new Date(), true);
+      else if (inp) inp.value = hoyStr;
+      const chk = document.getElementById('swipe-reg-sin-fecha');
+      if (chk) chk.checked = false;
+    };
+  }
+
+  let califActual = 0;
+  const starsEl = document.getElementById('swipe-reg-stars');
+  const ratingLbl = document.getElementById('swipe-reg-rating-label');
+  const renderStars = (val) => {
+    if (!starsEl) return;
+    starsEl.innerHTML = '';
+    for (let i = 1; i <= 5; i++) {
+      const s = document.createElement('span');
+      s.className = 'star';
+      s.style.cursor = 'pointer';
+      s.style.fontSize = '1.65rem';
+      const fillPct = val >= i ? 100 : (val >= i - 0.5 ? 50 : 0);
+      s.innerHTML = fillPct === 100
+        ? '<span style="color:var(--accent);">★</span>'
+        : (fillPct === 50
+          ? '<span style="background:linear-gradient(90deg,var(--accent) 50%, var(--muted) 50%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">★</span>'
+          : '<span style="color:var(--muted);opacity:0.45;">★</span>');
+      s.onclick = e => {
+        const rect = s.getBoundingClientRect();
+        const nextVal = (e.clientX - rect.left < rect.width / 2) ? i - 0.5 : i;
+        califActual = (califActual === nextVal) ? 0 : nextVal;
+        renderStars(califActual);
+        if (ratingLbl) ratingLbl.textContent = `${califActual.toFixed(1)} / 5`;
+      };
+      starsEl.appendChild(s);
+    }
+  };
+  renderStars(0);
+
+  btnConfirm.textContent = tLang('Guardar registro', 'Save log');
+  btnConfirm.disabled = false;
+  btnConfirm.onclick = () => {
+    const sinF = document.getElementById('swipe-reg-sin-fecha')?.checked;
+    let fechaGuardar = 'Sin fecha';
+    if (!sinF) {
+      if (precActual === 'dia') {
+        fechaGuardar = (document.getElementById('swipe-reg-fecha-dia')?.value || '').trim() || hoyStr;
+      } else if (precActual === 'semana') {
+        fechaGuardar = document.getElementById('swipe-sel-sem-num')?.value || hoyStr;
+      } else if (precActual === 'mes') {
+        fechaGuardar = `${document.getElementById('swipe-sel-mes-nombre')?.value || mesesEs[hoy.getMonth()]} ${document.getElementById('swipe-sel-mes-anio')?.value || hoy.getFullYear()}`;
+      } else if (precActual === 'anio') {
+        fechaGuardar = String(document.getElementById('swipe-sel-solo-anio')?.value || hoy.getFullYear());
+      }
+    }
+
+    const rawCom = (document.getElementById('swipe-reg-comentario')?.value || '').trim();
+    const comFinal = typeof asegurarPuntoFinal === 'function' ? asegurarPuntoFinal(rawCom) : rawCom;
+    const c = item.categoria || _swipeState.cat || 'Peliculas';
+    const s = item.subcategoria || _swipeState.sub || 'Películas';
+    const savedId = typeof window.uuid_ === 'function' ? window.uuid_() : (`reg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`);
+
+    const payload = {
+      id: savedId,
+      categoria: c,
+      subcategoria: s,
+      titulo: tit,
+      tituloBase: tit,
+      subtitulo: item.tituloIngles || '',
+      creador: item.creador || '',
+      anio: item.anio || '',
+      fechaInicio: fechaGuardar,
+      fechaFin: fechaGuardar,
+      calificacion: Number(califActual) || 0,
+      comentario: comFinal,
+      poster: item.poster || '',
+      horas: '',
+      esTemporadaUnica: false,
+      numTempActual: '',
+      totalTempOficiales: '',
+      esRewatch: false
+    };
+
+    btnConfirm.disabled = true;
+    btnConfirm.textContent = tLang('Guardando...', 'Saving...');
+
+    const finalizar = (res) => {
+      btnConfirm.disabled = false;
+      btnConfirm.textContent = tLang('Guardar cambios', 'Save changes');
+      if (res?.exito === false) {
+        if (typeof mostrarToastPersonalizado === 'function') mostrarToastPersonalizado(res.error || tLang('Error al guardar', 'Save error'));
+        return;
+      }
+      if (Array.isArray(estado.registros) && !estado.registros.some(r => r.id === (res?.id || savedId))) {
+        estado.registros.unshift({ ...payload, id: res?.id || savedId });
+      }
+      const delta = payload.calificacion >= 4 ? 4 : (payload.calificacion > 0 && payload.calificacion < 2.5 ? -2 : 2);
+      actualizarAlgoritmoSwipePorCreador(item.creador, delta);
+
+      const idx = _swipeState.deck.findIndex(x => _normSwipeKey(x.tituloOriginal || x.titulo) === _normSwipeKey(tit));
+      if (idx >= 0) _swipeState.deck.splice(idx, 1);
+      if (typeof cerrarModal === 'function') cerrarModal();
+      else modal.style.display = 'none';
+
+      if (_swipeState.deck.length < 3) recargarMasParaSwipe();
+      renderizarTarjetaSwipeActual();
+      if (typeof mostrarToastPersonalizado === 'function') {
+        mostrarToastPersonalizado(tLang('¡Registrado! Recomendaciones actualizadas', 'Logged! Recommendations updated'));
+      }
+    };
+
+    if (typeof google !== 'undefined' && google?.script?.run) {
+      google.script.run.withSuccessHandler(finalizar).guardarRegistro(payload, estado.userEmail);
+    } else {
+      finalizar({ exito: true, id: savedId });
+    }
+  };
+
+  modal.style.display = 'flex';
 }
 
 function obtenerPosterAltaResSwipe(url) {
@@ -784,6 +1103,9 @@ function renderizarTarjetaSwipeActual() {
         <button type="button" class="swipe-btn swipe-btn-skip" id="btn-swipe-skip" title="${tLang('Saltar', 'Skip')}">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
         </button>
+        <button type="button" class="swipe-btn swipe-btn-quick" id="btn-swipe-quick-log" title="${tLang('Registro rápido', 'Quick log')}">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
+        </button>
         <button type="button" class="swipe-btn swipe-btn-yes" id="btn-swipe-yes" title="${tLang('Agregar a Watchlist', 'Add to Watchlist')}">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5v15m7.5-7.5h-15"/></svg>
         </button>
@@ -801,9 +1123,11 @@ function renderizarTarjetaSwipeActual() {
 
   const btnNo = document.getElementById('btn-swipe-no');
   const btnSkip = document.getElementById('btn-swipe-skip');
+  const btnQuick = document.getElementById('btn-swipe-quick-log');
   const btnYes = document.getElementById('btn-swipe-yes');
   if (btnNo) btnNo.onclick = () => swipeAccionDislike();
   if (btnSkip) btnSkip.onclick = () => swipeAccionSkip();
+  if (btnQuick) btnQuick.onclick = () => abrirModalRegistroRapidoSwipe(current);
   if (btnYes) btnYes.onclick = () => swipeAccionLike();
 
   const card = document.getElementById('swipe-active-card');
