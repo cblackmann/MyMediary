@@ -1686,7 +1686,7 @@ function renderizarSubcategoriasResumenInicio() {
 
   const listaSubcats = [
     { cat: 'Peliculas', sub: 'Películas', emoji: getHeroIcon('clapperboard'), label: (l === 'en' ? 'Movies' : 'Películas') },
-    { cat: 'Series', sub: 'Temporadas', emoji: getHeroIcon('rectangle-stack'), label: (l === 'en' ? 'Series' : 'Series') },
+    { cat: 'Series', sub: 'Temporadas', emoji: getHeroIcon('tv'), label: (l === 'en' ? 'Series' : 'Series') },
     { cat: 'Musica', sub: 'Discos', emoji: getHeroIcon('musical-note'), label: (l === 'en' ? 'Music' : 'Música') },
     { cat: 'Juegos', sub: 'Videojuegos', emoji: getHeroIcon('gamepad'), label: (l === 'en' ? 'Games' : 'Juegos') },
     { cat: 'Lecturas', sub: 'Libros', emoji: getHeroIcon('book-open'), label: (l === 'en' ? 'Books' : 'Libros') },

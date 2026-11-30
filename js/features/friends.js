@@ -2945,7 +2945,7 @@ function abrirVistaPerfilAmigo(emailAmigo, pushNav = true) {
         desgloseBox.innerHTML = `<div style="color:var(--muted);font-size:0.8rem;font-style:italic;padding:8px 0;text-align:center;display:flex;align-items:center;justify-content:center;gap:6px;"><span>${getHeroIcon('lock-closed', '', 14)}</span> <span>${l === 'en' ? 'This friend has set their statistics to private.' : 'Este amigo ha configurado sus estadísticas como privadas.'}</span></div>`;
       } else {
         const cats = [
-          { k: 'Peliculas', n: l === 'en' ? 'Movies' : 'Películas', e: getHeroIcon('film') },
+          { k: 'Peliculas', n: l === 'en' ? 'Movies' : 'Películas', e: getHeroIcon('clapperboard') },
           { k: 'Series', n: 'Series', e: getHeroIcon('tv') },
           { k: 'Musica', n: l === 'en' ? 'Music' : 'Música', e: getHeroIcon('musical-note') },
           { k: 'Juegos', n: l === 'en' ? 'Games' : 'Juegos', e: getHeroIcon('gamepad') },
@@ -3223,7 +3223,7 @@ function renderizarTabsCategoriasAmigo() {
     : ['Peliculas', 'Series', 'Musica', 'Juegos', 'Lecturas'];
 
   const catsMeta = {
-    Peliculas: { id: 'Peliculas', label: l === 'en' ? 'Movies' : 'Películas', emoji: getHeroIcon('film'), count: amigoRegistrosCache.filter(r => r.categoria === 'Peliculas').length },
+    Peliculas: { id: 'Peliculas', label: l === 'en' ? 'Movies' : 'Películas', emoji: getHeroIcon('clapperboard'), count: amigoRegistrosCache.filter(r => r.categoria === 'Peliculas').length },
     Series: { id: 'Series', label: 'Series', emoji: getHeroIcon('tv'), count: amigoRegistrosCache.filter(r => r.categoria === 'Series').length },
     Musica: { id: 'Musica', label: l === 'en' ? 'Music' : 'Música', emoji: getHeroIcon('musical-note'), count: amigoRegistrosCache.filter(r => r.categoria === 'Musica').length },
     Juegos: { id: 'Juegos', label: l === 'en' ? 'Games' : 'Juegos', emoji: getHeroIcon('gamepad'), count: amigoRegistrosCache.filter(r => r.categoria === 'Juegos').length },
