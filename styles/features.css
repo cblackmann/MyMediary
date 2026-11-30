@@ -767,14 +767,22 @@ html:not([data-theme*="-light"]) .feed-status-inprog {background:rgba(245,158,11
 .btn-discover-show-more:hover:not(:disabled) {border-color:var(--accent);color:var(--accent);background:var(--card-hover);}
 .btn-discover-show-more:disabled {opacity:0.65;cursor:wait;}
 @media (max-width: 600px){
-  .discover-grid-3col {gap:8px;}
+  .discover-grid-3col,
+  .watchlist-grid,
+  .discover-col-grid {gap:8px;}
   .discover-grid-3col .discover-grid-colecciones-btn {padding:10px 6px;gap:8px;}
   .discover-grid-3col .discover-grid-colecciones-btn .discover-feature-sq-icon {width:42px;height:42px;}
   .discover-grid-3col .discover-grid-colecciones-btn .discover-feature-sq-icon svg {width:22px;height:22px;}
   .discover-grid-3col .discover-grid-colecciones-btn .discover-feature-sq-label {font-size:0.76rem;line-height:1.2;}
-  .discover-grid-3col .discover-body {padding:7px 6px 8px;}
-  .discover-grid-3col .discover-item-title {font-size:0.76rem;line-height:1.2;}
-  .discover-grid-3col .discover-item-meta {font-size:0.66rem;}
+  .discover-grid-3col .discover-body,
+  .watchlist-grid .watchlist-body,
+  .discover-col-grid .discover-body {padding:7px 6px 8px;}
+  .discover-grid-3col .discover-item-title,
+  .watchlist-grid .watchlist-item-title,
+  .discover-col-grid .discover-title {font-size:0.76rem;line-height:1.2;}
+  .discover-grid-3col .discover-item-meta,
+  .watchlist-grid .watchlist-item-meta,
+  .discover-col-grid .discover-col-item-meta {font-size:0.66rem;}
   .btn-discover-poster-icon svg {width:17px;height:17px;}
 }
 /* SELECTOR DE AÑO Y PRECISIÓN DE FECHAS */

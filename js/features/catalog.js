@@ -863,23 +863,29 @@ function renderizarVistaWatchlistsDedicada() {
   }
 
   const frag = document.createDocumentFragment();
+  const posterFallbackWl = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='170' height='255' fill='%23334155'><rect width='100%' height='100%'/></svg>";
   items.forEach(it => {
     const card = document.createElement('div');
     card.className = 'watchlist-card';
-    const catLblWl = it.categoria ? ((typeof traducirNombreCat === 'function') ? traducirNombreCat(it.categoria) : it.categoria) : '';
-    const metaCol = (typeof obtenerMetaColorCategoria === 'function') ? obtenerMetaColorCategoria(it.categoria, it.subcategoria) : null;
-    const catColorVar = metaCol ? `var(--cat-color-${metaCol.key})` : 'var(--accent)';
+    const creadorLimpio = (it.creador && it.creador !== 'Desconocido') ? String(it.creador).trim() : '';
+    const metaTexto = [creadorLimpio, it.anio].filter(Boolean).join(', ');
     card.innerHTML = `
-      <img class="watchlist-poster" loading="lazy" src="${it.poster||'data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'170\' height=\'255\' fill=\'%23334155\'><rect width=\'100%\' height=\'100%\'/></svg>'}" onerror="this.onerror=null;this.src='data:image/svg+xml,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'170\\' height=\\'255\\' fill=\\'%23334155\\'><rect width=\\'100%\\' height=\\'100%\\'/></svg>'" onclick="abrirFichaTecnica('${it.id}')" title="${tLang('Ver ficha técnica', 'View details')}">
+      <div class="discover-poster-wrap">
+        <img class="watchlist-poster" loading="lazy" src="${it.poster || posterFallbackWl}" onerror="this.onerror=null;this.src='${posterFallbackWl}';" onclick="abrirFichaTecnica('${it.id}')" title="${tLang('Ver ficha técnica', 'View details')}">
+        <div class="discover-poster-actions">
+          <button type="button" class="btn-discover-poster-icon btn-discover-wl-icon added" title="${tLang('Quitar de Watchlist', 'Remove from Watchlist')}" aria-label="${tLang('Quitar de Watchlist', 'Remove from Watchlist')}" onclick="event.stopPropagation(); borrarItemWatchlist('${it.id}')">
+            <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
+          </button>
+          <button type="button" class="btn-discover-poster-icon btn-discover-quick-icon" title="${tLang('Registro rápido', 'Quick log')}" aria-label="${tLang('Registro rápido', 'Quick log')}" onclick="event.stopPropagation(); consumirDesdeWatchlist('${it.id}')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
+          </button>
+        </div>
+      </div>
       <div class="watchlist-body">
         <div>
           <div class="watchlist-item-title" onclick="abrirFichaTecnica('${it.id}')" style="cursor:pointer;">${it.titulo}</div>
-          <div class="watchlist-item-meta">${catLblWl ? `<span style="color:${catColorVar};font-weight:700;">${catLblWl}</span> · ` : ''}${it.creador} ${it.anio ? '(' + it.anio + ')' : ''}</div>
+          ${metaTexto ? `<div class="watchlist-item-meta">${metaTexto}</div>` : ''}
           ${obtenerBadgeAmigoActividad(it.titulo, it.categoria)}
-        </div>
-        <div class="watchlist-actions">
-          <button type="button" class="btn-wl-play" onclick="consumirDesdeWatchlist('${it.id}')">${l === 'en' ? '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg> Log' : '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg> Registrar'}</button>
-          <button type="button" class="btn-wl-del" title="${l === 'en' ? 'Remove from list' : 'Eliminar de lista'}" onclick="borrarItemWatchlist('${it.id}')"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6l12 12"/></svg></button>
         </div>
       </div>
     `;
@@ -2518,8 +2524,38 @@ function obtenerItemsWatchlistActuales() {
 function renderizarWatchlist() { const c = estado.categoria, s = estado.subcategoria; const grid = document.getElementById('grid-watchlist-items'); if (!grid) return; grid.innerHTML = ''; const items = obtenerItemsWatchlistActuales(); const l = userPrefs.lang || 'es';
 const catNom = I18N[l]?.cats?.[c] || CONFIG[c]?.nombre || c; let titNombre = I18N[l]?.subs?.[s] || s; if (s === 'Watchlist') titNombre = `Watchlist: ${catNom}`; const titEl = document.getElementById('titulo-watchlist-nombre'); if (titEl) titEl.textContent = `${titNombre} (${items.length})`; if (!items.length) {
 grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:32px; color:var(--muted); background:var(--card); border-radius:4px; border:1px solid var(--border);">${l === 'en' ? `No pending items in <strong>${titNombre}</strong>. Use the search bar above or explore Discover to add one!` : `No tienes elementos pendientes en <strong>${titNombre}</strong>. ¡Usa el buscador de arriba o explora Discover para agregar uno!`}</div>`; aplicarEstilosGlobales(); return; }
-const wlFrag = document.createDocumentFragment(); items.forEach(it => { const card = document.createElement('div'); card.className = 'watchlist-card'; card.innerHTML = ` <img class="watchlist-poster" loading="lazy" src="${it.poster||'data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'170\' height=\'255\' fill=\'%23334155\'><rect width=\'100%\' height=\'100%\'/></svg>'}" onerror="this.onerror=null;this.src='data:image/svg+xml,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'170\\' height=\\'255\\' fill=\\'%23334155\\'><rect width=\\'100%\\' height=\\'100%\\'/></svg>'" onclick="abrirFichaTecnica('${it.id}')" title="Ver ficha técnica"> <div class="watchlist-body"> <div> <div class="watchlist-item-title" onclick="abrirFichaTecnica('${it.id}')" style="cursor:pointer;">${it.titulo}</div> <div class="watchlist-item-meta">${it.categoria ? `<span style="color:var(--accent);font-weight:700;">${it.categoria}</span> · ` : ''}${it.creador} ${it.anio ? '(' + it.anio + ')' : ''}</div> ${obtenerBadgeAmigoActividad(it.titulo, it.categoria)} </div> <div class="watchlist-actions"> <button type="button" class="btn-wl-play" onclick="consumirDesdeWatchlist('${it.id}')">${l === 'en' ? '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg> Log' : '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg> Registrar'}</button> <button type="button" class="btn-wl-del" title="${l === 'en' ? 'Remove from list' : 'Eliminar de lista'}" onclick="borrarItemWatchlist('${it.id}')"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6l12 12"/></svg></button> </div> </div> `;
-wlFrag.appendChild(card); }); grid.appendChild(wlFrag); aplicarEstilosGlobales(); }
+const wlFrag = document.createDocumentFragment();
+const posterFallbackWl2 = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='170' height='255' fill='%23334155'><rect width='100%' height='100%'/></svg>";
+items.forEach(it => {
+  const card = document.createElement('div');
+  card.className = 'watchlist-card';
+  const creadorLimpio = (it.creador && it.creador !== 'Desconocido') ? String(it.creador).trim() : '';
+  const metaTexto = [creadorLimpio, it.anio].filter(Boolean).join(', ');
+  card.innerHTML = `
+    <div class="discover-poster-wrap">
+      <img class="watchlist-poster" loading="lazy" src="${it.poster || posterFallbackWl2}" onerror="this.onerror=null;this.src='${posterFallbackWl2}';" onclick="abrirFichaTecnica('${it.id}')" title="${tLang('Ver ficha técnica', 'View details')}">
+      <div class="discover-poster-actions">
+        <button type="button" class="btn-discover-poster-icon btn-discover-wl-icon added" title="${tLang('Quitar de Watchlist', 'Remove from Watchlist')}" aria-label="${tLang('Quitar de Watchlist', 'Remove from Watchlist')}" onclick="event.stopPropagation(); borrarItemWatchlist('${it.id}')">
+          <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
+        </button>
+        <button type="button" class="btn-discover-poster-icon btn-discover-quick-icon" title="${tLang('Registro rápido', 'Quick log')}" aria-label="${tLang('Registro rápido', 'Quick log')}" onclick="event.stopPropagation(); consumirDesdeWatchlist('${it.id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="watchlist-body">
+      <div>
+        <div class="watchlist-item-title" onclick="abrirFichaTecnica('${it.id}')" style="cursor:pointer;">${it.titulo}</div>
+        ${metaTexto ? `<div class="watchlist-item-meta">${metaTexto}</div>` : ''}
+        ${obtenerBadgeAmigoActividad(it.titulo, it.categoria)}
+      </div>
+    </div>
+  `;
+  wlFrag.appendChild(card);
+});
+grid.appendChild(wlFrag);
+aplicarEstilosGlobales();
+}
 function buscarItemEnWatchlist(it) {
   if (!it || !Array.isArray(estado.watchlist) || !estado.watchlist.length) return null;
   const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s*\(\d{4}\)$/, '').replace(/[^a-z0-9]/g, '');
@@ -2622,7 +2658,15 @@ function agregarAWatchlistDirecto(it, btnEl = null) {
     }
   }).guardarEnWatchlist(payload, estado.userEmail);
 }
-function borrarItemWatchlist(id) { google.script.run.withSuccessHandler(() => { mostrarToastPersonalizado(userPrefs.lang === 'en' ? 'Removed from list' : 'Eliminado de la lista'); cargarWatchlist(); }).eliminarDeWatchlist(id, estado.userEmail); }
+function borrarItemWatchlist(id) {
+  estado.watchlist = (estado.watchlist || []).filter(w => String(w.id) !== String(id));
+  if (typeof renderizarWatchlist === 'function' && document.getElementById('grid-watchlist-items')) renderizarWatchlist();
+  if (typeof renderizarWatchlistDedicada === 'function' && document.getElementById('grid-watchlist-dedicada')) renderizarWatchlistDedicada();
+  google.script.run.withSuccessHandler(() => {
+    mostrarToastPersonalizado(userPrefs.lang === 'en' ? 'Removed from list' : 'Eliminado de la lista');
+    cargarWatchlist();
+  }).eliminarDeWatchlist(id, estado.userEmail);
+}
 function consumirDesdeWatchlist(id) { const item = estado.watchlist.find(w => w.id === id); if (!item) return; let destCat = item.categoria || 'Peliculas'; let destSub = item.subcategoria;
 if (destCat === 'Peliculas') {
   destSub = (String(destSub).toLowerCase().includes('cortometraje')) ? 'Cortometrajes' : 'Películas';
