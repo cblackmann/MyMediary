@@ -3024,33 +3024,62 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
 .prod-detail-collection-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
-  background: color-mix(in srgb, var(--accent) 12%, var(--card));
-  color: var(--text);
-  font-size: 0.82rem;
+  gap: 6px;
+  padding: 4px 0;
+  border-radius: 0;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.86rem;
   font-weight: 700;
   cursor: pointer;
-  transition: transform 0.14s ease, border-color 0.14s ease;
+  transition: opacity 0.14s ease, transform 0.14s ease;
 }
 .prod-detail-collection-btn:hover {
-  border-color: var(--accent);
-  transform: translateY(-1px);
-}
-.prod-detail-collection-btn svg:first-child {
-  color: var(--accent);
+  opacity: 0.85;
+  transform: translateX(2px);
 }
 
-.prod-detail-seasons-list,
+.prod-detail-season-tabs {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+  padding-bottom: 0;
+}
+.prod-detail-season-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.prod-detail-season-tab {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 6px 2px 8px;
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.prod-detail-season-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.prod-detail-season-panel {
+  padding: 2px 0 4px;
+}
+
 .prod-detail-albums-list {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.prod-detail-season-card,
 .prod-detail-album-card {
   background: var(--card);
   border: 1px solid var(--border);
@@ -3062,8 +3091,7 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 12px;
-  cursor: pointer;
+  padding: 0 0 12px;
 }
 
 .prod-detail-season-poster {
@@ -3100,23 +3128,11 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
   margin-top: 3px;
 }
 
-.prod-detail-season-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
+.prod-detail-season-reviews {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
 }
 
-.prod-detail-season-chevron {
-  color: var(--muted);
-  transition: transform 0.18s ease;
-  display: inline-flex;
-}
-.prod-detail-season-card.is-open .prod-detail-season-chevron {
-  transform: rotate(180deg);
-}
-
-.prod-detail-season-body,
 .prod-detail-album-reviews {
   padding: 10px 12px 12px;
   border-top: 1px solid var(--border);

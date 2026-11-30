@@ -557,14 +557,10 @@ function abrirColeccionDiscover(col, pushNav = true) {
         </div>
       ` : '';
 
-      const ticketHtml = yaRegistrada ? `
-        <span class="discover-col-reg-ticket" title="${tLang('Ya registrada', 'Already logged')}">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-        </span>
-      ` : '';
-
       const metaParts = [it.creador, it.anio].filter(Boolean);
       const metaText = metaParts.length ? `(${metaParts.join(', ')})` : '';
+      const btnWlTitle = yaEnLista ? tLang('Quitar de Watchlist', 'Remove from Watchlist') : tLang('Agregar a Watchlist', 'Add to Watchlist');
+      const btnQuickTitle = tLang('Registro rápido', 'Quick log');
 
       const card = document.createElement('div');
       card.className = 'discover-card discover-col-item-card';
@@ -573,47 +569,40 @@ function abrirColeccionDiscover(col, pushNav = true) {
         <div class="discover-col-poster-wrap">
           <img class="discover-poster" loading="lazy" src="${esc(it.poster || fallbackSvg)}" onerror="this.onerror=null;this.src='${fallbackSvg}';" alt="${esc(it.tituloOriginal || '')}">
           ${friendsBubblesHtml}
-          ${ticketHtml}
+          <div class="discover-poster-actions">
+            <button type="button" class="btn-discover-poster-icon btn-discover-wl-icon ${yaEnLista ? 'added' : ''}" title="${btnWlTitle}" aria-label="${btnWlTitle}">
+              <svg viewBox="0 0 24 24" fill="${yaEnLista ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
+            </button>
+            <button type="button" class="btn-discover-poster-icon btn-discover-quick-icon ${yaRegistrada ? 'logged' : ''}" title="${btnQuickTitle}" aria-label="${btnQuickTitle}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
+            </button>
+          </div>
         </div>
         <div class="discover-body">
           <div class="discover-title">${esc(it.tituloOriginal || '')}</div>
           ${metaText ? `<div class="discover-col-item-meta">${esc(metaText)}</div>` : ''}
-          <div class="discover-col-actions-row">
-            <button type="button" class="btn-col-icon-action btn-col-reg ${yaRegistrada ? 'is-active' : ''}" title="${yaRegistrada ? tLang('Registrada', 'Logged') : tLang('Marcar como registrada', 'Mark as logged')}" aria-label="${tLang('Marcar como registrada', 'Mark as logged')}">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
-            </button>
-            <button type="button" class="btn-col-icon-action btn-col-wl ${yaEnLista ? 'is-active' : ''}" title="${yaEnLista ? tLang('En Watchlist', 'In Watchlist') : tLang('Agregar a Watchlist', 'Add to Watchlist')}" aria-label="${tLang('Agregar a Watchlist', 'Add to Watchlist')}">
-              <svg viewBox="0 0 24 24" fill="${yaEnLista ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
-            </button>
-          </div>
         </div>
       `;
-      const btnReg = card.querySelector('.btn-col-reg');
+      const btnReg = card.querySelector('.btn-discover-quick-icon');
       if (btnReg) {
         btnReg.onclick = e => {
           e.stopPropagation();
-          if (miReg && typeof abrirEditorRegistroCompleto === 'function') {
-            abrirEditorRegistroCompleto(miReg.id);
-          } else {
-            abrirModalRegistroRapidoSwipe(itemConCat, () => abrirColeccionDiscover(col, false));
-          }
+          abrirModalRegistroRapidoSwipe(itemConCat, () => {
+            btnReg.classList.add('logged');
+          });
         };
       }
-      const btnWl = card.querySelector('.btn-col-wl');
+      const btnWl = card.querySelector('.btn-discover-wl-icon');
       if (btnWl) {
         btnWl.onclick = e => {
           e.stopPropagation();
           if (typeof agregarAWatchlistDirecto === 'function') {
             agregarAWatchlistDirecto(itemConCat, btnWl);
           }
-          const ahoraEnLista = typeof estaEnWatchlist === 'function' ? estaEnWatchlist(itemConCat) : !btnWl.classList.contains('is-active');
-          btnWl.classList.toggle('is-active', ahoraEnLista);
-          const svg = btnWl.querySelector('svg');
-          if (svg) svg.setAttribute('fill', ahoraEnLista ? 'currentColor' : 'none');
         };
       }
       card.onclick = e => {
-        if (e.target.closest('.btn-col-icon-action, .discover-col-friend-bubble')) return;
+        if (e.target.closest('.btn-discover-poster-icon, .discover-col-friend-bubble')) return;
         if (typeof abrirDetalleProductoDiscover === 'function') abrirDetalleProductoDiscover(itemConCat);
       };
       grid.appendChild(card);

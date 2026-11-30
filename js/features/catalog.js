@@ -1281,7 +1281,7 @@ function buscarEnVivoDiscover(q) {
   if (!q || q.trim().length < 2) { res.style.display = 'none'; return; }
   const qClean = q.trim().toLowerCase();
   const cat = estado.discoverIndiceCat || 'Peliculas';
-  const sub = estado.discoverIndiceSub || 'Películas';
+  const sub = cat === 'Musica' ? 'Artistas' : (estado.discoverIndiceSub || 'Películas');
   const cacheKey = `${cat}_${sub}_${qClean}`;
   if (_CLIENT_SEARCH_CACHE.has(cacheKey)) {
     mostrarResultadosBuscadorDiscover(_CLIENT_SEARCH_CACHE.get(cacheKey));
@@ -1325,7 +1325,7 @@ function mostrarResultadosBuscadorDiscover(items) {
     return;
   }
   const cat = estado.discoverIndiceCat || 'Peliculas';
-  const sub = estado.discoverIndiceSub || 'Películas';
+  const sub = cat === 'Musica' ? 'Artistas' : (estado.discoverIndiceSub || 'Películas');
   const frag = document.createDocumentFragment();
   items.forEach(it => {
     const itemConCat = { ...it, categoria: cat, subcategoria: sub };
@@ -1692,8 +1692,15 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
     return `
       <div class="prod-detail-section">
         <div class="prod-detail-section-title">${tLang('Temporadas', 'Seasons')}</div>
-        <div class="prod-detail-seasons-list">
-          ${seasons.map(s => {
+        <div class="prod-detail-season-tabs" role="tablist">
+          ${seasons.map((s, idx) => `
+            <button type="button" class="prod-detail-season-tab ${idx === 0 ? 'active' : ''}" data-season-tab="${s.seasonNumber}" role="tab">
+              <span>${tLang('T', 'S')}${s.seasonNumber}</span>
+            </button>
+          `).join('')}
+        </div>
+        <div class="prod-detail-season-panels">
+          ${seasons.map((s, idx) => {
             const sYear = s.airDate ? s.airDate.substring(0, 4) : '';
             const mySeasonRegs = baseRegs.filter(r => matchSeasonNumber(r, s.seasonNumber));
             const friendSeasonActs = friendsAll.filter(a => a.tipo === 'visto' && matchSeasonNumber(a, s.seasonNumber));
@@ -1706,8 +1713,8 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
               tLang('Sin reseñas para esta temporada aún', 'No reviews for this season yet')
             );
             return `
-              <div class="prod-detail-season-card" data-season-num="${s.seasonNumber}">
-                <div class="prod-detail-season-head" role="button" tabindex="0">
+              <div class="prod-detail-season-panel" data-season-panel="${s.seasonNumber}" style="display:${idx === 0 ? 'block' : 'none'};">
+                <div class="prod-detail-season-head">
                   ${s.poster ? `<img loading="lazy" src="${esc(s.poster)}" alt="${esc(seasonLabel)}" class="prod-detail-season-poster">` : ''}
                   <div class="prod-detail-season-info">
                     <div class="prod-detail-season-title">${esc(seasonLabel)}</div>
@@ -1717,23 +1724,16 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
                       ${s.rating5 ? `<span>· ${renderEstrellasPromedioHtml(s.rating5)}</span>` : ''}
                     </div>
                   </div>
-                  <div class="prod-detail-season-actions">
-                    <button type="button" class="btn-prod-mini-log" data-season-log="${s.seasonNumber}" title="${tLang('Registrar temporada', 'Log season')}" aria-label="${tLang('Registrar temporada', 'Log season')}">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
-                    </button>
-                    <span class="prod-detail-season-chevron">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-                    </span>
-                  </div>
+                  <button type="button" class="btn-prod-mini-log" data-season-log="${s.seasonNumber}" title="${tLang('Registrar temporada', 'Log season')}" aria-label="${tLang('Registrar temporada', 'Log season')}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
+                  </button>
                 </div>
-                <div class="prod-detail-season-body" style="display:none;">
-                  <div class="prod-detail-season-episodes" data-episodes-box="${s.seasonNumber}">
-                    <div class="prod-detail-season-ep-loading">${tLang('Cargando episodios...', 'Loading episodes...')}</div>
-                  </div>
-                  <div class="prod-detail-season-reviews">
-                    <div class="prod-detail-season-subttl">${tLang('Reseñas y Comentarios', 'Reviews & Comments')}</div>
-                    ${seasonReviewsHtml}
-                  </div>
+                <div class="prod-detail-season-episodes" data-episodes-box="${s.seasonNumber}">
+                  <div class="prod-detail-season-ep-loading">${tLang('Cargando episodios...', 'Loading episodes...')}</div>
+                </div>
+                <div class="prod-detail-season-reviews">
+                  <div class="prod-detail-season-subttl">${tLang('Reseñas y Comentarios', 'Reviews & Comments')}</div>
+                  ${seasonReviewsHtml}
                 </div>
               </div>
             `;
@@ -1894,11 +1894,7 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
   const btnWl = document.getElementById('prod-detail-btn-wl');
   if (btnWl) {
     btnWl.onclick = () => {
-      if (btnWl.classList.contains('added')) return;
-      btnWl.classList.add('added');
-      const svgEl = btnWl.querySelector('svg');
-      if (svgEl) svgEl.setAttribute('fill', 'currentColor');
-      agregarAWatchlistDirecto(item, null);
+      agregarAWatchlistDirecto(item, btnWl);
     };
   }
 
@@ -2000,62 +1996,65 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
       if (seasonsWrap && det.seasons?.length) {
         seasonsWrap.innerHTML = renderSeasonsSectionHtml(det);
         bindReviewEditButtons(seasonsWrap);
-        seasonsWrap.querySelectorAll('.prod-detail-season-card').forEach(cardEl => {
-          const sNum = Number(cardEl.getAttribute('data-season-num'));
-          const headEl = cardEl.querySelector('.prod-detail-season-head');
-          const bodyEl = cardEl.querySelector('.prod-detail-season-body');
-          const logBtn = cardEl.querySelector('[data-season-log]');
-          if (logBtn) {
-            logBtn.onclick = (e) => {
-              e.stopPropagation();
-              if (typeof abrirModalRegistroRapidoSwipe === 'function') {
-                abrirModalRegistroRapidoSwipe({
-                  ...item,
-                  categoria: cat,
-                  subcategoria: 'Temporadas',
-                  esTemporadaUnica: true,
-                  numTempActual: String(sNum),
-                  totalTempOficiales: String(det.seasons.length),
-                  subtitulo: `${tLang('Temporada', 'Season')} ${sNum}`
-                }, () => {
-                  if (window._prodDetailToken === token && vProd.style.display !== 'none') {
-                    abrirDetalleProductoDiscover(item, false);
-                  }
-                });
-              }
-            };
-          }
-          if (headEl && bodyEl) {
-            headEl.onclick = () => {
-              const isOpen = bodyEl.style.display !== 'none';
-              bodyEl.style.display = isOpen ? 'none' : 'block';
-              cardEl.classList.toggle('is-open', !isOpen);
-              if (!isOpen && !cardEl.dataset.epsLoaded && det.tmdbId && typeof SERVER_API.obtenerEpisodiosTemporada === 'function') {
-                cardEl.dataset.epsLoaded = '1';
-                const epBox = cardEl.querySelector(`[data-episodes-box="${sNum}"]`);
-                SERVER_API.obtenerEpisodiosTemporada(det.tmdbId, sNum).then(eps => {
-                  if (!epBox || window._prodDetailToken !== token) return;
-                  if (!eps?.length) {
-                    epBox.innerHTML = `<div class="prod-detail-season-ep-loading">${tLang('Episodios no disponibles', 'Episodes unavailable')}</div>`;
-                    return;
-                  }
-                  epBox.innerHTML = `
-                    <div class="prod-detail-season-subttl">${tLang('Episodios', 'Episodes')}</div>
-                    <div class="prod-detail-episodes-list">
-                      ${eps.map(ep => `
-                        <div class="prod-detail-episode-row">
-                          <span class="prod-detail-episode-num">${ep.episodeNumber}</span>
-                          <span class="prod-detail-episode-name">${esc(ep.name)}</span>
-                          ${ep.rating5 ? `<span class="prod-detail-episode-rate">★ ${ep.rating5.toFixed(1)}</span>` : ''}
-                        </div>
-                      `).join('')}
-                    </div>
-                  `;
-                }).catch(() => {});
-              }
-            };
-          }
+        const loadEpisodesForSeason = (sNum) => {
+          const panelEl = seasonsWrap.querySelector(`[data-season-panel="${sNum}"]`);
+          if (!panelEl || panelEl.dataset.epsLoaded || !det.tmdbId || typeof SERVER_API.obtenerEpisodiosTemporada !== 'function') return;
+          panelEl.dataset.epsLoaded = '1';
+          const epBox = panelEl.querySelector(`[data-episodes-box="${sNum}"]`);
+          SERVER_API.obtenerEpisodiosTemporada(det.tmdbId, sNum).then(eps => {
+            if (!epBox || window._prodDetailToken !== token) return;
+            if (!eps?.length) {
+              epBox.innerHTML = `<div class="prod-detail-season-ep-loading">${tLang('Episodios no disponibles', 'Episodes unavailable')}</div>`;
+              return;
+            }
+            epBox.innerHTML = `
+              <div class="prod-detail-season-subttl">${tLang('Episodios', 'Episodes')}</div>
+              <div class="prod-detail-episodes-list">
+                ${eps.map(ep => `
+                  <div class="prod-detail-episode-row">
+                    <span class="prod-detail-episode-num">${ep.episodeNumber}</span>
+                    <span class="prod-detail-episode-name">${esc(ep.name)}</span>
+                    ${ep.rating5 ? `<span class="prod-detail-episode-rate">★ ${ep.rating5.toFixed(1)}</span>` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            `;
+          }).catch(() => {});
+        };
+        seasonsWrap.querySelectorAll('[data-season-tab]').forEach(tabBtn => {
+          tabBtn.onclick = () => {
+            const sNum = Number(tabBtn.getAttribute('data-season-tab'));
+            seasonsWrap.querySelectorAll('[data-season-tab]').forEach(b => b.classList.toggle('active', b === tabBtn));
+            seasonsWrap.querySelectorAll('[data-season-panel]').forEach(p => {
+              p.style.display = Number(p.getAttribute('data-season-panel')) === sNum ? 'block' : 'none';
+            });
+            loadEpisodesForSeason(sNum);
+          };
         });
+        seasonsWrap.querySelectorAll('[data-season-log]').forEach(logBtn => {
+          logBtn.onclick = (e) => {
+            e.stopPropagation();
+            const sNum = Number(logBtn.getAttribute('data-season-log'));
+            if (typeof abrirModalRegistroRapidoSwipe === 'function') {
+              abrirModalRegistroRapidoSwipe({
+                ...item,
+                categoria: cat,
+                subcategoria: 'Temporadas',
+                esTemporadaUnica: true,
+                numTempActual: String(sNum),
+                totalTempOficiales: String(det.seasons.length),
+                subtitulo: `${tLang('Temporada', 'Season')} ${sNum}`
+              }, () => {
+                if (window._prodDetailToken === token && vProd.style.display !== 'none') {
+                  abrirDetalleProductoDiscover(item, false);
+                }
+              });
+            }
+          };
+        });
+        if (det.seasons[0]?.seasonNumber) {
+          loadEpisodesForSeason(det.seasons[0].seasonNumber);
+        }
       }
 
       const albumsWrap = document.getElementById('prod-detail-albums-wrap');
@@ -2254,11 +2253,7 @@ function renderizarDiscoverVista(forzar = false) {
       const btnWl = card.querySelector('.btn-discover-wl-icon');
       btnWl.onclick = e => {
         e.stopPropagation();
-        if (btnWl.classList.contains('added')) return;
-        btnWl.classList.add('added');
-        const svgEl = btnWl.querySelector('svg');
-        if (svgEl) svgEl.setAttribute('fill', 'currentColor');
-        agregarAWatchlistDirecto(it, null);
+        agregarAWatchlistDirecto({ ...it, categoria: it.categoria || sec.cat, subcategoria: it.subcategoria || sec.sub }, btnWl);
       };
       const btnQuick = card.querySelector('.btn-discover-quick-icon');
       btnQuick.onclick = e => {
@@ -2525,15 +2520,54 @@ const catNom = I18N[l]?.cats?.[c] || CONFIG[c]?.nombre || c; let titNombre = I18
 grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:32px; color:var(--muted); background:var(--card); border-radius:4px; border:1px solid var(--border);">${l === 'en' ? `No pending items in <strong>${titNombre}</strong>. Use the search bar above or explore Discover to add one!` : `No tienes elementos pendientes en <strong>${titNombre}</strong>. ¡Usa el buscador de arriba o explora Discover para agregar uno!`}</div>`; aplicarEstilosGlobales(); return; }
 const wlFrag = document.createDocumentFragment(); items.forEach(it => { const card = document.createElement('div'); card.className = 'watchlist-card'; card.innerHTML = ` <img class="watchlist-poster" loading="lazy" src="${it.poster||'data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'170\' height=\'255\' fill=\'%23334155\'><rect width=\'100%\' height=\'100%\'/></svg>'}" onerror="this.onerror=null;this.src='data:image/svg+xml,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'170\\' height=\\'255\\' fill=\\'%23334155\\'><rect width=\\'100%\\' height=\\'100%\\'/></svg>'" onclick="abrirFichaTecnica('${it.id}')" title="Ver ficha técnica"> <div class="watchlist-body"> <div> <div class="watchlist-item-title" onclick="abrirFichaTecnica('${it.id}')" style="cursor:pointer;">${it.titulo}</div> <div class="watchlist-item-meta">${it.categoria ? `<span style="color:var(--accent);font-weight:700;">${it.categoria}</span> · ` : ''}${it.creador} ${it.anio ? '(' + it.anio + ')' : ''}</div> ${obtenerBadgeAmigoActividad(it.titulo, it.categoria)} </div> <div class="watchlist-actions"> <button type="button" class="btn-wl-play" onclick="consumirDesdeWatchlist('${it.id}')">${l === 'en' ? '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg> Log' : '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg> Registrar'}</button> <button type="button" class="btn-wl-del" title="${l === 'en' ? 'Remove from list' : 'Eliminar de lista'}" onclick="borrarItemWatchlist('${it.id}')"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6l12 12"/></svg></button> </div> </div> `;
 wlFrag.appendChild(card); }); grid.appendChild(wlFrag); aplicarEstilosGlobales(); }
+function buscarItemEnWatchlist(it) {
+  if (!it || !Array.isArray(estado.watchlist) || !estado.watchlist.length) return null;
+  const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s*\(\d{4}\)$/, '').replace(/[^a-z0-9]/g, '');
+  const candKeys = new Set([norm(it.tituloOriginal), norm(it.titulo), norm(it.tituloIngles), norm(it.subtitulo)].filter(Boolean));
+  if (!candKeys.size) return null;
+  const targetCat = it.categoria || '';
+  return estado.watchlist.find(w => {
+    if (targetCat && w.categoria && targetCat !== 'discover' && targetCat !== 'inicio' && w.categoria !== targetCat) return false;
+    return candKeys.has(norm(w.titulo)) || (w.subtitulo && candKeys.has(norm(w.subtitulo)));
+  }) || null;
+}
+
+function _actualizarBotonWatchlistVisual(btnEl, added) {
+  if (!btnEl) return;
+  const isIconBtn = btnEl.classList.contains('btn-discover-poster-icon') || btnEl.classList.contains('btn-discover-wl-icon');
+  btnEl.classList.toggle('added', added);
+  if (isIconBtn) {
+    const svgEl = btnEl.querySelector('svg');
+    if (svgEl) svgEl.setAttribute('fill', added ? 'currentColor' : 'none');
+    const lbl = added ? tLang('Quitar de Watchlist', 'Remove from Watchlist') : tLang('Agregar a Watchlist', 'Add to Watchlist');
+    btnEl.title = lbl;
+    btnEl.setAttribute('aria-label', lbl);
+  } else if (added) {
+    btnEl.innerHTML = `<svg style="width:13px;height:13px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg> ${tLang('En Lista', 'In List')}`;
+  } else {
+    btnEl.innerHTML = (typeof getHeroIcon === 'function' ? getHeroIcon('plus', '', 13) : '+') + ` ${tLang('Lista', 'List')}`;
+  }
+}
+
 function agregarAWatchlistDirecto(it, btnEl = null) {
   if (!estado.userEmail) {
-    if (btnEl) {
-      btnEl.classList.remove('added');
-      btnEl.textContent = '+ Lista';
-    }
+    _actualizarBotonWatchlistVisual(btnEl, false);
     abrirModalAuthSupabase('login');
     return alert(userPrefs.lang === 'en' ? 'Sign in first to save to your Watchlist.' : 'Inicia sesión en tu cuenta primero para guardar en tu Watchlist.');
   }
+
+  const existente = buscarItemEnWatchlist(it);
+  if (existente) {
+    _actualizarBotonWatchlistVisual(btnEl, false);
+    estado.watchlist = (estado.watchlist || []).filter(w => String(w.id) !== String(existente.id));
+    if (typeof renderizarWatchlist === 'function' && estado.categoria === 'watchlists') renderizarWatchlist();
+    google.script.run.withSuccessHandler(() => {
+      mostrarToastPersonalizado(userPrefs.lang === 'en' ? `"${existente.titulo}" removed from Watchlist` : `"${existente.titulo}" quitado de tu Watchlist`);
+      cargarWatchlist();
+    }).eliminarDeWatchlist(existente.id, estado.userEmail);
+    return;
+  }
+
   let targetCat = it.categoria || (estado.categoria === 'watchlists' ? estado.wlCategoria : estado.categoria);
   if (!targetCat || targetCat === 'inicio' || targetCat === 'watchlists' || targetCat === 'todas_watchlists' || targetCat === 'discover') {
     targetCat = 'Peliculas';
@@ -2576,19 +2610,14 @@ function agregarAWatchlistDirecto(it, btnEl = null) {
     const inSearch = document.getElementById(id);
     if (inSearch) inSearch.value = '';
   });
+  _actualizarBotonWatchlistVisual(btnEl, true);
   google.script.run.withSuccessHandler(res => {
     if (res?.exito) {
       mostrarToastPersonalizado(userPrefs.lang === 'en' ? `"${payload.titulo}" added to pending watchlist! ` : `¡"${payload.titulo}" añadido a pendientes en Supabase! `);
       cargarWatchlist();
-      if (btnEl) {
-        btnEl.classList.add('added');
-        btnEl.innerHTML = '<svg style="width:13px;height:13px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg> En Lista';
-      }
+      _actualizarBotonWatchlistVisual(btnEl, true);
     } else {
-      if (btnEl) {
-        btnEl.classList.remove('added');
-        btnEl.innerHTML = (typeof getHeroIcon === 'function' ? getHeroIcon('plus', '', 13) : '') + ' Lista';
-      }
+      _actualizarBotonWatchlistVisual(btnEl, false);
       alert('Error: ' + res?.error);
     }
   }).guardarEnWatchlist(payload, estado.userEmail);
