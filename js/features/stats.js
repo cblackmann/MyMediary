@@ -482,7 +482,13 @@ function calcularHorasObraStats_(r, seriesConTemporadas) {
   if (!r) return 0;
   const cat = r.categoria;
   if (cat === 'Peliculas') {
-    return (typeof extraerHorasRegistro === 'function' ? extraerHorasRegistro(r) : 0) || 1.8;
+    const defH = String(r.subcategoria || '').toLowerCase().includes('cortometraje') ? 0.3 : 1.8;
+    return (typeof extraerHorasRegistro === 'function' ? extraerHorasRegistro(r) : 0) || defH;
+  }
+  if (cat === 'Documentales') {
+    const subLow = String(r.subcategoria || '').toLowerCase();
+    const defH = (subLow.includes('serie') || subLow.includes('docuserie')) ? 4.5 : 1.5;
+    return (typeof extraerHorasRegistro === 'function' ? extraerHorasRegistro(r) : 0) || defH;
   }
   if (cat === 'Series') {
     const isSeason = (r.subcategoria && (r.subcategoria === 'Temporadas' || r.subcategoria.includes('Temporada'))) || /\[S\d+\]/i.test(r.titulo || '');
@@ -623,6 +629,7 @@ function renderizarBotonesCategoriasStatsPerfil() {
   const l = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang) || 'es';
   const cats = [
     { cat: 'Peliculas', label: (l === 'en' ? 'Movies' : 'Películas'), icon: getHeroIcon('film') },
+    { cat: 'Documentales', label: (l === 'en' ? 'Documentaries' : 'Documentales'), icon: getHeroIcon('video-camera') },
     { cat: 'Series', label: (l === 'en' ? 'Series' : 'Series'), icon: getHeroIcon('tv') },
     { cat: 'Musica', label: (l === 'en' ? 'Music' : 'Música'), icon: getHeroIcon('musical-note') },
     { cat: 'Juegos', label: (l === 'en' ? 'Games' : 'Juegos'), icon: getHeroIcon('gamepad') },
@@ -734,6 +741,8 @@ function renderizarEstadisticasPerfil() {
 
     if (cat === 'Peliculas') {
       container.innerHTML = renderizarStatsPeliculas_(ctx);
+    } else if (cat === 'Documentales') {
+      container.innerHTML = renderizarStatsDocumentales_(ctx);
     } else if (cat === 'Series') {
       container.innerHTML = renderizarStatsSeries_(ctx);
     } else if (cat === 'Musica') {
@@ -873,6 +882,8 @@ function renderizarContenidoEstadisticasAvanzadas() {
     container.innerHTML = renderizarStatsGeneral_(ctx);
   } else if (cat === 'Peliculas') {
     container.innerHTML = renderizarStatsPeliculas_(ctx);
+  } else if (cat === 'Documentales') {
+    container.innerHTML = renderizarStatsDocumentales_(ctx);
   } else if (cat === 'Series') {
     container.innerHTML = renderizarStatsSeries_(ctx);
   } else if (cat === 'Musica') {
@@ -889,8 +900,8 @@ function renderizarStatsGeneral_(ctx) {
   const curPeriodo = ctx.periodo || (typeof estadoStatsPerfil !== 'undefined' && estadoStatsPerfil?.periodo) || estadoStatsModal?.periodo || 'year';
   const total = regsPeriodo.length;
 
-  let horasPelis = 0, horasSeries = 0, horasJuegos = 0, horasLecturas = 0;
-  let countPelis = 0, countSeries = 0, countJuegos = 0, countLecturas = 0;
+  let horasPelis = 0, horasDocs = 0, horasSeries = 0, horasJuegos = 0, horasLecturas = 0;
+  let countPelis = 0, countDocs = 0, countSeries = 0, countJuegos = 0, countLecturas = 0;
   let sumCalifs = 0, numCalifs = 0;
 
   regsPeriodo.forEach(r => {
@@ -901,6 +912,7 @@ function renderizarStatsGeneral_(ctx) {
     const cat = r.categoria;
     const h = calcularHorasObraStats_(r, seriesConTemporadas);
     if (cat === 'Peliculas') { horasPelis += h; countPelis++; }
+    else if (cat === 'Documentales') { horasDocs += h; countDocs++; }
     else if (cat === 'Series') { horasSeries += h; countSeries++; }
     else if (cat === 'Juegos') { horasJuegos += h; countJuegos++; }
     else if (cat === 'Lecturas') { horasLecturas += h; countLecturas++; }
@@ -948,9 +960,10 @@ function renderizarStatsGeneral_(ctx) {
     horasPsnParaPeriodo = (curPeriodo === 'year') ? (psnStats.recentHours || 0) : (psnStats.totalHours || 0);
   }
   const horasJuegosTotal = Math.max(horasSteamParaPeriodo + horasPsnParaPeriodo, horasJuegos);
-  const horasTotal = horasPelis + horasSeries + horasMusica + horasJuegosTotal + horasLecturas;
+  const horasTotal = horasPelis + horasDocs + horasSeries + horasMusica + horasJuegosTotal + horasLecturas;
 
   const pctPelis = horasTotal ? Math.round((horasPelis / horasTotal) * 100) : 0;
+  const pctDocs = horasTotal ? Math.round((horasDocs / horasTotal) * 100) : 0;
   const pctSeries = horasTotal ? Math.round((horasSeries / horasTotal) * 100) : 0;
   const pctMusica = horasTotal ? Math.round((horasMusica / horasTotal) * 100) : 0;
   const pctJuegos = horasTotal ? Math.round((horasJuegosTotal / horasTotal) * 100) : 0;
@@ -1022,6 +1035,7 @@ function renderizarStatsGeneral_(ctx) {
     : { valTxt: tLang('0 días', '0 days'), subTxt: ceroRegsTxt };
 
   const lblPelis = tLang('Películas', 'Movies');
+  const lblDocs = tLang('Documentales', 'Documentaries');
   const lblSeries = 'Series';
   const lblMusica = tLang('Música', 'Music');
   const lblJuegos = tLang('Juegos', 'Games');
@@ -1055,6 +1069,7 @@ function renderizarStatsGeneral_(ctx) {
       </div>
       <div style="height:8px; border-radius:4px; background:var(--card); display:flex; overflow:hidden; margin-bottom:12px;">
         <div style="width:${pctPelis}%; background:var(--cat-color-peliculas);" title="${lblPelis}: ${pctPelis}%"></div>
+        <div style="width:${pctDocs}%; background:var(--cat-color-documentales);" title="${lblDocs}: ${pctDocs}%"></div>
         <div style="width:${pctSeries}%; background:var(--cat-color-series);" title="${lblSeries}: ${pctSeries}%"></div>
         <div style="width:${pctMusica}%; background:var(--cat-color-musica);" title="${lblMusica}: ${pctMusica}%"></div>
         <div style="width:${pctJuegos}%; background:var(--cat-color-juegos);" title="${lblJuegos}: ${pctJuegos}%"></div>
@@ -1066,6 +1081,11 @@ function renderizarStatsGeneral_(ctx) {
           <span style="width:8px; height:8px; border-radius:50%; background:var(--cat-color-peliculas); flex-shrink:0;"></span>
           <span>${lblPelis}:</span>
           <strong>${formatearHorasStats_(horasPelis)} (${pctPelis}%)</strong>
+        </div>
+        <div class="stats-chip-cat stats-chip-cat-documentales" onclick="cambiarCatStats('Documentales')">
+          <span style="width:8px; height:8px; border-radius:50%; background:var(--cat-color-documentales); flex-shrink:0;"></span>
+          <span>${lblDocs}:</span>
+          <strong>${formatearHorasStats_(horasDocs)} (${pctDocs}%)</strong>
         </div>
         <div class="stats-chip-cat stats-chip-cat-series" onclick="cambiarCatStats('Series')">
           <span style="width:8px; height:8px; border-radius:50%; background:var(--cat-color-series); flex-shrink:0;"></span>
@@ -1234,6 +1254,92 @@ function renderizarStatsPeliculas_(ctx) {
           <div style="font-size:0.8rem; color:var(--muted); font-weight:600; display:inline-flex; align-items:center; gap:4px;">${tLang('Media:', 'Avg:')} <strong style="color:var(--star-active, #c8955a); display:inline-flex; align-items:center; gap:2px;">${getHeroIcon('star', '', 12)} ${d.avg}</strong></div>
         </div>
       `).join('') : `<div style="color:var(--muted); font-size:0.82rem; text-align:center; padding:12px;">${tLang('Sin datos suficientes de directores.', 'Not enough director data.')}</div>`}
+    </div>
+  `;
+}
+
+function renderizarStatsDocumentales_(ctx) {
+  const { regsPeriodo, todosRegs, seriesConTemporadas, nowYear, periodTxt } = ctx;
+  const docsPeriodo = regsPeriodo.filter(r => r.categoria === 'Documentales');
+  const hPeriodo = docsPeriodo.reduce((acc, r) => acc + calcularHorasObraStats_(r, seriesConTemporadas), 0);
+
+  let sumCalifs = 0, numCalifs = 0;
+  docsPeriodo.forEach(r => {
+    if (Number(r.calificacion) > 0) { sumCalifs += Number(r.calificacion); numCalifs++; }
+  });
+  const avgCal = numCalifs ? (sumCalifs / numCalifs).toFixed(1) : '0.0';
+  const mejorDoc = obtenerMejoresCalificados_(docsPeriodo);
+
+  const docsMeses = Array(12).fill(0);
+  todosRegs.forEach(r => {
+    if (r.categoria === 'Documentales') {
+      const d = obtenerFechaObjetoStats_(r);
+      if (d && (d.getFullYear() === nowYear || estadoStatsModal.periodo === 'all')) {
+        docsMeses[d.getMonth()]++;
+      }
+    }
+  });
+  const mesesAbrev = obtenerMesesAbrevStats_();
+  const unitDocs = tLang('documentales', 'documentaries');
+  const chartItemsDocs = mesesAbrev.map((m, idx) => ({
+    label: m,
+    valor: docsMeses[idx],
+    displayVal: docsMeses[idx],
+    sublabel: `${m}: ${docsMeses[idx]} ${unitDocs}`
+  }));
+
+  const top5Docs = [...docsPeriodo]
+    .sort((a, b) => (Number(b.calificacion) || 0) - (Number(a.calificacion) || 0))
+    .slice(0, 5);
+
+  const countPelisDoc = docsPeriodo.filter(r => !String(r.subcategoria || '').toLowerCase().includes('serie') && !String(r.subcategoria || '').toLowerCase().includes('docuserie')).length;
+  const countDocuseries = docsPeriodo.length - countPelisDoc;
+
+  return `
+    <div class="stats-kpi-grid">
+      <div class="stats-kpi-card">
+        <div class="stats-kpi-label"><span>${getHeroIcon("clock", "", 16)}</span> <span>${tLang('Total Horas Vistas', 'Total Hours Watched')}</span></div>
+        <div class="stats-kpi-val">${formatearHorasStats_(hPeriodo)}</div>
+        <div class="stats-kpi-sub">${tLang(`${docsPeriodo.length} documentales en ${periodTxt}`, `${docsPeriodo.length} documentaries in ${periodTxt}`)}</div>
+      </div>
+      <div class="stats-kpi-card">
+        <div class="stats-kpi-label"><span>${getHeroIcon("star", "", 16)}</span> <span>${tLang('Nota Promedio', 'Average Rating')}</span></div>
+        <div class="stats-kpi-val" style="color:var(--star-active, #c8955a); display:flex; align-items:center; gap:4px;">${getHeroIcon("star", "", 16)} ${avgCal}</div>
+        <div class="stats-kpi-sub">${tLang(`De ${numCalifs} evaluados`, `From ${numCalifs} rated`)}</div>
+      </div>
+      <div class="stats-kpi-card">
+        <div class="stats-kpi-label"><span style="color:var(--cat-color-documentales);">${getHeroIcon("video-camera", "", 16)}</span> <span>${tLang('Desglose', 'Breakdown')}</span></div>
+        <div class="stats-kpi-val" style="color:var(--cat-color-documentales);">${docsPeriodo.length}</div>
+        <div class="stats-kpi-sub">${countPelisDoc} ${tLang('docs', 'docs')} · ${countDocuseries} ${tLang('docuseries', 'docuseries')}</div>
+      </div>
+    </div>
+
+    ${renderizarCardMejorCalificado_(mejorDoc, unitDocs)}
+
+    ${generarGraficoBarras_({
+      titulo: tLang('Documentales Agregados por Mes', 'Documentaries Logged per Month'),
+      subtitulo: estadoStatsModal.periodo === 'year' ? tLang(`Año ${nowYear}`, `Year ${nowYear}`) : tLang('Histórico mensual', 'Monthly history'),
+      items: chartItemsDocs,
+      unidad: unitDocs,
+      colorBarra: 'var(--cat-color-documentales)'
+    })}
+
+    <div class="stats-section-box">
+      <div class="stats-section-title">
+        <span>${tLang('Top 5 Documentales Favoritos', 'Top 5 Favorite Documentaries')}</span>
+        <span style="font-size:0.75rem; color:var(--muted); font-weight:600;">${periodTxt}</span>
+      </div>
+      ${top5Docs.length ? top5Docs.map((p, idx) => `
+        <div class="stats-ranking-row">
+          <div class="stats-rank-num rank-${idx + 1}">#${idx + 1}</div>
+          <img loading="lazy" decoding="async" src="${escHtmlStats_(p.poster || '')}" onerror="this.src='./icon.png'" style="width:38px; height:52px; border-radius:4px; object-fit:cover; background:var(--card); flex-shrink:0;">
+          <div style="flex:1; min-width:0;">
+            <strong style="font-size:0.86rem; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block;">${escHtmlStats_(p.titulo)}</strong>
+            <span style="font-size:0.74rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block;">${escHtmlStats_(p.creador || '')} ${p.anio ? `· ${p.anio}` : ''}</span>
+          </div>
+          <div style="font-weight:700; font-size:0.84rem; color:var(--star-active, #c8955a); flex-shrink:0; display:inline-flex; align-items:center; gap:3px;">${getHeroIcon('star', '', 12)} ${Number(p.calificacion) ? Number(p.calificacion).toFixed(1) : '—'}</div>
+        </div>
+      `).join('') : `<div style="color:var(--muted); font-size:0.82rem; text-align:center; padding:16px;">${tLang('No hay documentales registrados en este período.', 'No documentaries logged in this period.')}</div>`}
     </div>
   `;
 }

@@ -2,8 +2,9 @@
 const cerrarModalPerfil = () => {}; function parsearFechaAObjeto(str) { if (!str || str === 'Sin fecha') return null; const s = String(str).trim(); const m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])); const ts = timestampDeFecha(s); return ts > 0 ? new Date(ts) : null; }
 function normalizarNombreParaDesglose(cat, sub) {
   const c = cat || '', s = sub || '';
-  if (c === 'Peliculas') { if (s.toLowerCase().includes('docu')) return tLang('documental', 'documentary'); return tLang('película', 'movie'); }
-  if (c === 'Series') { if (s.toLowerCase().includes('docu')) return tLang('serie documental', 'docuseries'); if (s.toLowerCase().includes('completa')) return tLang('serie completa', 'full series'); return tLang('temporada', 'season'); }
+  if (c === 'Peliculas') { if (s.toLowerCase().includes('cortometraje')) return tLang('cortometraje', 'short film'); return tLang('película', 'movie'); }
+  if (c === 'Documentales') { if (s.toLowerCase().includes('docuserie') || s.toLowerCase().includes('serie')) return tLang('docuserie', 'docuseries'); return tLang('documental', 'documentary'); }
+  if (c === 'Series') { if (s.toLowerCase().includes('completa')) return tLang('serie completa', 'full series'); return tLang('temporada', 'season'); }
   if (c === 'Musica') { if (s.toLowerCase().includes('disco')) return tLang('disco', 'album'); if (s.toLowerCase().includes('concierto')) return tLang('concierto', 'concert'); return tLang('artista', 'artist'); }
   if (c === 'Juegos') return tLang('videojuego', 'game');
   if (c === 'Lecturas') { if (s.toLowerCase().includes('cómic') || s.toLowerCase().includes('comic')) return tLang('cómic', 'comic'); if (s.toLowerCase().includes('manga')) return 'manga'; return tLang('libro', 'book'); }
@@ -35,7 +36,7 @@ function extraerHorasRegistro(r) {
 let _resolviendoHorasVistas = false;
 async function resolverHorasVistasFaltantes(regs) {
   if (_resolviendoHorasVistas || !regs || !regs.length) return;
-  const faltantes = regs.filter(r => (r.categoria === 'Peliculas' || r.categoria === 'Series') && extraerHorasRegistro(r) === 0);
+  const faltantes = regs.filter(r => (r.categoria === 'Peliculas' || r.categoria === 'Documentales' || r.categoria === 'Series') && extraerHorasRegistro(r) === 0);
   if (!faltantes.length) return;
   _resolviendoHorasVistas = true;
   let cambio = false;
@@ -64,14 +65,15 @@ async function resolverHorasVistasFaltantes(regs) {
 async function resolverDuracionObraApi_(cat, sub, titulo, creador, anio) {
   try {
     const titLimpio = (titulo || '').replace(/\s*\[S\d+\].*$/, '').trim();
-    if (cat === 'Peliculas') {
+    const subLow = String(sub || '').toLowerCase();
+    if (cat === 'Peliculas' || (cat === 'Documentales' && !subLow.includes('serie') && !subLow.includes('docuserie'))) {
       const q = encodeURIComponent(titLimpio);
       const m = (await getJson_(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_K}&query=${q}&language=es-ES`))?.results?.[0];
       if (m?.id) {
         const det = await getJson_(`https://api.themoviedb.org/3/movie/${m.id}?api_key=${TMDB_K}&language=es-ES`);
         if (det?.runtime) return parseFloat((det.runtime / 60).toFixed(1));
       }
-    } else if (cat === 'Series') {
+    } else if (cat === 'Series' || (cat === 'Documentales' && (subLow.includes('serie') || subLow.includes('docuserie')))) {
       const q = encodeURIComponent(titLimpio);
       const matchS = (titulo || '').match(/\[S(\d+)\]/i);
       const seasonNum = matchS ? parseInt(matchS[1], 10) : 1;
@@ -1194,7 +1196,7 @@ function renderizarObrasEnProgresoInicio() {
 window.renderizarObrasEnProgresoInicio = renderizarObrasEnProgresoInicio;
 
 
-const CATS_DEFECTO = ['Peliculas', 'Series', 'Musica', 'Juegos', 'Lecturas'];
+const CATS_DEFECTO = ['Peliculas', 'Documentales', 'Series', 'Musica', 'Juegos', 'Lecturas'];
 
 function obtenerCategoriasOrdenadas(incluirOcultas = false) {
   let orden = (typeof userPrefs !== 'undefined' && userPrefs && Array.isArray(userPrefs.categoriasOrden)) ? [...userPrefs.categoriasOrden] : [...CATS_DEFECTO];
@@ -1641,9 +1643,10 @@ function renderizarOpcionesAgregadoRapido() {
 
   const opciones = [
     { cat: 'Peliculas', sub: 'Películas', emoji: getHeroIcon('clapperboard'), label: (l === 'en' ? 'Movie' : 'Película') },
-    { cat: 'Peliculas', sub: 'Documentales', emoji: getHeroIcon('video-camera'), label: (l === 'en' ? 'Documentary' : 'Documental') },
+    { cat: 'Peliculas', sub: 'Cortometrajes', emoji: getHeroIcon('short-film'), label: (l === 'en' ? 'Short Film' : 'Cortometraje') },
+    { cat: 'Documentales', sub: 'Documentales', emoji: getHeroIcon('video-camera'), label: (l === 'en' ? 'Documentary' : 'Documental') },
+    { cat: 'Documentales', sub: 'Series Documentales', emoji: getHeroIcon('docuseries'), label: (l === 'en' ? 'Docuseries' : 'Docuserie') },
     { cat: 'Series', sub: 'Temporadas', emoji: getHeroIcon('rectangle-stack'), label: (l === 'en' ? 'Series / Season' : 'Serie / Temp.') },
-    { cat: 'Series', sub: 'Series Documentales', emoji: getHeroIcon('docuseries'), label: (l === 'en' ? 'Docuseries' : 'Docuserie') },
     { cat: 'Musica', sub: 'Discos', emoji: getHeroIcon('disc'), label: (l === 'en' ? 'Album' : 'Disco') },
     { cat: 'Musica', sub: 'Artistas/Grupos', emoji: getHeroIcon('microphone'), label: (l === 'en' ? 'Artist' : 'Artista') },
     { cat: 'Juegos', sub: 'Videojuegos', emoji: getHeroIcon('gamepad'), label: (l === 'en' ? 'Video Game' : 'Videojuego') },
@@ -1686,6 +1689,7 @@ function renderizarSubcategoriasResumenInicio() {
 
   const listaSubcats = [
     { cat: 'Peliculas', sub: 'Películas', emoji: getHeroIcon('clapperboard'), label: (l === 'en' ? 'Movies' : 'Películas') },
+    { cat: 'Documentales', sub: 'Documentales', emoji: getHeroIcon('video-camera'), label: (l === 'en' ? 'Documentaries' : 'Documentales') },
     { cat: 'Series', sub: 'Temporadas', emoji: getHeroIcon('tv'), label: (l === 'en' ? 'Series' : 'Series') },
     { cat: 'Musica', sub: 'Discos', emoji: getHeroIcon('musical-note'), label: (l === 'en' ? 'Music' : 'Música') },
     { cat: 'Juegos', sub: 'Videojuegos', emoji: getHeroIcon('gamepad'), label: (l === 'en' ? 'Games' : 'Juegos') },

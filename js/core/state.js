@@ -1,15 +1,18 @@
 /* Mediary — js/core/state.js */
-let userPrefs = { font: "'Lexend', sans-serif", fontSize: "75%", theme: "slate-dark", themeFamily: "slate", themeMode: "system", appTheme: "default", uiStyle: "modern", lang: "es", categoriasOrden: ['Peliculas', 'Series', 'Musica', 'Juegos', 'Lecturas'], categoriasOcultas: []
+let userPrefs = { font: "'Lexend', sans-serif", fontSize: "75%", theme: "slate-dark", themeFamily: "slate", themeMode: "system", appTheme: "default", uiStyle: "modern", lang: "es", categoriasOrden: ['Peliculas', 'Documentales', 'Series', 'Musica', 'Juegos', 'Lecturas'], categoriasOcultas: []
 }; let perfilUsuario = { nickname: 'Cinéfilo & Lector', bio: 'Coleccionando historias en Mediary', avatar: '🦊', emailGoogle: '', logueadoGoogle: false, favoritos: {}, favoritosOcultos: {}
 }; const AVATARES_PRESET = ['🦊', '🐱', '🐶', '🐼', '🦁', '🐯', '🐨', '🐸', '🦉', '🐻', '🐵', '🐰']; const TODAS_CATS_DISCOVER = ['peliculas', 'documentales', 'series', 'docuseries', 'musica', 'juegos', 'libros', 'comics', 'mangas'];
 const WATCHLIST_ESTRUCTURA = [
  { cat: 'Peliculas', nombre: 'Películas', emoji: getHeroIcon('clapperboard'), subs: [
  { id: 'Películas', subWl: 'Watchlist', nombre: 'Películas', emoji: getHeroIcon('clapperboard') },
- { id: 'Documentales', subWl: 'Watchlist: Documentales', nombre: 'Documentales', emoji: getHeroIcon('video-camera') }
+ { id: 'Cortometrajes', subWl: 'Watchlist: Cortometrajes', nombre: 'Cortometrajes', emoji: getHeroIcon('short-film') }
+ ] },
+ { cat: 'Documentales', nombre: 'Documentales', emoji: getHeroIcon('video-camera'), subs: [
+ { id: 'Documentales', subWl: 'Watchlist: Documentales', nombre: 'Documentales', emoji: getHeroIcon('video-camera') },
+ { id: 'Series Documentales', subWl: 'Watchlist: Docuseries', nombre: 'Docuseries', emoji: getHeroIcon('docuseries') }
  ] },
  { cat: 'Series', nombre: 'Series', emoji: getHeroIcon('tv'), subs: [
- { id: 'Series', subWl: 'Watchlist', nombre: 'Series', emoji: getHeroIcon('tv') },
- { id: 'Series Documentales', subWl: 'Watchlist: Docuseries', nombre: 'Docuseries', emoji: getHeroIcon('docuseries') }
+ { id: 'Series', subWl: 'Watchlist', nombre: 'Series', emoji: getHeroIcon('tv') }
  ] },
  { cat: 'Musica', nombre: 'Música', emoji: getHeroIcon('musical-note'), subs: [
   { id: 'Discos', subWl: 'To Listen', nombre: 'Discos / Música', emoji: getHeroIcon('musical-note') },
@@ -26,9 +29,10 @@ const WATCHLIST_ESTRUCTURA = [
 ];
 const TODAS_LAS_WATCHLISTS = [
  { cat: 'Peliculas', sub: 'Watchlist', emoji: getHeroIcon('clapperboard'), label: 'Películas' },
- { cat: 'Peliculas', sub: 'Watchlist: Documentales', emoji: getHeroIcon('video-camera'), label: 'Documentales' },
+ { cat: 'Peliculas', sub: 'Watchlist: Cortometrajes', emoji: getHeroIcon('short-film'), label: 'Cortometrajes' },
+ { cat: 'Documentales', sub: 'Watchlist: Documentales', emoji: getHeroIcon('video-camera'), label: 'Documentales' },
+ { cat: 'Documentales', sub: 'Watchlist: Docuseries', emoji: getHeroIcon('docuseries'), label: 'Docuseries' },
  { cat: 'Series', sub: 'Watchlist', emoji: getHeroIcon('tv'), label: 'Series' },
- { cat: 'Series', sub: 'Watchlist: Docuseries', emoji: getHeroIcon('docuseries'), label: 'Docuseries' },
  { cat: 'Musica', sub: 'To Listen', emoji: getHeroIcon('musical-note'), label: 'To Listen: Discos' },
  { cat: 'Musica', sub: 'To Listen: Artistas', emoji: getHeroIcon('microphone'), label: 'To Listen: Artistas' },
  { cat: 'Juegos', sub: 'To Play', emoji: getHeroIcon('gamepad'), label: 'To Play (Juegos)' },
@@ -559,7 +563,12 @@ function restaurarPreferenciasYAppsDesdeNube(prefs, opciones = {}) {
       }
       if (typeof configUI.showEmojis === 'boolean') userPrefs.showEmojis = configUI.showEmojis;
       if (Array.isArray(configUI.categoriasOrden) && configUI.categoriasOrden.length) {
-        userPrefs.categoriasOrden = configUI.categoriasOrden;
+        const ord = [...configUI.categoriasOrden];
+        if (!ord.includes('Documentales')) {
+          const idxP = ord.indexOf('Peliculas');
+          ord.splice(idxP >= 0 ? idxP + 1 : 1, 0, 'Documentales');
+        }
+        userPrefs.categoriasOrden = ord;
       }
       if (Array.isArray(configUI.categoriasOcultas)) {
         userPrefs.categoriasOcultas = configUI.categoriasOcultas;
@@ -1173,8 +1182,16 @@ function subTieneRango(c, s) {
     return false;
   }
 
-  // Películas y documentales: NUNCA admiten rango (solo 1 fecha única)
+  // Películas (y cortometrajes): NUNCA admiten rango (solo 1 fecha única)
   if (cat.includes('pelicula') || cat.includes('movie') || cat.includes('film')) {
+    return false;
+  }
+
+  // Documentales: Documentales es fecha única; Docuseries / Series Documentales admite rango
+  if (cat.includes('documental') || cat.includes('documentary')) {
+    if (sub.includes('serie') || sub.includes('docuserie')) {
+      return true;
+    }
     return false;
   }
 
@@ -1213,7 +1230,7 @@ function obtenerTextoEnProgreso(cat, sub) {
   const cNorm = String(c).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
   const sNorm = String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
   const l = (typeof userPrefs !== 'undefined' && userPrefs.lang) ? userPrefs.lang : 'es';
-  if (cNorm.includes('serie')) {
+  if (cNorm.includes('serie') || cNorm.includes('documental') || cNorm.includes('documentary')) {
     return l === 'en' ? 'Still watching' : 'Aún viendo';
   }
   if (cNorm.includes('musica') || cNorm.includes('music')) {

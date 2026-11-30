@@ -780,6 +780,12 @@ function generarFraseActividadAmigo(item, lang = 'es') {
       }
       return enProg ? `<strong>${nick}</strong> started reading a new book!` : (rw ? `<strong>${nick}</strong> re-read a book!` : `<strong>${nick}</strong> finished reading a new book!`);
     }
+    if (cat === 'Documentales') {
+      if (sub.includes('docuserie') || sub.includes('serie')) {
+        return enProg ? `<strong>${nick}</strong> started watching a docuseries!` : `<strong>${nick}</strong> completed a docuseries!`;
+      }
+      return enProg ? `<strong>${nick}</strong> is watching a documentary!` : (rw ? `<strong>${nick}</strong> rewatched a documentary!` : `<strong>${nick}</strong> watched a documentary!`);
+    }
     if (cat === 'Peliculas') {
       if (sub.includes('docu')) {
         return enProg ? `<strong>${nick}</strong> is watching a documentary!` : (rw ? `<strong>${nick}</strong> rewatched a documentary!` : `<strong>${nick}</strong> watched a documentary!`);
@@ -834,6 +840,12 @@ function generarFraseActividadAmigo(item, lang = 'es') {
       return enProg ? `¡<strong>${nick}</strong> ha comenzado a escuchar un audiolibro!` : `¡<strong>${nick}</strong> terminó de escuchar un audiolibro!`;
     }
     return enProg ? `¡<strong>${nick}</strong> ha comenzado a leer un libro nuevo!` : (rw ? `¡<strong>${nick}</strong> volvió a leer un libro!` : `¡<strong>${nick}</strong> terminó de leer un libro nuevo!`);
+  }
+  if (cat === 'Documentales') {
+    if (sub.includes('docuserie') || sub.includes('serie')) {
+      return enProg ? `¡<strong>${nick}</strong> ha comenzado a ver una docuserie!` : `¡<strong>${nick}</strong> terminó una docuserie!`;
+    }
+    return enProg ? `¡<strong>${nick}</strong> está viendo un documental!` : (rw ? `¡<strong>${nick}</strong> volvió a ver un documental!` : `¡<strong>${nick}</strong> vio un nuevo documental!`);
   }
   if (cat === 'Peliculas') {
     if (sub.includes('docu')) {
@@ -920,7 +932,7 @@ function renderizarFeedAmigos() {
     return;
   }
 
-  const catIcons = { Peliculas: getHeroIcon('film'), Series: getHeroIcon('tv'), Musica: getHeroIcon('musical-note'), Juegos: getHeroIcon('gamepad'), Lecturas: getHeroIcon('book-open') };
+  const catIcons = { Peliculas: getHeroIcon('film'), Documentales: getHeroIcon('video-camera'), Series: getHeroIcon('tv'), Musica: getHeroIcon('musical-note'), Juegos: getHeroIcon('gamepad'), Lecturas: getHeroIcon('book-open') };
 
   contenedor.innerHTML = items.map((it, idx) => {
     const frase = generarFraseActividadAmigo(it, l);
@@ -2408,7 +2420,7 @@ function renderizarFeedAmigosResumidoInicio() {
 
   const itemsSemana = feedAgregados.slice(0, 15);
 
-  const catIcons = { Peliculas: getHeroIcon('film'), Series: getHeroIcon('tv'), Musica: getHeroIcon('musical-note'), Juegos: getHeroIcon('gamepad'), Lecturas: getHeroIcon('book-open') };
+  const catIcons = { Peliculas: getHeroIcon('film'), Documentales: getHeroIcon('video-camera'), Series: getHeroIcon('tv'), Musica: getHeroIcon('musical-note'), Juegos: getHeroIcon('gamepad'), Lecturas: getHeroIcon('book-open') };
 
   let html = `<div class="home-friend-feed-scroll">`;
   itemsSemana.forEach(it => {
@@ -2946,6 +2958,7 @@ function abrirVistaPerfilAmigo(emailAmigo, pushNav = true) {
       } else {
         const cats = [
           { k: 'Peliculas', n: l === 'en' ? 'Movies' : 'Películas', e: getHeroIcon('clapperboard') },
+          { k: 'Documentales', n: l === 'en' ? 'Documentaries' : 'Documentales', e: getHeroIcon('video-camera') },
           { k: 'Series', n: 'Series', e: getHeroIcon('tv') },
           { k: 'Musica', n: l === 'en' ? 'Music' : 'Música', e: getHeroIcon('musical-note') },
           { k: 'Juegos', n: l === 'en' ? 'Games' : 'Juegos', e: getHeroIcon('gamepad') },
@@ -3220,10 +3233,11 @@ function renderizarTabsCategoriasAmigo() {
 
   const ordenCats = (typeof obtenerCategoriasOrdenadas === 'function')
     ? obtenerCategoriasOrdenadas(true)
-    : ['Peliculas', 'Series', 'Musica', 'Juegos', 'Lecturas'];
+    : ['Peliculas', 'Documentales', 'Series', 'Musica', 'Juegos', 'Lecturas'];
 
   const catsMeta = {
     Peliculas: { id: 'Peliculas', label: l === 'en' ? 'Movies' : 'Películas', emoji: getHeroIcon('clapperboard'), count: amigoRegistrosCache.filter(r => r.categoria === 'Peliculas').length },
+    Documentales: { id: 'Documentales', label: l === 'en' ? 'Documentaries' : 'Documentales', emoji: getHeroIcon('video-camera'), count: amigoRegistrosCache.filter(r => r.categoria === 'Documentales').length },
     Series: { id: 'Series', label: 'Series', emoji: getHeroIcon('tv'), count: amigoRegistrosCache.filter(r => r.categoria === 'Series').length },
     Musica: { id: 'Musica', label: l === 'en' ? 'Music' : 'Música', emoji: getHeroIcon('musical-note'), count: amigoRegistrosCache.filter(r => r.categoria === 'Musica').length },
     Juegos: { id: 'Juegos', label: l === 'en' ? 'Games' : 'Juegos', emoji: getHeroIcon('gamepad'), count: amigoRegistrosCache.filter(r => r.categoria === 'Juegos').length },
@@ -3467,6 +3481,7 @@ function filtrarRegistrosAmigoModal() {
 
   const CATEGORIAS_DEFINIDAS = [
     { key: 'Peliculas', nombre: l === 'en' ? 'Movies' : 'Películas', emoji: getHeroIcon('film') },
+    { key: 'Documentales', nombre: l === 'en' ? 'Documentaries' : 'Documentales', emoji: getHeroIcon('video-camera') },
     { key: 'Series', nombre: 'Series', emoji: getHeroIcon('tv') },
     { key: 'Musica', nombre: l === 'en' ? 'Music' : 'Música', emoji: getHeroIcon('musical-note') },
     { key: 'Juegos', nombre: l === 'en' ? 'Games' : 'Juegos', emoji: getHeroIcon('gamepad') },

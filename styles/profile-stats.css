@@ -682,6 +682,7 @@
   border-color: var(--accent) !important;
 }
 #vista-perfil .stats-chip-cat.stats-chip-cat-peliculas:hover { border-color: var(--cat-border-peliculas) !important; background: var(--cat-bg-peliculas) !important; }
+#vista-perfil .stats-chip-cat.stats-chip-cat-documentales:hover { border-color: var(--cat-border-documentales) !important; background: var(--cat-bg-documentales) !important; }
 #vista-perfil .stats-chip-cat.stats-chip-cat-series:hover { border-color: var(--cat-border-series) !important; background: var(--cat-bg-series) !important; }
 #vista-perfil .stats-chip-cat.stats-chip-cat-musica:hover { border-color: var(--cat-border-musica) !important; background: var(--cat-bg-musica) !important; }
 #vista-perfil .stats-chip-cat.stats-chip-cat-juegos:hover { border-color: var(--cat-border-juegos) !important; background: var(--cat-bg-juegos) !important; }
@@ -967,6 +968,7 @@
 
 /* Overlays en tarjetas En Progreso */
 .home-en-progreso-card-badge-overlay.cat-overlay-peliculas { border-color: var(--cat-border-peliculas); color: var(--cat-color-peliculas); }
+.home-en-progreso-card-badge-overlay.cat-overlay-documentales { border-color: var(--cat-border-documentales); color: var(--cat-color-documentales); }
 .home-en-progreso-card-badge-overlay.cat-overlay-series { border-color: var(--cat-border-series); color: var(--cat-color-series); }
 .home-en-progreso-card-badge-overlay.cat-overlay-musica { border-color: var(--cat-border-musica); color: var(--cat-color-musica); }
 .home-en-progreso-card-badge-overlay.cat-overlay-juegos { border-color: var(--cat-border-juegos); color: var(--cat-color-juegos); }
@@ -977,6 +979,7 @@
 
 /* Badges en actividad reciente (Home y Amigos) */
 .feed-cat-badge.cat-badge-peliculas { background: var(--cat-bg-peliculas); color: var(--cat-color-peliculas); border-color: var(--cat-border-peliculas); }
+.feed-cat-badge.cat-badge-documentales { background: var(--cat-bg-documentales); color: var(--cat-color-documentales); border-color: var(--cat-border-documentales); }
 .feed-cat-badge.cat-badge-series { background: var(--cat-bg-series); color: var(--cat-color-series); border-color: var(--cat-border-series); }
 .feed-cat-badge.cat-badge-musica { background: var(--cat-bg-musica); color: var(--cat-color-musica); border-color: var(--cat-border-musica); }
 .feed-cat-badge.cat-badge-juegos { background: var(--cat-bg-juegos); color: var(--cat-color-juegos); border-color: var(--cat-border-juegos); }
@@ -989,6 +992,10 @@
 .nav-cat-card[data-cat="Peliculas"].active { border-color: var(--cat-border-peliculas) !important; }
 .nav-cat-card[data-cat="Peliculas"].active .emoji-dyn { color: var(--cat-color-peliculas); }
 .nav-cat-card[data-cat="Peliculas"]:hover { border-color: var(--cat-border-peliculas); }
+
+.nav-cat-card[data-cat="Documentales"].active { border-color: var(--cat-border-documentales) !important; }
+.nav-cat-card[data-cat="Documentales"].active .emoji-dyn { color: var(--cat-color-documentales); }
+.nav-cat-card[data-cat="Documentales"]:hover { border-color: var(--cat-border-documentales); }
 
 .nav-cat-card[data-cat="Series"].active { border-color: var(--cat-border-series) !important; }
 .nav-cat-card[data-cat="Series"].active .emoji-dyn { color: var(--cat-color-series); }
@@ -1010,6 +1017,10 @@
 .subtab-btn.active.subtab-cat-peliculas { border-color: var(--cat-border-peliculas) !important; box-shadow: 0 0 10px rgba(184, 134, 155, 0.2) !important; }
 .subtab-btn.active.subtab-cat-peliculas .emoji-dyn,
 .subtab-btn.active.subtab-cat-peliculas svg { color: var(--cat-color-peliculas) !important; }
+
+.subtab-btn.active.subtab-cat-documentales { border-color: var(--cat-border-documentales) !important; box-shadow: 0 0 10px rgba(111, 168, 130, 0.2) !important; }
+.subtab-btn.active.subtab-cat-documentales .emoji-dyn,
+.subtab-btn.active.subtab-cat-documentales svg { color: var(--cat-color-documentales) !important; }
 
 .subtab-btn.active.subtab-cat-series { border-color: var(--cat-border-series) !important; box-shadow: 0 0 10px rgba(107, 163, 168, 0.2) !important; }
 .subtab-btn.active.subtab-cat-series .emoji-dyn,
@@ -1043,6 +1054,9 @@
 .home-indice-btn.home-indice-peliculas:hover { border-color: var(--cat-border-peliculas); background: var(--cat-bg-peliculas); box-shadow: 0 4px 14px rgba(184, 134, 155, 0.2); }
 .home-indice-btn.home-indice-peliculas .home-indice-icon { color: var(--cat-color-peliculas); }
 
+.home-indice-btn.home-indice-documentales:hover { border-color: var(--cat-border-documentales); background: var(--cat-bg-documentales); box-shadow: 0 4px 14px rgba(111, 168, 130, 0.2); }
+.home-indice-btn.home-indice-documentales .home-indice-icon { color: var(--cat-color-documentales); }
+
 .home-indice-btn.home-indice-series:hover { border-color: var(--cat-border-series); background: var(--cat-bg-series); box-shadow: 0 4px 14px rgba(107, 163, 168, 0.2); }
 .home-indice-btn.home-indice-series .home-indice-icon { color: var(--cat-color-series); }
 
@@ -1066,6 +1080,7 @@
 
 /* Botones de Categorías en Perfil Stats */
 .home-indice-btn.perfil-stats-cat-btn[data-cat="Peliculas"].active { background: var(--cat-bg-peliculas) !important; border-color: var(--cat-border-peliculas) !important; color: var(--cat-color-peliculas) !important; box-shadow: 0 4px 12px rgba(184, 134, 155, 0.2) !important; }
+.home-indice-btn.perfil-stats-cat-btn[data-cat="Documentales"].active { background: var(--cat-bg-documentales) !important; border-color: var(--cat-border-documentales) !important; color: var(--cat-color-documentales) !important; box-shadow: 0 4px 12px rgba(111, 168, 130, 0.2) !important; }
 .home-indice-btn.perfil-stats-cat-btn[data-cat="Series"].active { background: var(--cat-bg-series) !important; border-color: var(--cat-border-series) !important; color: var(--cat-color-series) !important; box-shadow: 0 4px 12px rgba(107, 163, 168, 0.2) !important; }
 .home-indice-btn.perfil-stats-cat-btn[data-cat="Musica"].active { background: var(--cat-bg-musica) !important; border-color: var(--cat-border-musica) !important; color: var(--cat-color-musica) !important; box-shadow: 0 4px 12px rgba(201, 123, 132, 0.2) !important; }
 .home-indice-btn.perfil-stats-cat-btn[data-cat="Juegos"].active { background: var(--cat-bg-juegos) !important; border-color: var(--cat-border-juegos) !important; color: var(--cat-color-juegos) !important; box-shadow: 0 4px 12px rgba(91, 137, 184, 0.2) !important; }
@@ -1074,6 +1089,9 @@
 /* Modal de Agregado Rápido (btn-quick-sub) */
 .btn-quick-sub.btn-quick-peliculas:hover { border-color: var(--cat-border-peliculas); background: var(--cat-bg-peliculas); }
 .btn-quick-sub.btn-quick-peliculas .emoji-dyn { color: var(--cat-color-peliculas); }
+
+.btn-quick-sub.btn-quick-documentales:hover { border-color: var(--cat-border-documentales); background: var(--cat-bg-documentales); }
+.btn-quick-sub.btn-quick-documentales .emoji-dyn { color: var(--cat-color-documentales); }
 
 .btn-quick-sub.btn-quick-series:hover { border-color: var(--cat-border-series); background: var(--cat-bg-series); }
 .btn-quick-sub.btn-quick-series .emoji-dyn { color: var(--cat-color-series); }
@@ -1099,6 +1117,9 @@
 /* Dashboard Listas: cat-wide-card */
 .cat-wide-card.cat-wide-peliculas:hover { border-color: var(--cat-border-peliculas) !important; }
 .cat-wide-card.cat-wide-peliculas .cat-wide-title .emoji-dyn { color: var(--cat-color-peliculas); }
+
+.cat-wide-card.cat-wide-documentales:hover { border-color: var(--cat-border-documentales) !important; }
+.cat-wide-card.cat-wide-documentales .cat-wide-title .emoji-dyn { color: var(--cat-color-documentales); }
 
 .cat-wide-card.cat-wide-series:hover { border-color: var(--cat-border-series) !important; }
 .cat-wide-card.cat-wide-series .cat-wide-title .emoji-dyn { color: var(--cat-color-series); }

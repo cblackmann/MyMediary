@@ -1681,8 +1681,9 @@ function renderizarFavoritosPerfil() {
   aplicarEstilosGlobales();
 }
 function perteneceASub(x, cat, sub) { if (x.categoria !== cat) return false;
-if (cat === 'Peliculas') return sub === 'Películas' ? (x.subcategoria === 'Películas' || x.subcategoria === 'Nuevas' || x.subcategoria === 'Rewatches') : (sub === 'Documentales' ? x.subcategoria === 'Documentales' : x.subcategoria === sub);
-if (cat === 'Series') return sub === 'Temporadas' ? (x.subcategoria === 'Temporadas' || x.subcategoria.includes('Temporada')) : (sub === 'Series Completas' ? (x.subcategoria === 'Series Completas' || x.subcategoria.includes('Serie ')) : (sub === 'Series Documentales' ? x.subcategoria === 'Series Documentales' : x.subcategoria === sub));
+if (cat === 'Peliculas') return sub === 'Películas' ? (x.subcategoria === 'Películas' || x.subcategoria === 'Nuevas' || x.subcategoria === 'Rewatches') : (sub === 'Cortometrajes' ? x.subcategoria === 'Cortometrajes' : x.subcategoria === sub);
+if (cat === 'Documentales') return sub === 'Series Documentales' ? (x.subcategoria === 'Series Documentales' || String(x.subcategoria || '').toLowerCase().includes('docuserie')) : x.subcategoria === sub;
+if (cat === 'Series') return sub === 'Temporadas' ? (x.subcategoria === 'Temporadas' || x.subcategoria.includes('Temporada')) : (sub === 'Series Completas' ? (x.subcategoria === 'Series Completas' || x.subcategoria.includes('Serie ')) : x.subcategoria === sub);
 if (cat === 'Musica') return sub === 'Discos' ? (x.subcategoria === 'Discos' || x.subcategoria === 'Disco') : (sub === 'Artistas/Grupos' ? (x.subcategoria === 'Artistas/Grupos' || x.subcategoria === 'Artistas' || x.subcategoria === 'Artista') : (sub === 'Conciertos' ? (x.subcategoria === 'Conciertos' || x.subcategoria === 'Concierto') : x.subcategoria === sub));
 if (cat === 'Juegos') return sub === 'Videojuegos' ? (x.subcategoria === 'Videojuegos' || x.subcategoria === 'Juegos' || x.subcategoria === 'General') : x.subcategoria === sub;
 if (cat === 'Lecturas') return sub === 'Libros' ? (x.subcategoria === 'Libros' || x.subcategoria === 'Libro') : (sub === 'Cómics' ? (x.subcategoria === 'Cómics' || x.subcategoria === 'Cómic') : (sub === 'Mangas' ? (x.subcategoria === 'Mangas' || x.subcategoria === 'Manga') : x.subcategoria === sub));

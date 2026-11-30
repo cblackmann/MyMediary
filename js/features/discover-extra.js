@@ -51,6 +51,16 @@ const COLECCIONES_DISCOVER_BASE = {
     { id: 'col_saga_avatar', titulo: 'Avatar', tipo: 'Saga', query: 'Avatar', desc: 'Saga de James Cameron' },
     { id: 'col_saga_shrek', titulo: 'Shrek', tipo: 'Saga', query: 'Shrek', desc: 'Saga animada' }
   ],
+  Documentales: [
+    { id: 'col_doc_herzog', titulo: 'Werner Herzog', tipo: 'Creador', query: 'Werner Herzog', desc: 'Documentales esenciales de Werner Herzog' },
+    { id: 'col_doc_burns', titulo: 'Ken Burns', tipo: 'Creador', query: 'Ken Burns', desc: 'Series documentales de Ken Burns' },
+    { id: 'col_doc_attenborough', titulo: 'David Attenborough', tipo: 'Creador', query: 'David Attenborough', desc: 'Naturaleza y planeta tierra' },
+    { id: 'col_doc_morris', titulo: 'Errol Morris', tipo: 'Creador', query: 'Errol Morris', desc: 'Documentales de investigación y entrevistas' },
+    { id: 'col_doc_naturaleza', titulo: 'Naturaleza & Planeta Tierra', tipo: 'Saga', query: 'Planet Earth', desc: 'Grandes documentales de naturaleza' },
+    { id: 'col_doc_musica', titulo: 'Documentales Musicales', tipo: 'Saga', query: 'Music Documentary', desc: 'Historia y retratos de la música' },
+    { id: 'col_doc_truecrime', titulo: 'True Crime & Investigación', tipo: 'Saga', query: 'True Crime', desc: 'Documentales y docuseries de investigación' },
+    { id: 'col_doc_espacio', titulo: 'Ciencia & Cosmos', tipo: 'Saga', query: 'Cosmos', desc: 'Documentales sobre ciencia, espacio y universo' }
+  ],
   Series: [
     { id: 'col_tv_vincegilligan', titulo: 'Vince Gilligan', tipo: 'Creador', query: 'Vince Gilligan', desc: 'Series creadas por Vince Gilligan en orden' },
     { id: 'col_tv_damonlindelof', titulo: 'Damon Lindelof', tipo: 'Creador', query: 'Damon Lindelof', desc: 'Series creadas por Damon Lindelof en orden' },
@@ -258,8 +268,9 @@ function obtenerCoverDeCategoriaDiscover() {
   const sub = estado.discoverIndiceSub || '';
   const d = estado.discoverData || {};
   let pool = [];
-  if (cat === 'Peliculas') pool = [...(d.peliculas || []), ...(d.documentales || [])];
-  else if (cat === 'Series') pool = [...(d.series || []), ...(d.docuseries || [])];
+  if (cat === 'Peliculas') pool = [...(d.peliculas || [])];
+  else if (cat === 'Documentales') pool = [...(d.documentales || []), ...(d.docuseries || [])];
+  else if (cat === 'Series') pool = [...(d.series || [])];
   else if (cat === 'Musica') pool = [...(d.musica || [])];
   else if (cat === 'Juegos') pool = [...(d.juegos || [])];
   else if (cat === 'Lecturas') {
@@ -658,8 +669,9 @@ function construirMazoSwipe(cat, sub) {
 
   const d = estado.discoverData || {};
   let pool = [];
-  if (cat === 'Peliculas') pool = [...(d.peliculas || []), ...(d.documentales || [])];
-  else if (cat === 'Series') pool = [...(d.series || []), ...(d.docuseries || [])];
+  if (cat === 'Peliculas') pool = [...(d.peliculas || [])];
+  else if (cat === 'Documentales') pool = [...(d.documentales || []), ...(d.docuseries || [])];
+  else if (cat === 'Series') pool = [...(d.series || [])];
   else if (cat === 'Musica') pool = [...(d.musica || [])];
   else if (cat === 'Juegos') pool = [...(d.juegos || [])];
   else if (cat === 'Lecturas') {
@@ -767,14 +779,17 @@ function recargarMasParaSwipe() {
     renderizarTarjetaSwipeActual();
   };
 
-  // Para Películas y Series: traer populares y recientes variados directamente de TMDB
-  if ((cat === 'Peliculas' || cat === 'Series') && typeof TMDB_K !== 'undefined') {
-    const isTv = cat === 'Series';
+  // Para Películas, Documentales y Series: traer populares y recientes variados directamente de TMDB
+  if ((cat === 'Peliculas' || cat === 'Documentales' || cat === 'Series') && typeof TMDB_K !== 'undefined') {
+    const isDoc = cat === 'Documentales';
+    const isTv = cat === 'Series' || (isDoc && page % 2 === 0);
     const l = (typeof userPrefs !== 'undefined' && userPrefs.lang) || 'es';
     const langTmdb = l === 'en' ? 'en-US' : 'es-ES';
-    const endpoint = page % 2 === 1
-      ? `https://api.themoviedb.org/3/trending/${isTv ? 'tv' : 'movie'}/week?api_key=${TMDB_K}&language=${langTmdb}&page=${Math.ceil(page / 2)}`
-      : `https://api.themoviedb.org/3/discover/${isTv ? 'tv' : 'movie'}?api_key=${TMDB_K}&language=${langTmdb}&sort_by=popularity.desc&vote_count.gte=150&page=${page}`;
+    const endpoint = isDoc
+      ? `https://api.themoviedb.org/3/discover/${isTv ? 'tv' : 'movie'}?api_key=${TMDB_K}&with_genres=99&language=${langTmdb}&sort_by=popularity.desc&vote_count.gte=25&page=${Math.ceil(page / 2)}`
+      : (page % 2 === 1
+        ? `https://api.themoviedb.org/3/trending/${isTv ? 'tv' : 'movie'}/week?api_key=${TMDB_K}&language=${langTmdb}&page=${Math.ceil(page / 2)}`
+        : `https://api.themoviedb.org/3/discover/${isTv ? 'tv' : 'movie'}?api_key=${TMDB_K}&language=${langTmdb}&sort_by=popularity.desc&vote_count.gte=150&page=${page}`);
     fetch(endpoint)
       .then(r => (r.ok ? r.json() : null))
       .then(data => {
@@ -782,6 +797,8 @@ function recargarMasParaSwipe() {
           .filter(x => x.poster_path)
           .map(x => ({
             idRef: isTv ? `tmdb_${x.id}` : x.id,
+            categoria: cat,
+            subcategoria: isDoc ? (isTv ? 'Series Documentales' : 'Documentales') : (isTv ? 'Temporadas' : 'Películas'),
             tituloOriginal: isTv ? (x.original_name || x.name) : (x.original_title || x.title),
             tituloIngles: isTv ? (x.name || '') : (x.title || ''),
             creador: '',

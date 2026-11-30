@@ -723,7 +723,7 @@ function renderizarDetalleDiaSeleccionado() {
   const esHoy = diaKey === obtenerFechaHoyKey();
   const traducirCatCal = (nom) => {
     if (!isEn || !nom) return nom;
-    const map = { 'Películas': 'Movies', 'Series': 'TV Shows', 'Música': 'Music', 'Juegos': 'Games', 'Lecturas': 'Readings', 'Libros': 'Books', 'Cómics': 'Comics', 'Mangas': 'Manga', 'Documentales': 'Documentaries', 'Temporadas': 'Seasons', 'Series Completas': 'Completed Series', 'Series Documentales': 'Docuseries', 'Discos': 'Albums', 'Conciertos': 'Concerts', 'Artistas/Grupos': 'Artists/Bands', 'Videojuegos': 'Video Games' };
+    const map = { 'Películas': 'Movies', 'Cortometrajes': 'Short Films', 'Series': 'TV Shows', 'Música': 'Music', 'Juegos': 'Games', 'Lecturas': 'Readings', 'Libros': 'Books', 'Cómics': 'Comics', 'Mangas': 'Manga', 'Documentales': 'Documentaries', 'Temporadas': 'Seasons', 'Series Completas': 'Completed Series', 'Series Documentales': 'Docuseries', 'Discos': 'Albums', 'Conciertos': 'Concerts', 'Artistas/Grupos': 'Artists/Bands', 'Videojuegos': 'Video Games' };
     return map[nom] || nom;
   };
 
@@ -867,12 +867,13 @@ function renderizarListaEstrenos() {
   const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
   const traducirCatCal = (nom) => {
     if (!isEn || !nom) return nom;
-    const map = { 'Películas': 'Movies', 'Series': 'TV Shows', 'Música': 'Music', 'Juegos': 'Games', 'Lecturas': 'Readings', 'Libros': 'Books', 'Cómics': 'Comics', 'Mangas': 'Manga' };
+    const map = { 'Películas': 'Movies', 'Documentales': 'Documentaries', 'Series': 'TV Shows', 'Música': 'Music', 'Juegos': 'Games', 'Lecturas': 'Readings', 'Libros': 'Books', 'Cómics': 'Comics', 'Mangas': 'Manga' };
     return map[nom] || nom;
   };
   const cats = [
     { id: 'todas', label: isEn ? 'All' : 'Todas' },
     { id: 'Peliculas', label: isEn ? 'Movies' : 'Películas' },
+    { id: 'Documentales', label: isEn ? 'Documentaries' : 'Documentales' },
     { id: 'Series', label: isEn ? 'TV Shows' : 'Series' },
     { id: 'Musica', label: isEn ? 'Music' : 'Música' },
     { id: 'Juegos', label: isEn ? 'Games' : 'Juegos' },

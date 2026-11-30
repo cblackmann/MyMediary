@@ -1106,6 +1106,7 @@ function obtenerTipoFicha(categoria, subcategoria) {
   const c = categoria || '';
   const s = (subcategoria || '').toLowerCase();
   if (c === 'Peliculas') return 'peliculas';
+  if (c === 'Documentales') return (s.includes('serie') || s.includes('docuserie')) ? 'series' : 'peliculas';
   if (c === 'Series') return 'series';
   if (c === 'Musica') {
     if (s.includes('artista') || s.includes('concierto')) return 'artistas';
@@ -1538,14 +1539,17 @@ function itemPerteneceAWatchlist(w, cat, sub) {
     if (wCat && wCat !== cat) return false;
   }
   if (cat === 'Peliculas' || wCat === 'Peliculas') {
-    const esDocu = wSub.includes('docu');
-    const pideDocu = subNorm.includes('docu');
-    return pideDocu ? esDocu : !esDocu;
+    const esCorto = wSub.includes('cortometraje');
+    const pideCorto = subNorm.includes('cortometraje');
+    return pideCorto ? esCorto : (!esCorto && !wSub.includes('docu'));
+  }
+  if (cat === 'Documentales' || wCat === 'Documentales') {
+    const esDocuserie = wSub.includes('docuserie') || wSub.includes('series documentales');
+    const pideDocuserie = subNorm.includes('docuserie') || subNorm.includes('series documentales');
+    return pideDocuserie ? esDocuserie : !esDocuserie;
   }
   if (cat === 'Series' || wCat === 'Series') {
-    const esDocu = wSub.includes('docu');
-    const pideDocu = subNorm.includes('docu');
-    return pideDocu ? esDocu : !esDocu;
+    return !wSub.includes('docu');
   }
   if (cat === 'Musica' || wCat === 'Musica') {
     const esArtista = wSub.includes('artista');
@@ -1573,11 +1577,15 @@ function contarItemsWatchlistDe(cat, subWl) {
 }
 function obtenerSubWatchlistDeCategoria(cat, subActual) {
   if (cat === 'Peliculas') {
-    if (String(subActual).toLowerCase().includes('docu')) return 'Watchlist: Documentales';
+    if (String(subActual).toLowerCase().includes('cortometraje')) return 'Watchlist: Cortometrajes';
     return 'Watchlist';
   }
+  if (cat === 'Documentales') {
+    const sLow = String(subActual).toLowerCase();
+    if (sLow.includes('docuserie') || sLow.includes('serie')) return 'Watchlist: Docuseries';
+    return 'Watchlist: Documentales';
+  }
   if (cat === 'Series') {
-    if (String(subActual).toLowerCase().includes('docu')) return 'Watchlist: Docuseries';
     return 'Watchlist';
   }
   if (cat === 'Musica') {
@@ -1598,9 +1606,12 @@ function volverAHistorialDesdeWatchlist() {
   if (!CONFIG[c]) return cambiarCat('Peliculas', 'Películas');
   let subHist = 'Películas';
   if (c === 'Peliculas') {
-    subHist = String(estado.subcategoria).toLowerCase().includes('docu') ? 'Documentales' : 'Películas';
+    subHist = String(estado.subcategoria).toLowerCase().includes('cortometraje') ? 'Cortometrajes' : 'Películas';
+  } else if (c === 'Documentales') {
+    const sLow = String(estado.subcategoria).toLowerCase();
+    subHist = (sLow.includes('docuserie') || sLow.includes('serie')) ? 'Series Documentales' : 'Documentales';
   } else if (c === 'Series') {
-    subHist = String(estado.subcategoria).toLowerCase().includes('docu') ? 'Series Documentales' : 'Temporadas';
+    subHist = 'Temporadas';
   } else if (c === 'Musica') {
     subHist = String(estado.subcategoria).toLowerCase().includes('artista') ? 'Artistas/Grupos' : 'Discos';
   } else if (c === 'Juegos') {
@@ -1868,6 +1879,7 @@ if (boxProg) {
     const icnEl = document.getElementById('icono-en-progreso');
     if (icnEl) {
       if (c === 'Series') icnEl.innerHTML = getHeroIcon('tv');
+      else if (c === 'Documentales') icnEl.innerHTML = getHeroIcon('docuseries');
       else if (c === 'Musica') icnEl.innerHTML = getHeroIcon('musical-note');
       else if (c === 'Juegos') icnEl.innerHTML = getHeroIcon('gamepad');
       else if (c === 'Lecturas') icnEl.innerHTML = getHeroIcon('book-open');

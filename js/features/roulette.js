@@ -17,10 +17,12 @@ function categorizarItemWatchlist(item) {
   const cat = String(item.categoria || '').trim().toLowerCase();
   const sub = String(item.subcategoria || '').trim().toLowerCase();
 
+  // Documentales
+  if (cat.includes('documental') || cat.includes('documentary') || sub.includes('documental') || sub.includes('docuserie')) return 'Documentales';
   // Películas
-  if (cat.includes('peli') || sub.includes('peli') || sub.includes('movie') || (cat === 'peliculas' && !sub.includes('serie'))) return 'Peliculas';
+  if (cat.includes('peli') || sub.includes('peli') || sub.includes('movie') || sub.includes('cortometraje') || (cat === 'peliculas' && !sub.includes('serie'))) return 'Peliculas';
   // Series
-  if (cat.includes('serie') || sub.includes('serie') || sub.includes('temporada') || sub.includes('docuserie')) return 'Series';
+  if (cat.includes('serie') || sub.includes('serie') || sub.includes('temporada')) return 'Series';
   // Música
   if (cat.includes('music') || cat.includes('música') || sub.includes('music') || sub.includes('disco') || sub.includes('to listen') || sub.includes('concierto') || sub.includes('album') || sub.includes('álbum') || sub.includes('artista')) return 'Musica';
   // Juegos
@@ -28,7 +30,7 @@ function categorizarItemWatchlist(item) {
   // Lecturas
   if (cat.includes('lectur') || cat.includes('libro') || cat.includes('book') || sub.includes('libro') || sub.includes('comic') || sub.includes('cómic') || sub.includes('manga') || sub.includes('to read')) return 'Lecturas';
 
-  if (item.categoria && ['Peliculas', 'Series', 'Musica', 'Juegos', 'Lecturas'].includes(item.categoria)) {
+  if (item.categoria && ['Peliculas', 'Documentales', 'Series', 'Musica', 'Juegos', 'Lecturas'].includes(item.categoria)) {
     return item.categoria;
   }
   return null;
@@ -82,6 +84,7 @@ function sonObrasCoincidentes(itemA, itemB) {
 function obtenerEmojiYNombreCategoria(cat) {
   const l = userPrefs.lang || 'es';
   if (cat === 'Peliculas') return { emoji: getHeroIcon('film'), label: l === 'en' ? 'Movie' : 'Película' };
+  if (cat === 'Documentales') return { emoji: getHeroIcon('video-camera'), label: l === 'en' ? 'Documentary' : 'Documental' };
   if (cat === 'Series') return { emoji: getHeroIcon('tv'), label: l === 'en' ? 'Series' : 'Serie' };
   if (cat === 'Musica') return { emoji: getHeroIcon('musical-note'), label: l === 'en' ? 'Music' : 'Música' };
   if (cat === 'Juegos') return { emoji: getHeroIcon('gamepad'), label: l === 'en' ? 'Game' : 'Juego' };
@@ -119,7 +122,7 @@ function abrirModalRuleta(catInicial = 'Peliculas', amigoEmailInicial = '') {
     } catch(e) {}
   }
 
-  ruletaCategoriaActual = (catInicial && ['Peliculas', 'Series', 'Juegos'].includes(catInicial)) ? catInicial : 'Peliculas';
+  ruletaCategoriaActual = (catInicial && ['Peliculas', 'Documentales', 'Series', 'Juegos'].includes(catInicial)) ? catInicial : 'Peliculas';
   ruletaModoActual = 'comun';
   ruletaObraElegidaActual = null;
 
@@ -305,7 +308,7 @@ function cambiarCategoriaRuleta(cat) {
 }
 
 function actualizarBotonesCategoriaRuleta() {
-  const cats = ['Peliculas', 'Series', 'Juegos'];
+  const cats = ['Peliculas', 'Documentales', 'Series', 'Juegos'];
   cats.forEach(c => {
     const btn = document.getElementById(`btn-cat-ruleta-${c}`);
     if (btn) {

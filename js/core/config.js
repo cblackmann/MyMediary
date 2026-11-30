@@ -187,6 +187,7 @@ const HEROICONS = {
   'clapperboard': '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.25 4.5H3.75A2.25 2.25 0 0 0 1.5 6.75v10.5a2.25 2.25 0 0 0 2.25 2.25h16.5a2.25 2.25 0 0 0 2.25-2.25V6.75a2.25 2.25 0 0 0-2.25-2.25Z"/><path d="m3.75 4.5 4.5 4.5M10.5 4.5l4.5 4.5M17.25 4.5l4.5 4.5M1.5 9h21"/></svg>',
   'tv': '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20.25h12m-7.5-3v3m3-3v3m-10.125-3h17.25c.621 0 1.125-.504 1.125-1.125V4.875c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125Z"/></svg>',
   'docuseries': '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20.25h12m-7.5-3v3m3-3v3m-10.125-3h17.25c.621 0 1.125-.504 1.125-1.125V4.875c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125Z"/><path d="m12.5 8.25 3.5-2v7.5l-3.5-2M7.5 7.5h5v5h-5z"/></svg>',
+  'short-film': '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4M10.5 9.75l4 2.25-4 2.25v-4.5Z"/></svg>',
   'tv-check': '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20.25h12m-7.5-3v3m3-3v3m-10.125-3h17.25c.621 0 1.125-.504 1.125-1.125V4.875c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125Z"/><path d="m8.5 10.5 2.5 2.5 5-5"/></svg>',
   'rectangle-stack': '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6.878V6a2.25 2.25 0 0 1 2.25-2.25h7.5A2.25 2.25 0 0 1 18 6v.878m-12 0c.235-.083.487-.128.75-.128h10.5c.263 0 .515.045.75.128m-12 0A2.25 2.25 0 0 0 4.5 9v.878m13.5-3A2.25 2.25 0 0 1 19.5 9v.878m-15 0a2.246 2.246 0 0 0 .75-.128m13.5 0c.235-.083.487-.128.75-.128m-15 0A2.25 2.25 0 0 0 3 12v6a2.25 2.25 0 0 0 2.25 2.25h13.5A2.25 2.25 0 0 0 21 18v-6a2.25 2.25 0 0 0-2.25-2.25m-15 0h15"/></svg>',
   'musical-note': '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>',
@@ -309,9 +310,21 @@ const CONFIG = {
     colorVar: 'var(--cat-color-peliculas)',
     subs: [
       { id: 'Películas', nombre: 'Películas', emoji: getHeroIcon('clapperboard'), colorKey: 'peliculas', rangoFechas: false, admiteRewatch: true },
-      { id: 'Documentales', nombre: 'Documentales', emoji: getHeroIcon('video-camera'), colorKey: 'peliculas', rangoFechas: false, admiteRewatch: false },
+      { id: 'Cortometrajes', nombre: 'Cortometrajes', emoji: getHeroIcon('short-film'), colorKey: 'peliculas', rangoFechas: false, admiteRewatch: true },
       { id: 'Watchlist', nombre: 'Watchlist: Películas', emoji: getHeroIcon('bookmark'), colorKey: 'peliculas', esWatchlist: true, targetSub: 'Películas', rangoFechas: false },
-      { id: 'Watchlist: Documentales', nombre: 'Watchlist: Documentales', emoji: getHeroIcon('bookmark'), colorKey: 'peliculas', esWatchlist: true, targetSub: 'Documentales', rangoFechas: false }
+      { id: 'Watchlist: Cortometrajes', nombre: 'Watchlist: Cortometrajes', emoji: getHeroIcon('bookmark'), colorKey: 'peliculas', esWatchlist: true, targetSub: 'Cortometrajes', rangoFechas: false }
+    ]
+  },
+  Documentales: {
+    nombre: 'Documentales',
+    emoji: getHeroIcon('video-camera'),
+    colorKey: 'documentales',
+    colorVar: 'var(--cat-color-documentales)',
+    subs: [
+      { id: 'Documentales', nombre: 'Documentales', emoji: getHeroIcon('video-camera'), colorKey: 'documentales', rangoFechas: false, admiteRewatch: false },
+      { id: 'Series Documentales', nombre: 'Docuseries', emoji: getHeroIcon('docuseries'), colorKey: 'documentales', rangoFechas: true, admiteRewatch: false },
+      { id: 'Watchlist: Documentales', nombre: 'Watchlist: Documentales', emoji: getHeroIcon('bookmark'), colorKey: 'documentales', esWatchlist: true, targetSub: 'Documentales', rangoFechas: false },
+      { id: 'Watchlist: Docuseries', nombre: 'Watchlist: Docuseries', emoji: getHeroIcon('bookmark'), colorKey: 'documentales', esWatchlist: true, targetSub: 'Series Documentales', rangoFechas: false }
     ]
   },
   Series: {
@@ -322,9 +335,7 @@ const CONFIG = {
     subs: [
       { id: 'Temporadas', nombre: 'Temporadas', emoji: getHeroIcon('rectangle-stack'), colorKey: 'series', rangoFechas: true, admiteRewatch: true },
       { id: 'Series Completas', nombre: 'Series Completas', emoji: getHeroIcon('tv-check'), colorKey: 'series', rangoFechas: true, admiteRewatch: true },
-      { id: 'Series Documentales', nombre: 'Series Documentales', emoji: getHeroIcon('docuseries'), colorKey: 'series', rangoFechas: true, admiteRewatch: false },
-      { id: 'Watchlist', nombre: 'Watchlist: Series', emoji: getHeroIcon('bookmark'), colorKey: 'series', esWatchlist: true, targetSub: 'Series', rangoFechas: false },
-      { id: 'Watchlist: Docuseries', nombre: 'Watchlist: Docuseries', emoji: getHeroIcon('bookmark'), colorKey: 'series', esWatchlist: true, targetSub: 'Series Documentales', rangoFechas: false }
+      { id: 'Watchlist', nombre: 'Watchlist: Series', emoji: getHeroIcon('bookmark'), colorKey: 'series', esWatchlist: true, targetSub: 'Series', rangoFechas: false }
     ]
   },
   Musica: {
@@ -419,8 +430,20 @@ function obtenerMetaColorCategoria(categoria, subcategoria) {
       hexLight: '#7c7263'
     };
   }
+  // 4b. Documentales (Verde salvia editorial #6fa882)
+  if (c.includes('documental') || s.includes('documental') || s.includes('docuserie') || c.includes('documentary')) {
+    return {
+      key: 'documentales',
+      nombre: 'Documentales',
+      colorVar: 'var(--cat-color-documentales)',
+      bgVar: 'var(--cat-bg-documentales)',
+      borderVar: 'var(--cat-border-documentales)',
+      hexDark: '#6fa882',
+      hexLight: '#477d59'
+    };
+  }
   // 5. Películas (Ciruela suave / Malva #b8869b)
-  if (c.includes('pelicula') || c.includes('movie') || c.includes('film')) {
+  if (c.includes('pelicula') || c.includes('movie') || c.includes('film') || s.includes('cortometraje')) {
     return {
       key: 'peliculas',
       nombre: 'Películas',
@@ -494,6 +517,7 @@ function esCreadorValido(creador, cat = '', sub = '') {
   // Formatos genéricos que no son creadores (personas o estudios)
   const formatosGenericos = [
     'cine', 'cinema', 'pelicula', 'película', 'peliculas', 'películas', 'movie', 'movies', 'film', 'films',
+    'cortometraje', 'cortometrajes', 'short film', 'short films',
     'serie', 'series', 'serie tv', 'tv serie', 'tv series', 'tv show', 'tv shows', 'television', 'televisión',
     'documental', 'documentales', 'documentary', 'documentaries', 'docuserie', 'docuseries',
     'videojuego', 'videojuegos', 'video game', 'video games', 'game', 'games', 'juego', 'juegos',

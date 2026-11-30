@@ -425,11 +425,12 @@ return { exito: true }; } catch (e) { return { exito: false, error: e.toString()
       if (fInorm !== (r.fecha_inicio || 'Sin fecha')) patch.fecha_inicio = fInorm;
       if (fFnorm !== (r.fecha_fin || 'Sin fecha')) patch.fecha_fin = fFnorm;
 
-      // B. Subcategorías que solo llevan 1 fecha (Películas, Documentales, Discos, Artistas/Grupos)
+      // B. Subcategorías que solo llevan 1 fecha (Películas, Cortometrajes, Documentales, Discos, Artistas/Grupos)
       const subLow = String(r.subcategoria || '').toLowerCase();
       const esFechaUnica = (r.categoria === 'Peliculas' && !subLow.includes('serie')) ||
+                           (r.categoria === 'Documentales' && !subLow.includes('serie') && !subLow.includes('docuserie')) ||
                            (r.categoria === 'Musica') ||
-                           subLow === 'película' || subLow === 'películas' || subLow === 'documental' || subLow === 'documentales' || subLow === 'discos' || subLow === 'artistas/grupos';
+                           subLow === 'película' || subLow === 'películas' || subLow === 'cortometraje' || subLow === 'cortometrajes' || subLow === 'documental' || subLow === 'documentales' || subLow === 'discos' || subLow === 'artistas/grupos';
       if (esFechaUnica) {
         if (fInorm === 'Sin fecha' && fFnorm !== 'Sin fecha') {
           patch.fecha_inicio = fFnorm;
@@ -439,8 +440,9 @@ return { exito: true }; } catch (e) { return { exito: false, error: e.toString()
         }
       }
 
-      // C. Normalizar nombres antiguos o singulares de subcategoría
+      // C. Normalizar nombres antiguos o singulares de subcategoría y migrar Documentales/Docuseries
       if (subLow === 'pelicula') patch.subcategoria = 'Películas';
+      else if (subLow === 'cortometraje') patch.subcategoria = 'Cortometrajes';
       else if (subLow === 'documental') patch.subcategoria = 'Documentales';
       else if (subLow === 'serie') patch.subcategoria = 'Series Completas';
       else if (subLow === 'docuserie') patch.subcategoria = 'Series Documentales';
@@ -450,6 +452,11 @@ return { exito: true }; } catch (e) { return { exito: false, error: e.toString()
       else if (subLow === 'comic') patch.subcategoria = 'Cómics';
       else if (subLow === 'manga') patch.subcategoria = 'Mangas';
       else if (subLow === 'libro') patch.subcategoria = 'Libros';
+
+      const subFinal = patch.subcategoria || r.subcategoria || '';
+      if ((r.categoria === 'Peliculas' && subFinal === 'Documentales') || (r.categoria === 'Series' && subFinal === 'Series Documentales')) {
+        patch.categoria = 'Documentales';
+      }
 
       // D. Comentario con puntuación adecuada
       const com = String(r.comentario || '').trim();
@@ -666,7 +673,7 @@ return { exito: true }; } catch (e) { return { exito: false, error: e.toString()
       const tits = fmtTitIdioma_(m.original_title, m.title, m.original_language);
       datos.documentales.push({
         idRef: m.id,
-        categoria: 'Peliculas',
+        categoria: 'Documentales',
         subcategoria: 'Documentales',
         titulo: tits.titulo,
         tituloOriginal: tits.tituloOriginal,
@@ -714,7 +721,7 @@ return { exito: true }; } catch (e) { return { exito: false, error: e.toString()
       const tits = fmtTitIdioma_(s.original_name, s.name, s.original_language);
       datos.docuseries.push({
         idRef: s.id,
-        categoria: 'Series',
+        categoria: 'Documentales',
         subcategoria: 'Series Documentales',
         titulo: tits.titulo,
         tituloOriginal: tits.tituloOriginal,
@@ -986,8 +993,8 @@ return { exito: true }; } catch (e) { return { exito: false, error: e.toString()
 }, async obtenerDatosSerieInfo(showId, numTemp) { try { const seasons = await getJson_(`https://api.tvmaze.com/shows/${showId}/seasons`); if (seasons?.length) { const s = seasons.find(x => Number(x.number) === Number(numTemp));
 return { anioFinTemp: (s?.endDate || s?.premiereDate || '').substring(0, 4), totalTemporadas: seasons.length }; }
 } catch (e) {}
-return { anioFinTemp: '', totalTemporadas: 0 }; }, async buscarPortadaGenerica(t, cr, cat) { if (!t) return ''; const q = encodeURIComponent(t.trim()), qC = encodeURIComponent(`${t} ${cr || ''}`.trim()); try { if (cat === 'Peliculas') {
-const d = await getJson_(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_K}&query=${q}`); if (d?.results?.[0]?.poster_path) return `https://image.tmdb.org/t/p/w185${d.results[0].poster_path}`; } else if (cat === 'Series') {
+return { anioFinTemp: '', totalTemporadas: 0 }; }, async buscarPortadaGenerica(t, cr, cat) { if (!t) return ''; const q = encodeURIComponent(t.trim()), qC = encodeURIComponent(`${t} ${cr || ''}`.trim()); try { if (cat === 'Peliculas' || cat === 'Documentales') {
+const d = await getJson_(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_K}&query=${q}`); if (d?.results?.[0]?.poster_path) return `https://image.tmdb.org/t/p/w185${d.results[0].poster_path}`; if (cat === 'Documentales') { const dt = await getJson_(`https://api.tvmaze.com/search/shows?q=${q}`); if (dt?.[0]?.show?.image) return dt[0].show.image.original || dt[0].show.image.medium || ''; } } else if (cat === 'Series') {
 const d = await getJson_(`https://api.tvmaze.com/search/shows?q=${q}`); if (d?.[0]?.show?.image) return d[0].show.image.original || d[0].show.image.medium || ''; } else if (cat === 'Musica') { const it = await getJson_(`https://itunes.apple.com/search?term=${qC}&entity=album&limit=1`);
 if (it?.results?.[0]?.artworkUrl100) return it.results[0].artworkUrl100.replace('100x100bb', '600x600bb'); const d = await getJson_(`https://api.deezer.com/search?q=${qC}&limit=1`); return d?.data?.[0]?.album?.cover_big || d?.data?.[0]?.artist?.picture_big || ''; } else if (cat === 'Juegos') {
 const d = await getJson_(`https://api.rawg.io/api/games?key=${RAWG_K}&search=${q}&page_size=1`); if (d?.results?.[0]?.background_image) return d.results[0].background_image;
@@ -1001,6 +1008,7 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
   const normSub = (sub || '').toLowerCase();
   let tipoFicha = 'peliculas';
   if (normCat === 'Peliculas') tipoFicha = 'peliculas';
+  else if (normCat === 'Documentales') tipoFicha = (normSub.includes('serie') || normSub.includes('docuserie')) ? 'series' : 'peliculas';
   else if (normCat === 'Series') tipoFicha = 'series';
   else if (normCat === 'Musica') tipoFicha = (normSub.includes('artista') || normSub.includes('concierto')) ? 'artistas' : 'discos';
   else if (normCat === 'Juegos') tipoFicha = 'juegos';
@@ -1458,7 +1466,8 @@ const TMDB_TV_GENRES = { 'accion': 10759, 'action': 10759, 'aventura': 10759, 'a
 const RAWG_GENRES = { 'accion': 'action', 'action': 'action', 'indie': 'indie', 'aventura': 'adventure', 'adventure': 'adventure', 'rpg': 'role-playing-games-rpg', 'rol': 'role-playing-games-rpg', 'estrategia': 'strategy', 'strategy': 'strategy', 'shooter': 'shooter', 'disparos': 'shooter', 'casual': 'casual', 'simulacion': 'simulation', 'simulation': 'simulation', 'puzzle': 'puzzle', 'arcade': 'arcade', 'plataformas': 'platformer', 'platformer': 'platformer', 'carreras': 'racing', 'racing': 'racing', 'deportes': 'sports', 'sports': 'sports', 'lucha': 'fighting', 'fighting': 'fighting', 'multijugador': 'massively-multiplayer' };
 
 const _exec = async () => {
-if (cat === 'Peliculas') {
+const subLow = String(sub || '').toLowerCase();
+if (cat === 'Peliculas' || (cat === 'Documentales' && !subLow.includes('serie') && !subLow.includes('docuserie'))) {
   const genreId = TMDB_MOVIE_GENRES[qLow] || null;
   const [movieRes, personRes, genreRes] = await Promise.all([
     raceTimeout(getJson_(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_K}&query=${q}&language=${tmdbLang}`), 2000),
@@ -1505,7 +1514,7 @@ if (cat === 'Peliculas') {
   }));
 }
 
-if (cat === 'Series') {
+if (cat === 'Series' || (cat === 'Documentales' && (subLow.includes('serie') || subLow.includes('docuserie')))) {
   const tvGenreId = TMDB_TV_GENRES[qLow] || null;
   const [tvMazeRes, personRes, genreRes] = await Promise.all([
     raceTimeout(getJson_(`https://api.tvmaze.com/search/shows?q=${q}`), 1800),

@@ -487,7 +487,20 @@ function configurarFormularioFechas() {
   const lblFin = document.getElementById('lbl-fecha-fin');
   if (lblFin) lblFin.textContent = t('lbl_fecha_fin') || 'Fecha de término:';
 }
+function normalizarCatSubDocumentales(it) {
+  if (!it) return it;
+  let cat = it.categoria || '';
+  const sub = it.subcategoria || '';
+  const subLow = String(sub).toLowerCase();
+  if (cat === 'Peliculas' && (sub === 'Documentales' || subLow === 'watchlist: documentales')) {
+    cat = 'Documentales';
+  } else if (cat === 'Series' && (sub === 'Series Documentales' || subLow.includes('docuserie'))) {
+    cat = 'Documentales';
+  }
+  return cat !== (it.categoria || '') ? { ...it, categoria: cat } : it;
+}
 function sanitizarRegistroFechasFrontend(r) {
+  r = normalizarCatSubDocumentales(r);
   let fI = sanitizarFechaFrontend(r.fechaInicio || r.fecha_inicio);
   let fF = sanitizarFechaFrontend(r.fechaFin || r.fecha_fin);
   const cat = r.categoria || '';
@@ -515,7 +528,7 @@ function cargarRegistros() { if (!estado.registros?.length && estado.userEmail) 
 if (estado.categoria === 'inicio') { renderizarResumenInicio(); renderizarFeedAmigosResumidoInicio(); renderizarDiscoverVista(); } else if (estado.categoria === 'listas') renderizarStats(); else if (estado.categoria === 'discover') renderizarDiscoverVista(); else if (estado.categoria === 'calendario' && typeof renderizarVistaCalendarioCompleta === 'function') renderizarVistaCalendarioCompleta(); else if (estado.categoria === 'perfil') { renderizarFavoritosPerfil(); calcularYMostrarEstadisticasPerfil(); }
 else { if (esSubcategoriaWatchlist(estado.subcategoria)) renderizarWatchlist(); else filtrarYMostrarHistorial(); }
 }).obtenerRegistros(estado.userEmail); }
-function cargarWatchlist() { if (!estado.watchlist?.length && estado.userEmail) { try { const c = localStorage.getItem('mediary_cache_wl_' + estado.userEmail.toLowerCase()) || localStorage.getItem('mymediary_cache_wl_' + estado.userEmail.toLowerCase()); if (c) estado.watchlist = JSON.parse(c); } catch(e) {} } google.script.run.withSuccessHandler(w => { estado.watchlist = (w || []).map(it => ({ ...it, poster: optimizarUrlPoster(it.poster || '', 'thumb') })); if (estado.userEmail) { try { localStorage.setItem('mediary_cache_wl_' + estado.userEmail.toLowerCase(), JSON.stringify(estado.watchlist)); } catch(e) {} } if (CONFIG[estado.categoria]) renderizarSubtabs(); if (esSubcategoriaWatchlist(estado.subcategoria)) renderizarWatchlist(); if (estado.categoria === 'watchlists') renderizarVistaWatchlistsDedicada(); const modalR = document.getElementById('modal-ruleta-amigo'); if (modalR && modalR.style.display === 'flex' && typeof actualizarVistaCandidatasRuleta === 'function') { actualizarVistaCandidatasRuleta(); } }).obtenerWatchlist(estado.userEmail); }
+function cargarWatchlist() { if (!estado.watchlist?.length && estado.userEmail) { try { const c = localStorage.getItem('mediary_cache_wl_' + estado.userEmail.toLowerCase()) || localStorage.getItem('mymediary_cache_wl_' + estado.userEmail.toLowerCase()); if (c) estado.watchlist = JSON.parse(c).map(normalizarCatSubDocumentales); } catch(e) {} } google.script.run.withSuccessHandler(w => { estado.watchlist = (w || []).map(it => { const n = normalizarCatSubDocumentales(it); return { ...n, poster: optimizarUrlPoster(n.poster || '', 'thumb') }; }); if (estado.userEmail) { try { localStorage.setItem('mediary_cache_wl_' + estado.userEmail.toLowerCase(), JSON.stringify(estado.watchlist)); } catch(e) {} } if (CONFIG[estado.categoria]) renderizarSubtabs(); if (esSubcategoriaWatchlist(estado.subcategoria)) renderizarWatchlist(); if (estado.categoria === 'watchlists') renderizarVistaWatchlistsDedicada(); const modalR = document.getElementById('modal-ruleta-amigo'); if (modalR && modalR.style.display === 'flex' && typeof actualizarVistaCandidatasRuleta === 'function') { actualizarVistaCandidatasRuleta(); } }).obtenerWatchlist(estado.userEmail); }
 // --- AGREGADO RÁPIDO (+) EN MÓVIL ---
 function abrirModalAgregadoRapido() { if (typeof renderizarOpcionesAgregadoRapido === 'function') renderizarOpcionesAgregadoRapido(); document.getElementById('modal-agregado-rapido').style.display = 'flex'; }
 function cerrarModalAgregadoRapido() { document.getElementById('modal-agregado-rapido').style.display = 'none'; }
@@ -763,7 +776,7 @@ function renderizarVistaWatchlistsDedicada() {
   catBar.innerHTML = '';
   const ordenCats = (typeof obtenerCategoriasOrdenadas === 'function')
     ? obtenerCategoriasOrdenadas(true)
-    : ['Peliculas', 'Series', 'Musica', 'Juegos', 'Lecturas'];
+    : ['Peliculas', 'Documentales', 'Series', 'Musica', 'Juegos', 'Lecturas'];
 
   const listaCats = [...WATCHLIST_ESTRUCTURA].sort((a, b) => {
     const idxA = ordenCats.indexOf(a.cat);
@@ -963,6 +976,10 @@ function obtenerResumenGustosUsuario() {
     const cr = (r.creador && r.creador !== 'Desconocido') ? r.creador.trim() : '';
     const tit = (r.titulo || r.tituloOriginal || '').trim();
     if (c === 'Peliculas' && cr) gustos.peliculas.push({ cr, tit });
+    else if (c === 'Documentales' && (cr || tit)) {
+      if (sub.includes('serie') || sub.includes('docuserie')) gustos.series.push({ cr, tit });
+      else if (cr) gustos.peliculas.push({ cr, tit });
+    }
     else if (c === 'Series' && (cr || tit)) gustos.series.push({ cr, tit });
     else if (c === 'Musica' && cr) gustos.musica.push({ cr, tit });
     else if (c === 'Lecturas' && (sub.includes('comic') || sub.includes('cómic')) && (cr || tit)) gustos.comics.push({ cr, tit });
@@ -1718,9 +1735,9 @@ function renderizarDiscoverVista() {
   };
   const secciones = [
     { key: 'peliculas', titulo: secTitulos.peliculas, cat: 'Peliculas', sub: 'Películas' },
-    { key: 'documentales', titulo: secTitulos.documentales, cat: 'Peliculas', sub: 'Documentales' },
+    { key: 'documentales', titulo: secTitulos.documentales, cat: 'Documentales', sub: 'Documentales' },
     { key: 'series', titulo: secTitulos.series, cat: 'Series', sub: 'Series Completas' },
-    { key: 'docuseries', titulo: secTitulos.docuseries, cat: 'Series', sub: 'Series Documentales' },
+    { key: 'docuseries', titulo: secTitulos.docuseries, cat: 'Documentales', sub: 'Series Documentales' },
     { key: 'musica', titulo: secTitulos.musica, cat: 'Musica', sub: 'Discos' },
     { key: 'juegos', titulo: secTitulos.juegos, cat: 'Juegos', sub: 'Videojuegos' },
     { key: 'libros', titulo: secTitulos.libros, cat: 'Lecturas', sub: 'Libros' },
@@ -1729,9 +1746,10 @@ function renderizarDiscoverVista() {
   ];
   const selCat = estado.discoverIndiceCat || 'Peliculas';
   const selSub = estado.discoverIndiceSub || 'Películas';
-  let keysPermitidas = ['peliculas', 'documentales'];
-  if (selCat === 'Peliculas') keysPermitidas = ['peliculas', 'documentales'];
-  else if (selCat === 'Series') keysPermitidas = ['series', 'docuseries'];
+  let keysPermitidas = ['peliculas'];
+  if (selCat === 'Peliculas') keysPermitidas = ['peliculas'];
+  else if (selCat === 'Documentales') keysPermitidas = ['documentales', 'docuseries'];
+  else if (selCat === 'Series') keysPermitidas = ['series'];
   else if (selCat === 'Musica') keysPermitidas = ['musica'];
   else if (selCat === 'Juegos') keysPermitidas = ['juegos'];
   else if (selCat === 'Lecturas') {
@@ -1843,8 +1861,9 @@ function renderizarDiscoverEnCategoria(cat) {
   const box = document.getElementById('categoria-discover-dedicado');
   if (!box) return;
   const catMap = {
-    Peliculas: ['peliculas', 'documentales'],
-    Series: ['series', 'docuseries'],
+    Peliculas: ['peliculas'],
+    Documentales: ['documentales', 'docuseries'],
+    Series: ['series'],
     Musica: ['musica'],
     Juegos: ['juegos'],
     Lecturas: ['libros', 'comics', 'mangas']
@@ -2037,11 +2056,14 @@ function agregarAWatchlistDirecto(it, btnEl = null) {
   }
   let targetSub = it.subcategoria || (estado.categoria === 'watchlists' ? estado.wlSubcategoria : estado.subcategoria);
   if (targetCat === 'Peliculas') {
-    if (String(targetSub).toLowerCase().includes('docu')) targetSub = 'Documentales';
+    if (String(targetSub).toLowerCase().includes('cortometraje')) targetSub = 'Cortometrajes';
     else targetSub = 'Películas';
+  } else if (targetCat === 'Documentales') {
+    const sLow = String(targetSub).toLowerCase();
+    if (sLow.includes('docuserie') || sLow.includes('serie')) targetSub = 'Series Documentales';
+    else targetSub = 'Documentales';
   } else if (targetCat === 'Series') {
-    if (String(targetSub).toLowerCase().includes('docu')) targetSub = 'Series Documentales';
-    else targetSub = 'Temporadas';
+    targetSub = 'Temporadas';
   } else if (targetCat === 'Musica') {
     if (String(targetSub).toLowerCase().includes('artista')) targetSub = 'Artistas/Grupos';
     else targetSub = 'Discos';
@@ -2090,9 +2112,12 @@ function agregarAWatchlistDirecto(it, btnEl = null) {
 function borrarItemWatchlist(id) { google.script.run.withSuccessHandler(() => { mostrarToastPersonalizado(userPrefs.lang === 'en' ? 'Removed from list' : 'Eliminado de la lista'); cargarWatchlist(); }).eliminarDeWatchlist(id, estado.userEmail); }
 function consumirDesdeWatchlist(id) { const item = estado.watchlist.find(w => w.id === id); if (!item) return; let destCat = item.categoria || 'Peliculas'; let destSub = item.subcategoria;
 if (destCat === 'Peliculas') {
-  destSub = (String(destSub).toLowerCase().includes('docu')) ? 'Documentales' : 'Películas';
+  destSub = (String(destSub).toLowerCase().includes('cortometraje')) ? 'Cortometrajes' : 'Películas';
+} else if (destCat === 'Documentales') {
+  const sLow = String(destSub).toLowerCase();
+  destSub = (sLow.includes('docuserie') || sLow.includes('serie')) ? 'Series Documentales' : 'Documentales';
 } else if (destCat === 'Series') {
-  destSub = (String(destSub).toLowerCase().includes('docu')) ? 'Series Documentales' : 'Temporadas';
+  destSub = 'Temporadas';
 } else if (destCat === 'Musica') {
   destSub = (String(destSub).toLowerCase().includes('artista')) ? 'Artistas/Grupos' : 'Discos';
 } else if (destCat === 'Juegos') {
@@ -2108,7 +2133,7 @@ cambiarCat(destCat, destSub); setTimeout(() => { seleccionarItem({ tituloOrigina
 function cerrarModalFelicitacionWatchlist() { document.getElementById('modal-felicitaciones-watchlist').style.display = 'none'; }
 function abrirMenuRuletaWl() {
   const cat = (typeof estado !== 'undefined' && estado.wlCategoria) ? estado.wlCategoria : 'Peliculas';
-  const permiteAmigos = ['Peliculas', 'Series', 'Juegos'].includes(cat);
+  const permiteAmigos = ['Peliculas', 'Documentales', 'Series', 'Juegos'].includes(cat);
 
   if (!permiteAmigos) {
     iniciarRecomendacionAzar();
@@ -2127,7 +2152,7 @@ function ejecutarRuletaWl(tipo) {
   if (tipo === 'individual') {
     iniciarRecomendacionAzar();
   } else if (tipo === 'amigos') {
-    const cat = (typeof estado !== 'undefined' && estado.wlCategoria && ['Peliculas', 'Series', 'Juegos'].includes(estado.wlCategoria))
+    const cat = (typeof estado !== 'undefined' && estado.wlCategoria && ['Peliculas', 'Documentales', 'Series', 'Juegos'].includes(estado.wlCategoria))
       ? estado.wlCategoria
       : 'Peliculas';
     if (typeof abrirModalRuleta === 'function') {
@@ -2333,6 +2358,10 @@ function renderizarStats() {
         subDestino = 'Películas';
         uUltimo = regsAnio.filter(r => r.categoria === 'Peliculas' && !r.esRewatch && r.subcategoria !== 'Rewatches' && esObraTerminada(r));
         uMejores = regsAnio.filter(r => r.categoria === 'Peliculas' && !r.esRewatch && r.subcategoria !== 'Rewatches');
+      } else if (cat === 'Documentales') {
+        subDestino = 'Documentales';
+        uUltimo = regsAnio.filter(r => r.categoria === 'Documentales' && !r.esRewatch && esObraTerminada(r));
+        uMejores = regsAnio.filter(r => r.categoria === 'Documentales' && !r.esRewatch);
       } else if (cat === 'Series') {
         subDestino = 'Temporadas';
         uUltimo = regsAnio.filter(r => r.categoria === 'Series' && !r.esRewatch && (r.subcategoria === 'Temporadas' || r.subcategoria.includes('Temporada')) && esObraTerminada(r));
@@ -2547,7 +2576,7 @@ function mostrarResultadosBuscador(items) {
   res.appendChild(frag);
   res.style.display = 'block';
 }
-function abrirModalIngresoManual(tIni = '') { const c = estado.categoria, s = estado.subcategoria; let lbl = t('manual_lbl_creador'); if (c === 'Peliculas') lbl = tLang('Director(es):', 'Director(s):'); else if (c === 'Series') lbl = tLang('Showrunner(s) / Creador(es):', 'Showrunner(s) / Creator(s):');
+function abrirModalIngresoManual(tIni = '') { const c = estado.categoria, s = estado.subcategoria; let lbl = t('manual_lbl_creador'); if (c === 'Peliculas' || (c === 'Documentales' && !String(s || '').toLowerCase().includes('serie'))) lbl = tLang('Director(es):', 'Director(s):'); else if (c === 'Series' || c === 'Documentales') lbl = tLang('Showrunner(s) / Creador(es):', 'Showrunner(s) / Creator(s):');
 else if (c === 'Musica') lbl = (s === 'Discos' || s === 'Disco') ? tLang('Artista / Banda:', 'Artist / Band:') : tLang('Artista / Grupo:', 'Artist / Group:'); else if (c === 'Juegos') lbl = tLang('Estudio(s) desarrollador(es):', 'Developer Studio(s):');
 else if (c === 'Lecturas') lbl = (s === 'Mangas' || s === 'Manga' || s === 'To Read: Mangas') ? 'Mangaka(s):' : ((s === 'Cómics' || s === 'Cómic' || s === 'To Read: Cómics') ? tLang('Guionista(s) / Dibujante(s):', 'Writer(s) / Artist(s):') : tLang('Autor(es):', 'Author(s):'));
 document.getElementById('manual-label-creador').textContent = lbl; document.getElementById('manual-input-titulo').value = tIni || ''; ['manual-input-subtitulo','manual-input-creador','manual-input-anio'].forEach(id => document.getElementById(id).value = '');
@@ -3200,7 +3229,7 @@ btn.innerHTML = `${tLang('Guardando...', 'Saving...')} <svg style="width:14px;he
 let horasGuardar = '';
 if (c === 'Juegos' && document.getElementById('input-horas-jugadas').value.trim()) {
   horasGuardar = `${document.getElementById('input-horas-jugadas').value.trim()} hrs`;
-} else if ((c === 'Peliculas' || c === 'Series') && estado.seleccionado.duracionHoras) {
+} else if ((c === 'Peliculas' || c === 'Documentales' || c === 'Series') && estado.seleccionado.duracionHoras) {
   horasGuardar = `${estado.seleccionado.duracionHoras} hrs`;
 }
 const savedId = (typeof window.uuid_ === 'function' ? window.uuid_() : (typeof uuid_ === 'function' ? uuid_() : 'reg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)));
@@ -3928,7 +3957,7 @@ function abrirEditorRegistroCompleto(id) {
   const admiteRango = subTieneRango(c, s);
   const enProg = admiteRango && esEnProgresoTexto(reg.fechaFin);
   const isJ = c === 'Juegos';
-  const isVideo = (c === 'Peliculas' || c === 'Series');
+  const isVideo = (c === 'Peliculas' || c === 'Documentales' || c === 'Series');
   const txtSinFechaPlaceholder = l === 'en' ? 'Select date...' : 'Seleccionar fecha...';
   const lblEnProgresoTxt = (typeof obtenerTextoEnProgreso === 'function' ? obtenerTextoEnProgreso(c, s) : '') || (l === 'en' ? 'In progress' : 'En curso');
 
