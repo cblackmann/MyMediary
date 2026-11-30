@@ -619,6 +619,37 @@ function _normSwipeKey(s) {
   return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
 }
 
+function intercalarMazoDiversoSwipe(items, maxPerCreator = 2) {
+  const counts = {};
+  const result = [];
+  const deferred = [];
+  let lastCreator = '';
+
+  for (const it of items) {
+    const cKey = _normSwipeKey(String(it.creador || '').split(',')[0]) || `_none_${result.length}`;
+    const cnt = counts[cKey] || 0;
+    if (cnt >= maxPerCreator) continue;
+    if (cKey === lastCreator) {
+      deferred.push(it);
+      continue;
+    }
+    counts[cKey] = cnt + 1;
+    lastCreator = cKey;
+    result.push(it);
+  }
+
+  for (const it of deferred) {
+    const cKey = _normSwipeKey(String(it.creador || '').split(',')[0]) || `_def_${result.length}`;
+    if ((counts[cKey] || 0) >= maxPerCreator) continue;
+    if (cKey !== lastCreator) {
+      counts[cKey] = (counts[cKey] || 0) + 1;
+      lastCreator = cKey;
+      result.push(it);
+    }
+  }
+  return result;
+}
+
 function construirMazoSwipe(cat, sub) {
   const prefs = leerSwipePrefs();
   const dislikedSet = new Set(prefs.dislikedTitles || []);
@@ -649,20 +680,25 @@ function construirMazoSwipe(cat, sub) {
 
   (estado.registros || []).filter(r => r.categoria === cat && r.creador).forEach(r => {
     const cal = Number(r.calificacion) || 0;
-    const w = cal >= 4 ? 4 : (cal > 0 && cal < 2.5 ? -2 : 2);
+    const w = cal >= 4 ? 2 : (cal > 0 && cal < 2.5 ? -2 : 1);
     addCreatorSignal(r.creador, w);
   });
   (estado.watchlist || []).filter(w => w.categoria === cat && w.creador).forEach(w => {
-    addCreatorSignal(w.creador, 2.5);
+    addCreatorSignal(w.creador, 1.5);
   });
 
-  // Incluir también títulos de colecciones curadas para enriquecer recomendaciones similares
-  const colsPool = (obtenerColeccionesParaCategoria() || []).flatMap(c => c.items || []);
-  const combinedPool = [...pool, ...colsPool];
+  // Tomar muestra variada de colecciones curadas (máx 2 por colección) para no saturar con un solo creador
+  const colsSample = [];
+  (obtenerColeccionesParaCategoria() || []).forEach(c => {
+    const list = Array.isArray(c.items) ? c.items : [];
+    if (!list.length) return;
+    const shuffled = [...list].sort(() => Math.random() - 0.5).slice(0, 2);
+    colsSample.push(...shuffled);
+  });
 
   const seen = new Set();
   const filtered = [];
-  combinedPool.forEach(it => {
+  const pushItem = (it, isPopularPool) => {
     const tit = it.tituloOriginal || it.titulo || '';
     const k = _normSwipeKey(tit);
     if (!k || seen.has(k) || dislikedSet.has(k) || regsSet.has(k) || wlSet.has(k) || _swipeState.skippedKeys.has(k)) return;
@@ -670,13 +706,25 @@ function construirMazoSwipe(cat, sub) {
     const rawC = String(it.creador || '').split(',')[0].trim();
     const cKey = _normSwipeKey(rawC);
     if (cKey && rawC && !creatorLabelMap[cKey]) creatorLabelMap[cKey] = rawC;
-    const algoScore = (prefs.likedCreators[cKey] || 0) * 3 + (userCreatorScore[cKey] || 0);
-    filtered.push({ ...it, categoria: cat, subcategoria: sub, _algoScore: algoScore + Math.random() * 0.6 });
-  });
+    const rawAffinity = (prefs.likedCreators[cKey] || 0) + (userCreatorScore[cKey] || 0);
+    const cappedAffinity = Math.max(-4, Math.min(4, rawAffinity * 0.5));
+    const yr = parseInt(String(it.anio || '').match(/\d{4}/)?.[0] || '0', 10);
+    const recencyBonus = yr >= 2023 ? 3.5 : (yr >= 2018 ? 2 : (yr >= 2010 ? 1 : 0));
+    const popBonus = isPopularPool ? 3 : 0;
+    filtered.push({
+      ...it,
+      categoria: cat,
+      subcategoria: sub,
+      _algoScore: popBonus + recencyBonus + cappedAffinity + Math.random() * 5.5
+    });
+  };
+
+  pool.forEach(it => pushItem(it, true));
+  colsSample.forEach(it => pushItem(it, false));
 
   _swipeState.creatorLabelMap = { ...(prefs.creatorLabels || {}), ...creatorLabelMap };
   filtered.sort((a, b) => b._algoScore - a._algoScore);
-  return filtered;
+  return intercalarMazoDiversoSwipe(filtered, 2);
 }
 
 function actualizarAlgoritmoSwipePorCreador(rawCreator, delta) {
@@ -692,56 +740,77 @@ function actualizarAlgoritmoSwipePorCreador(rawCreator, delta) {
 }
 
 function recargarMasParaSwipe() {
-  if (_swipeState.loadingMore || typeof SERVER_API === 'undefined') return;
+  if (_swipeState.loadingMore) return;
   _swipeState.loadingMore = true;
-  const cols = obtenerColeccionesParaCategoria();
-  const prefs = leerSwipePrefs();
+  _swipeState.pageCounter = (_swipeState.pageCounter || 0) + 1;
+  const page = ((_swipeState.pageCounter - 1) % 6) + 1;
+  const cat = _swipeState.cat;
+  const sub = _swipeState.sub;
 
-  // Combinar creadores de swipePrefs + registros + watchlist
-  const combinedScores = { ...(prefs.likedCreators || {}) };
-  const labelMap = { ...(prefs.creatorLabels || {}), ...(_swipeState.creatorLabelMap || {}) };
-  (estado.registros || []).filter(r => r.categoria === _swipeState.cat && r.creador).forEach(r => {
-    const clean = String(r.creador).split(',')[0].trim();
-    const k = _normSwipeKey(clean);
-    if (!k) return;
-    const cal = Number(r.calificacion) || 0;
-    combinedScores[k] = (combinedScores[k] || 0) + (cal >= 4 ? 3 : (cal > 0 && cal < 2.5 ? -2 : 1));
-    if (!labelMap[k]) labelMap[k] = clean;
-  });
-  (estado.watchlist || []).filter(w => w.categoria === _swipeState.cat && w.creador).forEach(w => {
-    const clean = String(w.creador).split(',')[0].trim();
-    const k = _normSwipeKey(clean);
-    if (!k) return;
-    combinedScores[k] = (combinedScores[k] || 0) + 2;
-    if (!labelMap[k]) labelMap[k] = clean;
-  });
-
-  const topLiked = Object.entries(combinedScores)
-    .filter(([, sc]) => sc > 0)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5);
-  const pickCreator = topLiked.length ? topLiked[Math.floor(Math.random() * topLiked.length)][0] : '';
-  const randomCol = cols[Math.floor(Math.random() * cols.length)];
-  const query = (pickCreator && (labelMap[pickCreator] || pickCreator)) || (randomCol ? randomCol.query : '2024');
-
-  SERVER_API.buscarEnServidor(query, _swipeState.cat, _swipeState.sub).then(items => {
+  const agregarResultados = (items) => {
     _swipeState.loadingMore = false;
     const prefsNow = leerSwipePrefs();
     const dislikedSet = new Set(prefsNow.dislikedTitles || []);
     const regsSet = new Set((estado.registros || []).map(r => _normSwipeKey(r.titulo)));
     const wlSet = new Set((estado.watchlist || []).map(w => _normSwipeKey(w.titulo)));
     const existingKeys = new Set(_swipeState.deck.map(x => _normSwipeKey(x.tituloOriginal || x.titulo)));
+    const nuevos = [];
     (items || []).forEach(it => {
       const k = _normSwipeKey(it.tituloOriginal || it.titulo);
       if (!k || dislikedSet.has(k) || regsSet.has(k) || wlSet.has(k) || existingKeys.has(k)) return;
       existingKeys.add(k);
-      _swipeState.deck.push({ ...it, categoria: _swipeState.cat, subcategoria: _swipeState.sub });
+      nuevos.push({ ...it, categoria: cat, subcategoria: sub });
     });
+    nuevos.sort(() => Math.random() - 0.5);
+    const intercalados = intercalarMazoDiversoSwipe(nuevos, 2);
+    _swipeState.deck.push(...intercalados);
     renderizarTarjetaSwipeActual();
-  }).catch(() => {
+  };
+
+  // Para Películas y Series: traer populares y recientes variados directamente de TMDB
+  if ((cat === 'Peliculas' || cat === 'Series') && typeof TMDB_K !== 'undefined') {
+    const isTv = cat === 'Series';
+    const l = (typeof userPrefs !== 'undefined' && userPrefs.lang) || 'es';
+    const langTmdb = l === 'en' ? 'en-US' : 'es-ES';
+    const endpoint = page % 2 === 1
+      ? `https://api.themoviedb.org/3/trending/${isTv ? 'tv' : 'movie'}/week?api_key=${TMDB_K}&language=${langTmdb}&page=${Math.ceil(page / 2)}`
+      : `https://api.themoviedb.org/3/discover/${isTv ? 'tv' : 'movie'}?api_key=${TMDB_K}&language=${langTmdb}&sort_by=popularity.desc&vote_count.gte=150&page=${page}`;
+    fetch(endpoint)
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        const mapped = (data?.results || [])
+          .filter(x => x.poster_path)
+          .map(x => ({
+            idRef: isTv ? `tmdb_${x.id}` : x.id,
+            tituloOriginal: isTv ? (x.original_name || x.name) : (x.original_title || x.title),
+            tituloIngles: isTv ? (x.name || '') : (x.title || ''),
+            creador: '',
+            anio: (isTv ? x.first_air_date : x.release_date || '').substring(0, 4),
+            sinopsis: x.overview || '',
+            poster: `https://image.tmdb.org/t/p/w500${x.poster_path}`
+          }));
+        agregarResultados(mapped);
+      })
+      .catch(() => { _swipeState.loadingMore = false; renderizarTarjetaSwipeActual(); });
+    return;
+  }
+
+  if (typeof SERVER_API === 'undefined') {
     _swipeState.loadingMore = false;
-    renderizarTarjetaSwipeActual();
-  });
+    return;
+  }
+
+  const popularQueriesByCat = {
+    Musica: ['2024', '2025', 'hits', 'indie', 'rock', 'pop', 'jazz'],
+    Juegos: ['2024', '2025', 'action', 'rpg', 'indie', 'adventure'],
+    Lecturas: ['2024', '2025', 'bestseller', 'fantasy', 'sci-fi', 'fiction', 'thriller']
+  };
+  const qList = popularQueriesByCat[cat] || ['2024', '2025', 'popular'];
+  const query = qList[(_swipeState.pageCounter - 1) % qList.length];
+
+  SERVER_API.buscarEnServidor(query, cat, sub)
+    .then(items => agregarResultados(items))
+    .catch(() => { _swipeState.loadingMore = false; renderizarTarjetaSwipeActual(); });
 }
 
 function cerrarModoSwipeDiscover() {
