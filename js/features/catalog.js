@@ -969,16 +969,20 @@ function mostrarResultadosBuscadorWl(items) {
 function obtenerResumenGustosUsuario() {
   const gustos = { peliculas: [], series: [], musica: [], libros: [], comics: [], juegos: [] };
   const regs = Array.isArray(estado.registros) ? estado.registros : [];
-  const buenos = regs.filter(r => (Number(r.calificacion) >= 4) || (Number(r.mi_calificacion) >= 4));
+  const wl = Array.isArray(estado.watchlist) ? estado.watchlist : [];
+  const buenos = [
+    ...regs.filter(r => (Number(r.calificacion) >= 4) || (Number(r.mi_calificacion) >= 4)),
+    ...wl.slice(0, 20)
+  ];
   buenos.forEach(r => {
     const c = r.categoria || '';
     const sub = (r.subcategoria || '').toLowerCase();
     const cr = (r.creador && r.creador !== 'Desconocido') ? r.creador.trim() : '';
     const tit = (r.titulo || r.tituloOriginal || '').trim();
-    if (c === 'Peliculas' && cr) gustos.peliculas.push({ cr, tit });
+    if (c === 'Peliculas' && (cr || tit)) gustos.peliculas.push({ cr, tit });
     else if (c === 'Documentales' && (cr || tit)) {
       if (sub.includes('serie') || sub.includes('docuserie')) gustos.series.push({ cr, tit });
-      else if (cr) gustos.peliculas.push({ cr, tit });
+      else if (cr || tit) gustos.peliculas.push({ cr, tit });
     }
     else if (c === 'Series' && (cr || tit)) gustos.series.push({ cr, tit });
     else if (c === 'Musica' && cr) gustos.musica.push({ cr, tit });
@@ -986,6 +990,20 @@ function obtenerResumenGustosUsuario() {
     else if (c === 'Lecturas' && cr) gustos.libros.push({ cr, tit });
     else if (c === 'Juegos' && (cr || tit)) gustos.juegos.push({ cr, tit });
   });
+  try {
+    const swpRaw = localStorage.getItem('mediary_swipe_prefs_v1');
+    const swp = swpRaw ? JSON.parse(swpRaw) : null;
+    if (swp?.likedCreators) {
+      Object.entries(swp.likedCreators)
+        .filter(([, score]) => Number(score) > 0)
+        .sort((a, b) => Number(b[1]) - Number(a[1]))
+        .slice(0, 6)
+        .forEach(([cr]) => {
+          gustos.peliculas.push({ cr, tit: '' });
+          gustos.libros.push({ cr, tit: '' });
+        });
+    }
+  } catch (e) {}
   const favs = perfilUsuario?.favoritos || {};
   if (favs.pelicula?.creador) gustos.peliculas.unshift({ cr: favs.pelicula.creador, tit: favs.pelicula.titulo || '' });
   if (favs.serie?.titulo) gustos.series.unshift({ cr: favs.serie.creador || '', tit: favs.serie.titulo });
@@ -1050,8 +1068,51 @@ const COMICS_FALLBACK_DEFAULT = [
   { categoria: 'Lecturas', subcategoria: 'Cómics', titulo: 'Immortal Hulk Vol. 1', tituloOriginal: 'Immortal Hulk Vol. 1', tituloIngles: '', creador: 'Al Ewing, Joe Bennett', anio: '2019', poster: 'https://covers.openlibrary.org/b/id/8813267-M.jpg', motivo: 'Marvel Comics • Aclamado' }
 ];
 
+const DISCOVER_SEEN_KEY = 'mediary_discover_seen_v1';
+function _normDiscoverKey(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s*\[s\d+\].*$/i, '').replace(/[^a-z0-9]/g, '');
+}
+function esObraYaVistaOEnLista(it) {
+  if (!it) return true;
+  const k1 = _normDiscoverKey(it.tituloOriginal || it.titulo);
+  const k2 = _normDiscoverKey(it.tituloIngles || '');
+  if (!k1 && !k2) return false;
+  const match = arr => Array.isArray(arr) && arr.some(r => {
+    const rk = _normDiscoverKey(r?.tituloBase || r?.titulo || r?.tituloOriginal);
+    return rk && (rk === k1 || (k2 && rk === k2));
+  });
+  if (match(estado.registros) || match(estado.watchlist)) return true;
+  try {
+    const swp = JSON.parse(localStorage.getItem('mediary_swipe_prefs_v1') || 'null');
+    if (Array.isArray(swp?.dislikedTitles) && (swp.dislikedTitles.includes(k1) || (k2 && swp.dislikedTitles.includes(k2)))) return true;
+  } catch (e) {}
+  return false;
+}
+function leerDiscoverVistos(secKey) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(DISCOVER_SEEN_KEY) || '{}');
+    return Array.isArray(raw?.[secKey]) ? raw[secKey] : [];
+  } catch (e) { return []; }
+}
+function registrarDiscoverVistos(secKey, items) {
+  if (!secKey || !Array.isArray(items) || !items.length) return;
+  try {
+    const raw = JSON.parse(localStorage.getItem(DISCOVER_SEEN_KEY) || '{}');
+    const prev = Array.isArray(raw[secKey]) ? raw[secKey] : [];
+    const set = new Set(prev);
+    items.forEach(it => {
+      const k = _normDiscoverKey(it?.tituloOriginal || it?.titulo);
+      if (k) set.add(k);
+    });
+    raw[secKey] = Array.from(set).slice(-250);
+    localStorage.setItem(DISCOVER_SEEN_KEY, JSON.stringify(raw));
+  } catch (e) {}
+}
+
 function precargarDiscoverEnSegundoPlano(seed, resetearLimites = false) {
-  if (!estado.discoverData) {
+  const btnRef = document.getElementById('btn-discover-refresh');
+  if (btnRef) btnRef.classList.add('is-spinning');
+  if (!estado.discoverData && !resetearLimites) {
     try {
       const c = localStorage.getItem('mediary_cache_disc_v3') || localStorage.getItem('mediary_cache_disc_v2');
       if (c) {
@@ -1070,12 +1131,12 @@ function precargarDiscoverEnSegundoPlano(seed, resetearLimites = false) {
           if (estado.discoverData) estado.discoverData.comics = [...COMICS_FALLBACK_DEFAULT];
         }
         if (estado.categoria === 'discover') renderizarDiscoverVista();
-        else if (estado.categoria !== 'inicio' && typeof renderizarDiscoverEnCategoria === 'function') renderizarDiscoverEnCategoria(estado.categoria);
       }
     } catch(e) {}
   }
   const gustos = obtenerResumenGustosUsuario();
   google.script.run.withSuccessHandler(d => {
+    if (btnRef) btnRef.classList.remove('is-spinning');
     if (!d) return;
     if (d.comics) {
       d.comics = d.comics.filter(it => {
@@ -1094,39 +1155,27 @@ function precargarDiscoverEnSegundoPlano(seed, resetearLimites = false) {
     estado.discoverData = d;
     try { localStorage.setItem('mediary_cache_disc_v3', JSON.stringify(d)); } catch(e) {}
     if (resetearLimites) estado.discoverLimites = {};
-    const stEl = document.getElementById('discover-status-txt');
-    if (stEl) stEl.textContent = tLang(`Actualizado ${d.timestamp || 'ahora'}`, `Updated ${d.timestamp || 'just now'}`);
     if (estado.categoria === 'discover' && (!hadDiscoverData || resetearLimites)) {
       renderizarDiscoverVista(true);
-    } else if (estado.categoria !== 'discover' && estado.categoria !== 'inicio' && typeof renderizarDiscoverEnCategoria === 'function') {
-      renderizarDiscoverEnCategoria(estado.categoria);
     }
   }).obtenerDescubrimientos(seed || estado.discoverSeed, gustos);
 }
 function iniciarLoopAutoActualizacionDiscover() {
-  if (timerAutoDiscover) clearInterval(timerAutoDiscover);
-  timerAutoDiscover = setInterval(() => {
-    if (!document.hidden && estado.discoverAutoRefresh && estado.categoria === 'inicio') {
-      estado.discoverSeed = (estado.discoverSeed % 4) + 1;
-      const stEl = document.getElementById('discover-status-txt');
-      if (stEl) stEl.textContent = tLang('Actualizando tendencias...', 'Updating trends...');
-      precargarDiscoverEnSegundoPlano(estado.discoverSeed, false);
-    }
-  }, 45000);
+  if (timerAutoDiscover) {
+    clearInterval(timerAutoDiscover);
+    timerAutoDiscover = null;
+  }
 }
 function toggleAutoRefreshDiscover() {
-  estado.discoverAutoRefresh = !estado.discoverAutoRefresh;
-  const btn = document.getElementById('btn-discover-autoupdate');
-  const l = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en') ? 'en' : 'es';
-  if (btn) {
-    btn.classList.toggle('active', estado.discoverAutoRefresh);
-    btn.innerHTML = estado.discoverAutoRefresh
-      ? `<span class="emoji-dyn">${getHeroIcon('bolt', '', 14)}</span> <span>${l === 'en' ? 'Auto-update: ON' : 'Auto-actualizar: ON'}</span>`
-      : `<span class="emoji-dyn">${getHeroIcon('pause', '', 14)}</span> <span>${l === 'en' ? 'Auto-update: OFF' : 'Auto-actualizar: OFF'}</span>`;
-  }
-  mostrarToastPersonalizado(l === 'en' ? (estado.discoverAutoRefresh ? 'Auto-refresh enabled' : 'Auto-refresh paused') : (estado.discoverAutoRefresh ? 'Actualización constante activada' : 'Actualización automática en pausa'));
+  estado.discoverAutoRefresh = false;
+  iniciarLoopAutoActualizacionDiscover();
 }
-function recargarDiscoverManual() { estado.discoverSeed = (estado.discoverSeed % 4) + 1; const stEl = document.getElementById('discover-status-txt'); if (stEl) stEl.textContent = tLang('Explorando nuevos títulos...', 'Exploring new titles...'); precargarDiscoverEnSegundoPlano(estado.discoverSeed, true); }
+function recargarDiscoverManual() {
+  estado.discoverSeed = ((Number(estado.discoverSeed) || 1) % 20) + 1;
+  estado.discoverLimites = {};
+  try { localStorage.setItem('mediary_discover_boot_seed', String(estado.discoverSeed)); } catch (e) {}
+  precargarDiscoverEnSegundoPlano(estado.discoverSeed, true);
+}
 function actualizarBotonesFiltroDiscoverUI() { const activas = estado.discoverCatsActivas || TODAS_CATS_DISCOVER; const todasActivas = activas.length === TODAS_CATS_DISCOVER.length; document.querySelectorAll('#discover-category-filters .subtab-btn').forEach(btn => {
 const k = btn.dataset.dcat; if (k === 'todos') { btn.classList.toggle('active', todasActivas); } else { btn.classList.toggle('active', !todasActivas && activas.includes(k)); }
 }); }
@@ -1784,7 +1833,17 @@ function renderizarDiscoverVista(forzar = false) {
     }
     if (!items.length) return;
 
-    const itemsVisibles = items.slice(0, 24);
+    const filtrados = items.filter(it => !esObraYaVistaOEnLista(it));
+    const vistosSet = new Set(leerDiscoverVistos(sec.key));
+    const noVistos = filtrados.filter(it => !vistosSet.has(_normDiscoverKey(it.tituloOriginal || it.titulo)));
+    const yaVistos = filtrados.filter(it => vistosSet.has(_normDiscoverKey(it.tituloOriginal || it.titulo)));
+    const ordenados = [...noVistos, ...yaVistos];
+    const poolFinal = ordenados.length ? ordenados : items;
+
+    if (!estado.discoverLimites || typeof estado.discoverLimites !== 'object') estado.discoverLimites = {};
+    const limite = estado.discoverLimites[sec.key] || 24;
+    const itemsVisibles = poolFinal.slice(0, limite);
+    registrarDiscoverVistos(sec.key, itemsVisibles);
 
     const secWrapper = document.createElement('div');
     secWrapper.className = 'discover-carousel-wrapper';
@@ -1795,16 +1854,12 @@ function renderizarDiscoverVista(forzar = false) {
       <div style="display:flex;align-items:center;gap:10px;">
         <span class="discover-section-title" style="margin:0;padding:0;">${sec.titulo}</span>
       </div>
-      <div class="discover-carousel-controls">
-        <button type="button" class="btn-carousel-nav" onclick="desplazarCarruselDiscover('${sec.key}', -1)" title="${l === 'en' ? 'Previous' : 'Anterior'}">‹</button>
-        <button type="button" class="btn-carousel-nav" onclick="desplazarCarruselDiscover('${sec.key}', 1)" title="${l === 'en' ? 'Next' : 'Siguiente'}">›</button>
-      </div>
     `;
     secWrapper.appendChild(header);
 
-    const track = document.createElement('div');
-    track.className = 'discover-carousel-track';
-    track.id = `carousel-track-${sec.key}`;
+    const grid = document.createElement('div');
+    grid.className = 'discover-grid-3col';
+    grid.id = `discover-grid-${sec.key}`;
 
     const dGridFrag = document.createDocumentFragment();
     itemsVisibles.forEach(it => {
@@ -1854,13 +1909,64 @@ function renderizarDiscoverVista(forzar = false) {
       dGridFrag.appendChild(card);
     });
 
-    track.appendChild(dGridFrag);
-    secWrapper.appendChild(track);
+    grid.appendChild(dGridFrag);
+    secWrapper.appendChild(grid);
+
+    const showMoreWrap = document.createElement('div');
+    showMoreWrap.className = 'discover-show-more-wrap';
+    const btnShowMore = document.createElement('button');
+    btnShowMore.type = 'button';
+    btnShowMore.className = 'btn-discover-show-more';
+    btnShowMore.textContent = l === 'en' ? 'Show more' : 'Mostrar más';
+    btnShowMore.onclick = () => mostrarMasDiscover(sec.key, btnShowMore);
+    showMoreWrap.appendChild(btnShowMore);
+    secWrapper.appendChild(showMoreWrap);
+
     discFrag.appendChild(secWrapper);
   });
   box.appendChild(discFrag);
   aplicarEstilosGlobales();
 }
+
+function mostrarMasDiscover(secKey, btnEl) {
+  if (!estado.discoverLimites || typeof estado.discoverLimites !== 'object') estado.discoverLimites = {};
+  const actual = estado.discoverLimites[secKey] || 24;
+  const siguiente = actual + 24;
+  estado.discoverLimites[secKey] = siguiente;
+
+  const curItems = (estado.discoverData?.[secKey] || []).filter(it => !esObraYaVistaOEnLista(it));
+  if (curItems.length >= siguiente) {
+    renderizarDiscoverVista(true);
+    return;
+  }
+
+  const l = (typeof userPrefs !== 'undefined' && userPrefs.lang) || 'es';
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.textContent = l === 'en' ? 'Loading...' : 'Cargando...';
+  }
+  estado.discoverSeed = ((Number(estado.discoverSeed) || 1) % 20) + 1;
+  const gustos = obtenerResumenGustosUsuario();
+  google.script.run.withSuccessHandler(d => {
+    if (d && estado.discoverData) {
+      Object.keys(d).forEach(k => {
+        if (!Array.isArray(d[k])) return;
+        const prev = Array.isArray(estado.discoverData[k]) ? estado.discoverData[k] : [];
+        const seenKeys = new Set(prev.map(x => _normDiscoverKey(x?.tituloOriginal || x?.titulo)));
+        const extras = d[k].filter(x => {
+          const nk = _normDiscoverKey(x?.tituloOriginal || x?.titulo);
+          if (!nk || seenKeys.has(nk)) return false;
+          seenKeys.add(nk);
+          return true;
+        });
+        estado.discoverData[k] = [...prev, ...extras];
+      });
+      estado.discoverData.timestamp = d.timestamp || estado.discoverData.timestamp;
+    }
+    renderizarDiscoverVista(true);
+  }).obtenerDescubrimientos(estado.discoverSeed, gustos);
+}
+window.mostrarMasDiscover = mostrarMasDiscover;
 
 function renderizarDiscoverEnCategoria(cat) {
   const box = document.getElementById('categoria-discover-dedicado');

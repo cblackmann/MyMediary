@@ -585,18 +585,22 @@ return { exito: true }; } catch (e) { return { exito: false, error: e.toString()
     mangas: [],
     timestamp: new Date().toLocaleTimeString(isEn ? 'en-US' : 'es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
   };
-  const p1 = seedPage ? ((Number(seedPage) % 4) + 1) : 1;
-  const p2 = p1 + 1;
-  const offOl = (p1 - 1) * 12;
+  const sNum = Math.max(1, Number(seedPage) || 1);
+  const p1 = ((sNum - 1) % 8) + 1;
+  const p2 = ((sNum + 1) % 6) + 1;
+  const offOl = (p1 - 1) * 18;
   const offK1 = (p1 - 1) * 20;
 
-  const favPeli = gustosUsuario?.peliculas?.[0];
-  const favSerie = gustosUsuario?.series?.[0];
-  const favLibro = gustosUsuario?.libros?.[0];
+  const listPeli = Array.isArray(gustosUsuario?.peliculas) ? gustosUsuario.peliculas : [];
+  const listSerie = Array.isArray(gustosUsuario?.series) ? gustosUsuario.series : [];
+  const listLibro = Array.isArray(gustosUsuario?.libros) ? gustosUsuario.libros : [];
+  const favPeli = listPeli.length ? listPeli[(sNum - 1) % listPeli.length] : null;
+  const favSerie = listSerie.length ? listSerie[(sNum - 1) % listSerie.length] : null;
+  const favLibro = listLibro.length ? listLibro[(sNum - 1) % listLibro.length] : null;
 
-  const peliQuery = favPeli?.cr ? `https://api.themoviedb.org/3/search/movie?api_key=${TMDB_K}&query=${encodeURIComponent(favPeli.cr)}&language=${tmdbLang}` : null;
-  const serieQuery = (favSerie?.cr || favSerie?.tit) ? `https://api.themoviedb.org/3/search/tv?api_key=${TMDB_K}&query=${encodeURIComponent(favSerie.cr || favSerie.tit)}&language=${tmdbLang}` : null;
-  const libroQuery = favLibro?.cr ? `https://openlibrary.org/search.json?author=${encodeURIComponent(favLibro.cr)}&limit=6` : null;
+  const peliQuery = (favPeli?.cr || favPeli?.tit) ? `https://api.themoviedb.org/3/search/movie?api_key=${TMDB_K}&query=${encodeURIComponent(favPeli.cr || favPeli.tit)}&language=${tmdbLang}&page=1` : null;
+  const serieQuery = (favSerie?.cr || favSerie?.tit) ? `https://api.themoviedb.org/3/search/tv?api_key=${TMDB_K}&query=${encodeURIComponent(favSerie.cr || favSerie.tit)}&language=${tmdbLang}&page=1` : null;
+  const libroQuery = favLibro?.cr ? `https://openlibrary.org/search.json?author=${encodeURIComponent(favLibro.cr)}&limit=10` : null;
 
   const urls = [
     `https://api.themoviedb.org/3/trending/movie/week?api_key=${TMDB_K}&language=${tmdbLang}&page=${p1}`,
@@ -643,7 +647,7 @@ return { exito: true }; } catch (e) { return { exito: false, error: e.toString()
     // --- 1. PELÍCULAS (Tendencias + Populares/Aclamadas + Gustos) ---
     const vistosPeli = new Set();
     const agregarPeli = (m, motivo) => {
-      if (!m || !m.poster_path || (Array.isArray(m.genre_ids) && m.genre_ids.includes(99)) || vistosPeli.has(m.id) || datos.peliculas.length >= 24) return;
+      if (!m || !m.poster_path || (Array.isArray(m.genre_ids) && m.genre_ids.includes(99)) || vistosPeli.has(m.id) || datos.peliculas.length >= 48) return;
       vistosPeli.add(m.id);
       const tits = fmtTitIdioma_(m.original_title, m.title, m.original_language);
       datos.peliculas.push({
@@ -668,7 +672,7 @@ return { exito: true }; } catch (e) { return { exito: false, error: e.toString()
     // --- 2. DOCUMENTALES ---
     const vistosDoc = new Set();
     const agregarDoc = (m, motivo = tLang('Aclamado', 'Acclaimed')) => {
-      if (!m || !m.poster_path || vistosDoc.has(m.id) || datos.documentales.length >= 24) return;
+      if (!m || !m.poster_path || vistosDoc.has(m.id) || datos.documentales.length >= 48) return;
       vistosDoc.add(m.id);
       const tits = fmtTitIdioma_(m.original_title, m.title, m.original_language);
       datos.documentales.push({
@@ -691,7 +695,7 @@ return { exito: true }; } catch (e) { return { exito: false, error: e.toString()
     // --- 3. SERIES (Tendencias + Populares/Aclamadas + Gustos) ---
     const vistosTv = new Set();
     const agregarTv = (s, motivo) => {
-      if (!s || !s.poster_path || (Array.isArray(s.genre_ids) && s.genre_ids.includes(99)) || vistosTv.has(s.id) || datos.series.length >= 24) return;
+      if (!s || !s.poster_path || (Array.isArray(s.genre_ids) && s.genre_ids.includes(99)) || vistosTv.has(s.id) || datos.series.length >= 48) return;
       vistosTv.add(s.id);
       const tits = fmtTitIdioma_(s.original_name, s.name, s.original_language);
       datos.series.push({
@@ -716,7 +720,7 @@ return { exito: true }; } catch (e) { return { exito: false, error: e.toString()
     // --- 4. DOCUSERIES ---
     const vistosDocTv = new Set();
     [...(tmdbDocTv1?.results || []), ...(tmdbDocTv2?.results || [])].forEach(s => {
-      if (!s || !s.poster_path || vistosDocTv.has(s.id) || datos.docuseries.length >= 24) return;
+      if (!s || !s.poster_path || vistosDocTv.has(s.id) || datos.docuseries.length >= 48) return;
       vistosDocTv.add(s.id);
       const tits = fmtTitIdioma_(s.original_name, s.name, s.original_language);
       datos.docuseries.push({
@@ -850,7 +854,7 @@ return { exito: true }; } catch (e) { return { exito: false, error: e.toString()
     // --- 7. LIBROS (Bestsellers Populares y Novedades sin obras arcaicas) ---
     const vistosLibros = new Set();
     const agregarLibro = (b, motivo) => {
-      if (!b || !b.title || vistosLibros.has(b.title.toLowerCase()) || datos.libros.length >= 24) return;
+      if (!b || !b.title || vistosLibros.has(b.title.toLowerCase()) || datos.libros.length >= 48) return;
       const anioPub = Number(b.first_publish_year);
       // Obras modernas populares (>= 1975) evitando textos del siglo XIX
       if (anioPub && anioPub < 1975) return;
@@ -963,7 +967,7 @@ return { exito: true }; } catch (e) { return { exito: false, error: e.toString()
 
     const mIds = new Set();
     kitsuManga.forEach(it => {
-      if (!it || mIds.has(it.id) || datos.mangas.length >= 24) return;
+      if (!it || mIds.has(it.id) || datos.mangas.length >= 48) return;
       mIds.add(it.id);
       const a = it.attributes || {}, tOrig = a.titles?.en_jp || a.canonicalTitle || a.titles?.ja_jp || 'Manga', tEng = a.titles?.en || '';
       const staffRefs = it.relationships?.staff?.data || [];

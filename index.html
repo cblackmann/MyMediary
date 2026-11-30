@@ -158,7 +158,7 @@
   <link rel="stylesheet" href="./vendor/flatpickr/flatpickr.dark.min.css">
   <link rel="stylesheet" href="./styles/base.css?v=326">
   <link rel="stylesheet" href="./styles/integrations.css">
-  <link rel="stylesheet" href="./styles/features.css">
+  <link rel="stylesheet" href="./styles/features.css?v=330">
   <link rel="stylesheet" href="./styles/modern-ui.css">
   <link rel="stylesheet" href="./styles/minimalist.css">
   <link rel="stylesheet" href="./styles/responsive.css?v=267">
@@ -365,15 +365,13 @@
       </div>
 
       <div class="home-discover-section" id="seccion-discover-inicio">
-        <div style="display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:8px; margin-bottom:14px; text-align:left;">
-          <div class="home-clean-title">
+        <div style="display:flex; align-items:center; justify-content:space-between; width:100%; gap:8px; margin-bottom:14px;">
+          <div class="home-clean-title" style="margin:0;">
             <span data-i18n="nav_discover">Discover</span>
-            <span class="discover-live-badge" style="font-size:0.72rem; padding:2px 8px;"><span class="discover-live-dot"></span> <span id="discover-status-txt" data-i18n="discover_live_updated">Actualizado</span></span>
           </div>
-          <div class="discover-controls" style="display:flex; justify-content:flex-start; align-items:center; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn-toggle-filter active" id="btn-discover-autoupdate" onclick="toggleAutoRefreshDiscover()" title="Actualización constante en segundo plano" style="font-size:0.78rem;" data-i18n-title="discover_auto_title" data-i18n="discover_auto_on"><svg style="width:14px;height:14px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg> Auto-actualizar: ON</button>
-            <button type="button" class="btn-action-manual" style="height:34px; padding:0 14px; font-size:0.78rem;" onclick="recargarDiscoverManual()"><span data-i18n="btn_discover_explore"><svg style="width:14px;height:14px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg> Explorar nuevos</span></button>
-          </div>
+          <button type="button" class="btn-discover-refresh-flat" id="btn-discover-refresh" onclick="recargarDiscoverManual()" title="Explorar nuevos" aria-label="Explorar nuevos" data-i18n-title="btn_discover_explore" data-i18n-aria-label="btn_discover_explore">
+            <svg style="width:19px;height:19px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+          </button>
         </div>
         <div id="contenedor-discover-secciones">
           <div style="text-align:center; padding:40px; color:var(--muted);" data-i18n="discover_loading">Cargando recomendaciones recientes...</div>
@@ -3109,7 +3107,7 @@
   <script defer src="./js/core/state.js?v=326"></script>
   <script defer src="./js/i18n/i18n.js"></script>
   <script defer src="./js/core/pwa.js"></script>
-  <script defer src="./js/core/supabase-api.js?v=327"></script>
+  <script defer src="./js/core/supabase-api.js?v=330"></script>
   <script defer src="./js/features/auth.js"></script>
   <script defer src="./js/features/profile.js?v=326"></script>
   <script defer src="./js/features/friends.js?v=327"></script>
@@ -3123,9 +3121,9 @@
   <script defer src="./js/integrations/lastfm.js"></script>
   <script defer src="./js/integrations/playstation.js"></script>
   <script defer src="./js/features/navigation.js?v=329"></script>
-  <script defer src="./js/features/catalog.js?v=329"></script>
+  <script defer src="./js/features/catalog.js?v=330"></script>
   <script defer src="./js/features/discover-extra.js?v=328"></script>
   <script defer src="./js/features/calendar.js?v=326"></script>
-  <script defer src="./js/main.js"></script>
+  <script defer src="./js/main.js?v=330"></script>
 </body>
 </html>

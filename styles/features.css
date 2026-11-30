@@ -743,6 +743,28 @@ html:not([data-theme*="-light"]) .feed-status-inprog {background:rgba(245,158,11
   .discover-carousel-track .discover-card {flex:0 0 148px;min-width:148px;max-width:148px;}
   .btn-carousel-nav {display:none;}
 }
+.btn-discover-refresh-flat {background:transparent;border:none;color:var(--muted);padding:6px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:var(--tr);}
+.btn-discover-refresh-flat:hover {color:var(--accent);background:rgba(var(--accent-rgb,56,189,248),0.1);}
+.btn-discover-refresh-flat.is-spinning svg {animation:discoverSpin 0.75s linear infinite;}
+@keyframes discoverSpin { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
+.discover-grid-3col {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;width:100%;}
+.discover-grid-3col .discover-card {width:100%;min-width:0;max-width:none;margin:0;}
+.discover-grid-3col .discover-poster {width:100%;height:auto;aspect-ratio:2/3;object-fit:cover;}
+.discover-show-more-wrap {display:flex;justify-content:center;margin:18px 0 8px;}
+.btn-discover-show-more {display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 24px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:0.84rem;font-weight:700;cursor:pointer;transition:var(--tr);}
+.btn-discover-show-more:hover:not(:disabled) {border-color:var(--accent);color:var(--accent);background:var(--card-hover);}
+.btn-discover-show-more:disabled {opacity:0.65;cursor:wait;}
+@media (max-width: 600px){
+  .discover-grid-3col {gap:8px;}
+  .discover-grid-3col .discover-body {padding:8px 7px;}
+  .discover-grid-3col .discover-item-title {font-size:0.76rem;line-height:1.2;}
+  .discover-grid-3col .discover-item-en-sub,
+  .discover-grid-3col .discover-item-meta {font-size:0.66rem;}
+  .discover-grid-3col .discover-rec-badge,
+  .discover-grid-3col .discover-year-badge {font-size:0.62rem;padding:2px 5px;}
+  .discover-grid-3col .btn-add-discover {font-size:0.68rem;padding:5px 4px;}
+  .discover-grid-3col .btn-log-discover {padding:5px 7px;}
+}
 /* SELECTOR DE AÑO Y PRECISIÓN DE FECHAS */
 .btn-year-picker {background:var(--card);border:1px solid var(--border);cursor:pointer;padding:4px 10px;border-radius:10px;display:inline-flex;align-items:center;gap:6px;transition:var(--tr);outline:none;}
 .btn-year-picker:hover {background:rgba(56,189,248,0.12);border-color:var(--accent);transform:translateY(-1px);box-shadow:0 4px 14px rgba(56,189,248,0.25);}

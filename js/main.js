@@ -6,8 +6,14 @@ window.onload = () => {
   if (typeof reposicionarIndicadorNavMovil === 'function') {
     reposicionarIndicadorNavMovil(null, false);
   }
-  precargarDiscoverEnSegundoPlano(1);
-  iniciarLoopAutoActualizacionDiscover();
+  let bootSeed = 1;
+  try {
+    const prevSeed = parseInt(localStorage.getItem('mediary_discover_boot_seed') || '0', 10) || 0;
+    bootSeed = (prevSeed % 12) + 1;
+    localStorage.setItem('mediary_discover_boot_seed', String(bootSeed));
+  } catch (e) {}
+  if (typeof estado !== 'undefined' && estado) estado.discoverSeed = bootSeed;
+  precargarDiscoverEnSegundoPlano(bootSeed, true);
   if (typeof inicializarSistemaNotificaciones === 'function') {
     inicializarSistemaNotificaciones();
   }
