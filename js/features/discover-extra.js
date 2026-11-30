@@ -792,10 +792,12 @@ function recargarMasParaSwipe() {
         : `https://api.themoviedb.org/3/discover/${isTv ? 'tv' : 'movie'}?api_key=${TMDB_K}&without_genres=99&language=${langTmdb}&sort_by=popularity.desc&vote_count.gte=150&page=${page}`);
     fetch(endpoint)
       .then(r => (r.ok ? r.json() : null))
-      .then(data => {
+      .then(async data => {
         const mapped = (data?.results || [])
           .filter(x => x.poster_path && (isDoc || !Array.isArray(x.genre_ids) || !x.genre_ids.includes(99)))
           .map(x => ({
+            _tmdbId: x.id,
+            _isTv: isTv,
             idRef: isTv ? `tmdb_${x.id}` : x.id,
             categoria: cat,
             subcategoria: isDoc ? (isTv ? 'Series Documentales' : 'Documentales') : (isTv ? 'Temporadas' : 'Películas'),
@@ -806,6 +808,24 @@ function recargarMasParaSwipe() {
             sinopsis: x.overview || '',
             poster: `https://image.tmdb.org/t/p/w500${x.poster_path}`
           }));
+        await Promise.all(mapped.slice(0, 12).map(async item => {
+          try {
+            const urlC = item._isTv
+              ? `https://api.themoviedb.org/3/tv/${item._tmdbId}?api_key=${TMDB_K}`
+              : `https://api.themoviedb.org/3/movie/${item._tmdbId}/credits?api_key=${TMDB_K}`;
+            const rC = await Promise.race([
+              fetch(urlC).then(res => res.ok ? res.json() : null),
+              new Promise(res => setTimeout(() => res(null), 1500))
+            ]);
+            if (item._isTv) {
+              const crs = (rC?.created_by || []).map(c => c.name).filter(Boolean);
+              if (crs.length) item.creador = crs.slice(0, 2).join(', ');
+            } else {
+              const dirs = (rC?.crew || []).filter(c => c.job === 'Director').map(c => c.name).filter(Boolean);
+              if (dirs.length) item.creador = dirs.slice(0, 2).join(', ');
+            }
+          } catch (e) {}
+        }));
         agregarResultados(mapped);
       })
       .catch(() => { _swipeState.loadingMore = false; renderizarTarjetaSwipeActual(); });
@@ -1123,7 +1143,7 @@ function renderizarTarjetaSwipeActual() {
           <img class="swipe-card-poster" src="${esc(highResPoster)}" onerror="this.onerror=null;this.src='${fallbackSvg}';" alt="${esc(current.tituloOriginal || '')}" draggable="false">
           <div class="swipe-card-overlay">
             <h3 class="swipe-card-title">${esc(current.tituloOriginal || current.titulo || '')}</h3>
-            <div class="swipe-card-meta">${esc(current.creador || tLang('Creador desconocido', 'Unknown creator'))}${current.anio ? ` · ${esc(current.anio)}` : ''}</div>
+            <div class="swipe-card-meta" id="swipe-card-meta">${esc(current.creador || (current.idRef ? '...' : tLang('Creador desconocido', 'Unknown creator')))}${current.anio ? ` · ${esc(current.anio)}` : ''}</div>
           </div>
         </div>
       ` : `
@@ -1159,6 +1179,37 @@ function renderizarTarjetaSwipeActual() {
   if (btnReload) btnReload.onclick = () => { _swipeState.skippedKeys.clear(); recargarMasParaSwipe(); };
 
   if (!current) return;
+
+  if (!current.creador && !current._creatorResolved && typeof TMDB_K !== 'undefined' && current.idRef) {
+    current._creatorResolved = true;
+    const catCur = current.categoria || _swipeState.cat || '';
+    const subLow = String(current.subcategoria || '').toLowerCase();
+    const isTvCur = current._isTv || catCur === 'Series' || String(current.idRef).startsWith('tmdb_') || subLow.includes('serie') || subLow.includes('docuserie');
+    const rawId = current._tmdbId || String(current.idRef).replace(/^tmdb_/, '');
+    if (/^\d+$/.test(String(rawId))) {
+      const urlC = isTvCur
+        ? `https://api.themoviedb.org/3/tv/${rawId}?api_key=${TMDB_K}`
+        : `https://api.themoviedb.org/3/movie/${rawId}/credits?api_key=${TMDB_K}`;
+      fetch(urlC)
+        .then(r => (r.ok ? r.json() : null))
+        .then(rC => {
+          let resolved = '';
+          if (isTvCur) {
+            const crs = (rC?.created_by || []).map(c => c.name).filter(Boolean);
+            if (crs.length) resolved = crs.slice(0, 2).join(', ');
+          } else {
+            const dirs = (rC?.crew || []).filter(c => c.job === 'Director').map(c => c.name).filter(Boolean);
+            if (dirs.length) resolved = dirs.slice(0, 2).join(', ');
+          }
+          if (resolved) current.creador = resolved;
+          const metaEl = document.getElementById('swipe-card-meta');
+          if (metaEl && _swipeState.deck[0] === current) {
+            metaEl.textContent = `${current.creador || tLang('Creador desconocido', 'Unknown creator')}${current.anio ? ` · ${current.anio}` : ''}`;
+          }
+        })
+        .catch(() => {});
+    }
+  }
 
   const btnNo = document.getElementById('btn-swipe-no');
   const btnSkip = document.getElementById('btn-swipe-skip');
