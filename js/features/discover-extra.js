@@ -148,13 +148,51 @@ const COLECCIONES_DISCOVER_BASE = {
     { id: 'col_mus_gen_jazz_blues', titulo: 'Jazz y Blues', tipo: 'Saga', query: 'Jazz y Blues', desc: 'Maestros esenciales del jazz y el blues' }
   ],
   Juegos: [
-    { id: 'col_fromsoft', titulo: 'FromSoftware', tipo: 'Creador', query: 'FromSoftware', desc: 'Dark Souls, Bloodborne, Elden Ring' },
-    { id: 'col_kojima', titulo: 'Hideo Kojima', tipo: 'Creador', query: 'Metal Gear', desc: 'Metal Gear & Death Stranding' },
-    { id: 'col_nintendo', titulo: 'Nintendo', tipo: 'Creador', query: 'Nintendo', desc: 'Clásicos y aventuras' },
-    { id: 'col_rockstar', titulo: 'Rockstar Games', tipo: 'Creador', query: 'Rockstar', desc: 'GTA & Red Dead' },
-    { id: 'col_zelda', titulo: 'The Legend of Zelda', tipo: 'Saga', query: 'Zelda', desc: 'Hyrule a través de las eras' },
-    { id: 'col_re', titulo: 'Resident Evil', tipo: 'Saga', query: 'Resident Evil', desc: 'Survival horror clásico' },
-    { id: 'col_ff', titulo: 'Final Fantasy', tipo: 'Saga', query: 'Final Fantasy', desc: 'RPG legendario' }
+    { id: 'col_gm_fromsoftware', titulo: 'FromSoftware', tipo: 'Creador', query: 'FromSoftware', desc: 'Demon\'s Souls, Dark Souls, Bloodborne, Sekiro & Elden Ring' },
+    { id: 'col_gm_nintendo_epd', titulo: 'Nintendo EPD / EAD', tipo: 'Creador', query: 'Nintendo EPD', desc: 'Zelda, Mario, Splatoon, Animal Crossing & Pikmin' },
+    { id: 'col_gm_naughty_dog', titulo: 'Naughty Dog', tipo: 'Creador', query: 'Naughty Dog', desc: 'Crash Bandicoot, Jak & Daxter, Uncharted & The Last of Us' },
+    { id: 'col_gm_rockstar', titulo: 'Rockstar Games', tipo: 'Creador', query: 'Rockstar North', desc: 'Grand Theft Auto, Red Dead, Bully & Max Payne' },
+    { id: 'col_gm_cdpr', titulo: 'CD Projekt Red', tipo: 'Creador', query: 'CD PROJEKT RED', desc: 'The Witcher & Cyberpunk 2077' },
+    { id: 'col_gm_larian', titulo: 'Larian Studios', tipo: 'Creador', query: 'Larian Studios', desc: 'Divinity: Original Sin & Baldur\'s Gate 3' },
+    { id: 'col_gm_valve', titulo: 'Valve', tipo: 'Creador', query: 'Valve', desc: 'Half-Life, Portal, Left 4 Dead, Counter-Strike & Dota' },
+    { id: 'col_gm_bethesda', titulo: 'Bethesda Game Studios', tipo: 'Creador', query: 'Bethesda Game Studios', desc: 'The Elder Scrolls, Fallout 3/4/76 & Starfield' },
+    { id: 'col_gm_santa_monica', titulo: 'Santa Monica Studio', tipo: 'Creador', query: 'Santa Monica Studio', desc: 'God of War' },
+    { id: 'col_gm_insomniac', titulo: 'Insomniac Games', tipo: 'Creador', query: 'Insomniac Games', desc: 'Spyro, Ratchet & Clank, Resistance & Marvel\'s Spider-Man' },
+    { id: 'col_gm_capcom', titulo: 'Capcom', tipo: 'Creador', query: 'Capcom', desc: 'Resident Evil, Devil May Cry, Monster Hunter & Street Fighter' },
+    { id: 'col_gm_square_enix', titulo: 'Square Enix', tipo: 'Creador', query: 'Square Enix', desc: 'Final Fantasy, Kingdom Hearts, NieR & Dragon Quest' },
+    { id: 'col_gm_kojima', titulo: 'Kojima Productions', tipo: 'Creador', query: 'Kojima Productions', desc: 'Metal Gear Solid & Death Stranding' },
+    { id: 'col_gm_bioware', titulo: 'BioWare', tipo: 'Creador', query: 'BioWare', desc: 'Baldur\'s Gate, KotOR, Mass Effect & Dragon Age' },
+    { id: 'col_gm_team_cherry', titulo: 'Team Cherry', tipo: 'Creador', query: 'Team Cherry', desc: 'Hollow Knight & Silksong' },
+    { id: 'col_gm_supergiant', titulo: 'Supergiant Games', tipo: 'Creador', query: 'Supergiant Games', desc: 'Bastion, Transistor, Pyre & Hades' },
+    { id: 'col_gm_remedy', titulo: 'Remedy Entertainment', tipo: 'Creador', query: 'Remedy Entertainment', desc: 'Max Payne, Alan Wake & Control' },
+    { id: 'col_gm_obsidian', titulo: 'Obsidian Entertainment', tipo: 'Creador', query: 'Obsidian Entertainment', desc: 'Fallout: New Vegas, Pillars of Eternity & The Outer Worlds' },
+    { id: 'col_gm_mojang', titulo: 'Mojang Studios', tipo: 'Creador', query: 'Mojang', desc: 'Minecraft, Minecraft Dungeons & Legends' },
+    { id: 'col_gm_unknown_worlds', titulo: 'Unknown Worlds Entertainment', tipo: 'Creador', query: 'Unknown Worlds Entertainment', desc: 'Natural Selection & Subnautica' },
+    { id: 'col_gm_saga_zelda', titulo: 'The Legend of Zelda', tipo: 'Saga', query: 'The Legend of Zelda', desc: 'Aventuras principales de Hyrule' },
+    { id: 'col_gm_saga_mario', titulo: 'Super Mario', tipo: 'Saga', query: 'Super Mario', desc: 'Plataformas principales de Mario' },
+    { id: 'col_gm_saga_dark_souls', titulo: 'Dark Souls', tipo: 'Saga', query: 'Dark Souls', desc: 'La trilogía Souls de FromSoftware' },
+    { id: 'col_gm_saga_gta', titulo: 'Grand Theft Auto', tipo: 'Saga', query: 'Grand Theft Auto', desc: 'Entregas principales de GTA' },
+    { id: 'col_gm_saga_red_dead', titulo: 'Red Dead', tipo: 'Saga', query: 'Red Dead', desc: 'La frontera del Oeste por Rockstar' },
+    { id: 'col_gm_saga_witcher', titulo: 'The Witcher', tipo: 'Saga', query: 'The Witcher', desc: 'La saga de Geralt de Rivia' },
+    { id: 'col_gm_saga_tlou', titulo: 'The Last of Us', tipo: 'Saga', query: 'The Last of Us', desc: 'Supervivencia narrativa por Naughty Dog' },
+    { id: 'col_gm_saga_gow', titulo: 'God of War', tipo: 'Saga', query: 'God of War', desc: 'Mitología griega y nórdica de Kratos' },
+    { id: 'col_gm_saga_re', titulo: 'Resident Evil', tipo: 'Saga', query: 'Resident Evil', desc: 'Survival horror clásico y moderno' },
+    { id: 'col_gm_saga_ff', titulo: 'Final Fantasy', tipo: 'Saga', query: 'Final Fantasy', desc: 'Entregas principales de Final Fantasy' },
+    { id: 'col_gm_saga_tes', titulo: 'The Elder Scrolls', tipo: 'Saga', query: 'The Elder Scrolls', desc: 'RPG de mundo abierto en Tamriel' },
+    { id: 'col_gm_saga_fallout', titulo: 'Fallout', tipo: 'Saga', query: 'Fallout', desc: 'Rol postapocalíptico en el Yermo' },
+    { id: 'col_gm_saga_mgs', titulo: 'Metal Gear', tipo: 'Saga', query: 'Metal Gear', desc: 'Sigilo táctico de Hideo Kojima' },
+    { id: 'col_gm_saga_hk', titulo: 'Hollow Knight', tipo: 'Saga', query: 'Hollow Knight', desc: 'Hallownest y Pharloom por Team Cherry' },
+    { id: 'col_gm_saga_bg', titulo: "Baldur's Gate", tipo: 'Saga', query: "Baldur's Gate", desc: 'Rol clásico y moderno en los Reinos Olvidados' },
+    { id: 'col_gm_saga_ac', titulo: "Assassin's Creed", tipo: 'Saga', query: "Assassin's Creed", desc: 'La Hermandad de los Asesinos a través de la historia' },
+    { id: 'col_gm_saga_pokemon', titulo: 'Pokémon', tipo: 'Saga', query: 'Pokémon', desc: 'Entregas principales por generación' },
+    { id: 'col_gm_saga_halo', titulo: 'Halo', tipo: 'Saga', query: 'Halo', desc: 'La saga del Jefe Maestro' },
+    { id: 'col_gm_saga_me', titulo: 'Mass Effect', tipo: 'Saga', query: 'Mass Effect', desc: 'Ópera espacial RPG por BioWare' },
+    { id: 'col_gm_saga_uncharted', titulo: 'Uncharted', tipo: 'Saga', query: 'Uncharted', desc: 'Aventuras de Nathan Drake y Chloe Frazer' },
+    { id: 'col_gm_saga_spiderman', titulo: "Marvel's Spider-Man", tipo: 'Saga', query: "Marvel's Spider-Man", desc: 'El universo arácnido de Insomniac Games' },
+    { id: 'col_gm_saga_hl_portal', titulo: 'Half-Life & Portal', tipo: 'Saga', query: 'Half-Life & Portal', desc: 'Black Mesa y Aperture Science por Valve' },
+    { id: 'col_gm_saga_bioshock', titulo: 'BioShock', tipo: 'Saga', query: 'BioShock', desc: 'Rapture y Columbia' },
+    { id: 'col_gm_saga_persona', titulo: 'Persona', tipo: 'Saga', query: 'Persona', desc: 'Entregas principales de Persona' },
+    { id: 'col_gm_saga_sh', titulo: 'Silent Hill', tipo: 'Saga', query: 'Silent Hill', desc: 'Terror psicológico en la niebla' }
   ],
   Libros: [
     { id: 'col_bk_brandon_sanderson', titulo: 'Brandon Sanderson', tipo: 'Creador', query: 'Brandon Sanderson', desc: 'Novelas principales en orden cronológico' },
@@ -236,7 +274,7 @@ let _EXT_COLECCIONES_PROMISE = null;
 function cargarColeccionesExternasBot() {
   if (_EXT_COLECCIONES_DATA) return Promise.resolve(_EXT_COLECCIONES_DATA);
   if (_EXT_COLECCIONES_PROMISE) return _EXT_COLECCIONES_PROMISE;
-  _EXT_COLECCIONES_PROMISE = fetch('./data/colecciones.json?v=320')
+  _EXT_COLECCIONES_PROMISE = fetch('./data/colecciones.json?v=350')
     .then(r => (r.ok ? r.json() : null))
     .then(data => {
       if (data && data.categorias) {
