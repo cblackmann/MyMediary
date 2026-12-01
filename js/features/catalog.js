@@ -1854,6 +1854,7 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
       </div>
     </div>
 
+    <div id="prod-detail-watch-providers-wrap"></div>
     <div id="prod-detail-seasons-wrap"></div>
     <div id="prod-detail-albums-wrap"></div>
 
@@ -1996,6 +1997,77 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
       const resolvedCreator = det.director || det.showrunner || det.desarrolladora || det.artista || det.escritores || det.escritor || det.mangaka;
       if (isValidVal(resolvedCreator)) {
         item.creador = resolvedCreator;
+      }
+
+      const wpWrap = document.getElementById('prod-detail-watch-providers-wrap');
+      if (wpWrap && det.watchProviders && (cat === 'Peliculas' || cat === 'Series' || cat === 'Documentales')) {
+        const PAISES_WP = [
+          ['CL', 'Chile'], ['AR', 'Argentina'], ['MX', 'México'], ['ES', 'España'],
+          ['CO', 'Colombia'], ['PE', 'Perú'], ['UY', 'Uruguay'], ['EC', 'Ecuador'],
+          ['VE', 'Venezuela'], ['BO', 'Bolivia'], ['PY', 'Paraguay'], ['US', 'USA'],
+          ['GB', 'UK'], ['BR', 'Brasil'], ['FR', 'Francia'], ['DE', 'Alemania']
+        ];
+        const renderWpForCountry = (countryCode) => {
+          if (window._prodDetailToken !== token || vProd.style.display === 'none') return;
+          const allResults = det.watchProviders || {};
+          const entry = allResults[countryCode] || null;
+          const streamList = [];
+          const seenProv = new Set();
+          [...(entry?.flatrate || []), ...(entry?.free || []), ...(entry?.ads || [])].forEach(p => {
+            if (!p?.provider_name || seenProv.has(p.provider_id)) return;
+            seenProv.add(p.provider_id);
+            streamList.push(p);
+          });
+          const rentBuyList = [];
+          if (!streamList.length) {
+            [...(entry?.rent || []), ...(entry?.buy || [])].forEach(p => {
+              if (!p?.provider_name || seenProv.has(p.provider_id)) return;
+              seenProv.add(p.provider_id);
+              rentBuyList.push(p);
+            });
+          }
+          const paisKnown = PAISES_WP.some(([c]) => c === countryCode);
+          const opts = paisKnown ? PAISES_WP : [[countryCode, countryCode], ...PAISES_WP];
+          const countryLabel = opts.find(([c]) => c === countryCode)?.[1] || countryCode;
+          const listToShow = streamList.length ? streamList : rentBuyList;
+          const subKind = streamList.length ? '' : (rentBuyList.length ? tLang('Alquiler / Compra', 'Rent / Buy') : '');
+
+          wpWrap.innerHTML = `
+            <div class="prod-detail-section">
+              <div class="prod-detail-wp-header">
+                <div class="prod-detail-section-title" style="margin:0;">${tLang('Dónde ver', 'Where to watch')}</div>
+                <select class="prod-detail-wp-country-sel" id="prod-detail-wp-country" aria-label="${tLang('País', 'Country')}">
+                  ${opts.map(([code, name]) => `<option value="${esc(code)}" ${code === countryCode ? 'selected' : ''}>${esc(name)}</option>`).join('')}
+                </select>
+              </div>
+              ${subKind ? `<div class="prod-detail-wp-subkind">${esc(subKind)}</div>` : ''}
+              ${listToShow.length ? `
+                <div class="prod-detail-wp-row">
+                  ${listToShow.map(p => `
+                    <a href="${esc(entry?.link || '#')}" target="_blank" rel="noopener noreferrer" class="prod-detail-wp-item" title="${esc(p.provider_name)}">
+                      ${p.logo_path ? `<img loading="lazy" src="https://image.tmdb.org/t/p/w92${esc(p.logo_path)}" alt="${esc(p.provider_name)}" class="prod-detail-wp-logo">` : ''}
+                      <span class="prod-detail-wp-name">${esc(p.provider_name)}</span>
+                    </a>
+                  `).join('')}
+                </div>
+                <div class="prod-detail-wp-attr">JustWatch</div>
+              ` : `
+                <p class="prod-detail-wp-empty">${tLang(`No disponible en plataformas en ${countryLabel}`, `Not available on streaming in ${countryLabel}`)}</p>
+              `}
+            </div>
+          `;
+          const sel = document.getElementById('prod-detail-wp-country');
+          if (sel) {
+            sel.onchange = () => {
+              try { localStorage.setItem('mediary_user_country_manual', sel.value); } catch (_) {}
+              renderWpForCountry(sel.value);
+            };
+          }
+        };
+        const getPaisPromise = typeof SERVER_API.detectarPaisUsuario === 'function'
+          ? SERVER_API.detectarPaisUsuario()
+          : Promise.resolve('CL');
+        getPaisPromise.then(code => renderWpForCountry(code || 'CL')).catch(() => renderWpForCountry('CL'));
       }
 
       const seasonsWrap = document.getElementById('prod-detail-seasons-wrap');

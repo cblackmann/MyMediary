@@ -1014,6 +1014,49 @@ return { anioFinTemp: '', totalTemporadas: 0 }; }, async obtenerEpisodiosTempora
   } catch (_) {
     return [];
   }
+}, async detectarPaisUsuario() {
+  try {
+    const manual = localStorage.getItem('mediary_user_country_manual');
+    if (manual && /^[A-Z]{2}$/.test(manual)) return manual;
+    const cachedRaw = localStorage.getItem('mediary_user_country_auto');
+    if (cachedRaw) {
+      const parsed = JSON.parse(cachedRaw);
+      if (parsed?.code && parsed?.ts && (Date.now() - parsed.ts < 12 * 3600 * 1000)) {
+        return parsed.code;
+      }
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 2200);
+    const r = await fetch('https://api.country.is/', { signal: ctrl.signal }).catch(() => null);
+    clearTimeout(timer);
+    if (r && r.ok) {
+      const data = await r.json().catch(() => null);
+      if (data?.country && /^[A-Z]{2}$/.test(data.country)) {
+        localStorage.setItem('mediary_user_country_auto', JSON.stringify({ code: data.country, ts: Date.now() }));
+        return data.country;
+      }
+    }
+  } catch (_) {}
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    const tzMap = {
+      'America/Santiago': 'CL', 'America/Punta_Arenas': 'CL', 'Pacific/Easter': 'CL',
+      'America/Argentina': 'AR', 'America/Buenos_Aires': 'AR',
+      'America/Mexico_City': 'MX', 'America/Monterrey': 'MX', 'America/Cancun': 'MX', 'America/Tijuana': 'MX',
+      'Europe/Madrid': 'ES', 'Atlantic/Canary': 'ES',
+      'America/Bogota': 'CO', 'America/Lima': 'PE', 'America/Montevideo': 'UY',
+      'America/Caracas': 'VE', 'America/Guayaquil': 'EC', 'America/La_Paz': 'BO',
+      'America/Asuncion': 'PY', 'America/New_York': 'US', 'America/Los_Angeles': 'US',
+      'America/Chicago': 'US', 'Europe/London': 'GB', 'America/Sao_Paulo': 'BR'
+    };
+    for (const [k, v] of Object.entries(tzMap)) {
+      if (tz.startsWith(k)) return v;
+    }
+    const lang = navigator.language || '';
+    const m = lang.match(/-([A-Z]{2})$/i);
+    if (m) return m[1].toUpperCase();
+  } catch (_) {}
+  return 'US';
 }, async buscarPortadaGenerica(t, cr, cat) { if (!t) return ''; const q = encodeURIComponent(t.trim()), qC = encodeURIComponent(`${t} ${cr || ''}`.trim()); try { if (cat === 'Peliculas' || cat === 'Documentales') {
 const d = await getJson_(`https://api.themoviedb.org/3/search/movie?api_key=${TMDB_K}&query=${q}`); if (d?.results?.[0]?.poster_path) return `https://image.tmdb.org/t/p/w185${d.results[0].poster_path}`; if (cat === 'Documentales') { const dt = await getJson_(`https://api.tvmaze.com/search/shows?q=${q}`); if (dt?.[0]?.show?.image) return dt[0].show.image.original || dt[0].show.image.medium || ''; } } else if (cat === 'Series') {
 const d = await getJson_(`https://api.tvmaze.com/search/shows?q=${q}`); if (d?.[0]?.show?.image) return d[0].show.image.original || d[0].show.image.medium || ''; } else if (cat === 'Musica') { const it = await getJson_(`https://itunes.apple.com/search?term=${qC}&entity=album&limit=1`);
@@ -1127,9 +1170,10 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
       if (m) {
         res.poster = m.poster_path ? `https://image.tmdb.org/t/p/w342${m.poster_path}` : '';
         const [det, creds] = await Promise.all([
-          getJson_(`https://api.themoviedb.org/3/movie/${m.id}?api_key=${TMDB_K}&language=${tmdbLang}`),
+          getJson_(`https://api.themoviedb.org/3/movie/${m.id}?api_key=${TMDB_K}&language=${tmdbLang}&append_to_response=watch/providers`),
           getJson_(`https://api.themoviedb.org/3/movie/${m.id}/credits?api_key=${TMDB_K}`)
         ]);
+        if (det?.['watch/providers']?.results) res.watchProviders = det['watch/providers'].results;
         const bdPath = det?.backdrop_path || m.backdrop_path;
         if (bdPath) res.backdrop = `https://image.tmdb.org/t/p/w780${bdPath}`;
         if (det?.genres?.length) res.genero = det.genres.map(g => g.name).slice(0, 4).join(', ');
@@ -1195,7 +1239,8 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
         const tmdbTvList = (await getJson_(`https://api.themoviedb.org/3/search/tv?api_key=${TMDB_K}&query=${q}&language=${tmdbLang}${yearStr ? `&first_air_date_year=${yearStr}` : ''}`))?.results || [];
         const tmdbTv = _pickBestMatch(tmdbTvList.slice(0, 6), x => [x.name, x.original_name], null, x => x.first_air_date);
         if (tmdbTv) {
-          const tmdbDet = await getJson_(`https://api.themoviedb.org/3/tv/${tmdbTv.id}?api_key=${TMDB_K}&append_to_response=credits&language=${tmdbLang}`);
+          const tmdbDet = await getJson_(`https://api.themoviedb.org/3/tv/${tmdbTv.id}?api_key=${TMDB_K}&append_to_response=credits,watch/providers&language=${tmdbLang}`);
+          if (tmdbDet?.['watch/providers']?.results) res.watchProviders = tmdbDet['watch/providers'].results;
           const bdTv = tmdbDet?.backdrop_path || tmdbTv.backdrop_path;
           if (bdTv) res.backdrop = `https://image.tmdb.org/t/p/w780${bdTv}`;
           if (!res.rating5 && (tmdbDet?.vote_average || tmdbTv.vote_average)) {
