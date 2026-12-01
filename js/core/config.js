@@ -334,6 +334,7 @@ const CONFIG = {
     colorVar: 'var(--cat-color-series)',
     subs: [
       { id: 'Temporadas', nombre: 'Temporadas', emoji: getHeroIcon('rectangle-stack'), colorKey: 'series', rangoFechas: true, admiteRewatch: true },
+      { id: 'Series Completas', nombre: 'Series Completas', emoji: getHeroIcon('tv-check'), colorKey: 'series', rangoFechas: true, admiteRewatch: true },
       { id: 'Watchlist', nombre: 'Watchlist: Series', emoji: getHeroIcon('bookmark'), colorKey: 'series', esWatchlist: true, targetSub: 'Series', rangoFechas: false }
     ]
   },

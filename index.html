@@ -2210,9 +2210,12 @@
       <textarea id="terminar-comentario" class="comment-box" style="min-height:85px;" placeholder="¿Qué te pareció la obra? Deja tus impresiones..." data-i18n-placeholder="ph_finish_comment"></textarea>
     </div>
 
-    <!-- Opción de serie de temporada única deshabilitada (solo se guardan temporadas) -->
-    <div class="form-group" id="terminar-grupo-serie-unica" data-disabled-series-completa="true" style="display:none !important;">
-      <input type="checkbox" id="chk-terminar-serie-unica" style="display:none;">
+    <!-- Opción de serie de temporada única (guardar también en Series Completas) -->
+    <div class="form-group" id="terminar-grupo-serie-unica" style="display:none; margin-bottom:14px; background:rgba(56,189,248,0.08); padding:9px 12px; border-radius:4px; border:1px solid rgba(56,189,248,0.25);">
+      <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin:0; font-size:0.84rem; font-weight:600; color:var(--text);">
+        <input type="checkbox" id="chk-terminar-serie-unica" style="cursor:pointer; width:16px; height:16px; accent-color:var(--accent);">
+        <span><svg style="width:15px;height:15px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20.25h12m-7.5-3v3m3-3v3m-10.125-3h17.25c.621 0 1.125-.504 1.125-1.125V4.875c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125Z"/></svg> <span id="lbl-terminar-serie-unica" data-i18n="lbl_guardar_serie_completa">Serie de temporada única (guardar también en Series Completas)</span></span>
+      </label>
     </div>
 
     <!-- Botones de acción -->
@@ -3142,13 +3145,13 @@
 
   <script defer src="./vendor/flatpickr/flatpickr.min.js"></script>
   <script defer src="./vendor/flatpickr/flatpickr.es.js"></script>
-  <script defer src="./js/core/config.js?v=352"></script>
+  <script defer src="./js/core/config.js?v=353"></script>
   <script defer src="./js/i18n/es.js?v=326"></script>
   <script defer src="./js/i18n/en.js?v=326"></script>
   <script defer src="./js/core/state.js?v=326"></script>
   <script defer src="./js/i18n/i18n.js"></script>
   <script defer src="./js/core/pwa.js?v=332"></script>
-  <script defer src="./js/core/supabase-api.js?v=351"></script>
+  <script defer src="./js/core/supabase-api.js?v=353"></script>
   <script defer src="./js/features/auth.js"></script>
   <script defer src="./js/features/profile.js?v=326"></script>
   <script defer src="./js/features/friends.js?v=336"></script>
@@ -3162,7 +3165,7 @@
   <script defer src="./js/integrations/lastfm.js"></script>
   <script defer src="./js/integrations/playstation.js"></script>
   <script defer src="./js/features/navigation.js?v=351"></script>
-  <script defer src="./js/features/catalog.js?v=351"></script>
+  <script defer src="./js/features/catalog.js?v=353"></script>
   <script defer src="./js/features/discover-extra.js?v=350"></script>
   <script defer src="./js/features/calendar.js?v=352"></script>
   <script defer src="./js/main.js?v=330"></script>

@@ -252,6 +252,26 @@ const buildObj = o => {
     poster: o.poster || '', horas: o.horas || '', es_rewatch: !!o.esRewatch
   };
 }; const rows = [buildObj(d)];
+if (d.esTemporadaUnica && d.categoria === 'Series' && (d.subcategoria === 'Temporadas' || d.subcategoria.includes('Temporada'))) {
+  const baseTitle = (d.tituloBase || d.titulo.replace(/\s*\[s\d+\]$/i, '')).trim();
+  try {
+    const wExisting = await sbFetch_(`registros?user_email=eq.${encodeURIComponent(email)}&categoria=eq.Series&subcategoria=eq.Series%20Completas&titulo=eq.${encodeURIComponent(baseTitle)}&select=id`, 'GET') || [];
+    if (wExisting && wExisting.length > 0) {
+      const patchObj = {
+        fecha_inicio: d.fechaInicio === 'Sin fecha' ? 'Sin fecha' : fmtFecha_(d.fechaInicio),
+        fecha_fin: d.fechaFin === 'Sin fecha' ? 'Sin fecha' : fmtFecha_(d.fechaFin),
+        calificacion: Number(d.calificacion) || 0,
+        comentario: d.comentario || '',
+        es_rewatch: !!d.esRewatch
+      };
+      await sbFetch_(`registros?id=eq.${encodeURIComponent(wExisting[0].id)}&user_email=eq.${encodeURIComponent(email)}`, 'PATCH', patchObj);
+    } else {
+      rows.push(buildObj(Object.assign({}, d, { id: genId(), subcategoria: 'Series Completas', titulo: baseTitle })));
+    }
+  } catch (errSC) {
+    rows.push(buildObj(Object.assign({}, d, { id: genId(), subcategoria: 'Series Completas', titulo: baseTitle })));
+  }
+}
 const seenIds = new Set();
 rows.forEach(r => {
   if (!r.id || seenIds.has(r.id)) {
