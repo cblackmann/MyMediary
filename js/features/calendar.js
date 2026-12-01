@@ -66,9 +66,9 @@ function obtenerFechaHoyKey() {
 
 function esSerieCompletaRegistro(r) {
   if (!r) return false;
-  const c = String(r.categoria || '').trim();
+  const c = String(r.categoria || '').trim().toLowerCase();
   const s = String(r.subcategoria || '').trim().toLowerCase();
-  return c === 'Series' && (s === 'series completas' || s.includes('completa'));
+  return c === 'series' && (s === 'series completas' || s.includes('completa') || s.includes('complete'));
 }
 window.esSerieCompletaRegistro = esSerieCompletaRegistro;
 
