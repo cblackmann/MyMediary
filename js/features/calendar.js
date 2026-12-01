@@ -287,6 +287,10 @@ window.actualizarContadorEstrenosUI = actualizarContadorEstrenosUI;
 
 function abrirVistaCalendario(pushNav = true) {
   try {
+    if (pushNav && estado.categoria === 'calendario') {
+      volverDesdeCalendario();
+      return;
+    }
     if (pushNav) registrarNavegacionApp('calendario');
     guardarEstadoNavegacionActual('calendario', '');
     resetearBuscadoresYFormularios();
@@ -858,14 +862,7 @@ function renderizarDetalleDiaSeleccionado() {
   const ests = mapaEsts[diaKey] || [];
 
   if (pillsWrap) {
-    let pillsHtml = '';
-    if (regs.length > 0) {
-      pillsHtml += `<span class="cal-detail-pill" style="background:rgba(56,189,248,0.15); color:var(--accent); border:1px solid rgba(56,189,248,0.3);">${regs.length} ${isEn ? (regs.length === 1 ? 'record' : 'records') : (regs.length === 1 ? 'registro' : 'registros')}</span>`;
-    }
-    if (ests.length > 0) {
-      pillsHtml += `<span class="cal-detail-pill" style="background:rgba(251,191,36,0.18); color:#fbbf24; border:1px solid rgba(251,191,36,0.35);">✦ ${ests.length} ${isEn ? (ests.length === 1 ? 'release' : 'releases') : (ests.length === 1 ? 'estreno' : 'estrenos')}</span>`;
-    }
-    pillsWrap.innerHTML = pillsHtml;
+    pillsWrap.innerHTML = '';
   }
 
   if (regs.length === 0 && ests.length === 0) {
@@ -888,7 +885,7 @@ function renderizarDetalleDiaSeleccionado() {
     html += `
       <div style="margin-bottom:14px;">
         <div style="font-size:0.82rem; font-weight:700; color:#fbbf24; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
-          <span>✦</span> <span>${isEn ? `Scheduled Upcoming Releases (${ests.length})` : `Próximos Estrenos programados (${ests.length})`}</span>
+          <span>✦</span> <span>${isEn ? 'Scheduled Upcoming Releases' : 'Próximos Estrenos programados'}</span>
         </div>
         <div class="cal-cards-list">
     `;
@@ -913,10 +910,6 @@ function renderizarDetalleDiaSeleccionado() {
             ${e.notas ? `<div style="font-size:0.75rem; color:var(--muted); margin-top:4px; font-style:italic;">${escapeHtmlCal(e.notas)}</div>` : ''}
           </div>
           <div class="cal-work-actions">
-            <button type="button" class="cal-btn-action cal-btn-action-primary" onclick="registrarEstrenoEnMediary('${e.id}')" title="${isEn ? 'Log in Mediary' : 'Registrar en Mediary'}">
-              <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="M12 4.5v15m7.5-7.5h-15"/></svg>
-              <span>${isEn ? 'Log' : 'Registrar'}</span>
-            </button>
             <button type="button" class="cal-btn-action cal-btn-action-danger" onclick="eliminarProximoEstreno('${e.id}', '${escapeHtmlCal(e.calendarioId || 'personal')}', '${escapeHtmlCal(e.ownerEmail || '')}')" title="${isEn ? 'Delete release' : 'Eliminar estreno'}">
               <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/></svg>
             </button>
@@ -936,7 +929,7 @@ function renderizarDetalleDiaSeleccionado() {
       <div style="margin-bottom:10px;">
         <div style="font-size:0.82rem; font-weight:700; color:var(--text); margin-bottom:8px; display:flex; align-items:center; gap:6px;">
           <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;color:var(--accent);"><path d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
-          <span>${isEn ? `Saved records (${regs.length})` : `Registros guardados (${regs.length})`}</span>
+          <span>${isEn ? 'Saved records' : 'Registros guardados'}</span>
         </div>
         <div class="cal-cards-list">
     `;
@@ -948,22 +941,32 @@ function renderizarDetalleDiaSeleccionado() {
       const borCat = metaCol ? metaCol.borderVar : 'transparent';
       const posterSrc = r.poster || '';
 
+      const crVal = (typeof esCreadorValido === 'function' ? esCreadorValido(r.creador, r.categoria, r.subcategoria) : r.creador)
+        ? String(r.creador).trim()
+        : '';
+      const anioVal = r.anio ? String(r.anio).trim() : '';
+      const creadorYAnio = [crVal, anioVal].filter(Boolean).join(' · ');
+
+      const ratingNum = Number(r.calificacion || 0);
+      let starsHtml = '';
+      if (ratingNum > 0) {
+        const fullStars = Math.floor(ratingNum);
+        const hasHalf = (ratingNum - fullStars) >= 0.5;
+        const emptyStars = Math.max(0, 5 - fullStars - (hasHalf ? 1 : 0));
+        const starIcons = '★'.repeat(Math.min(5, fullStars)) + (hasHalf ? '½' : '') + '☆'.repeat(emptyStars);
+        starsHtml = `<span style="color:#fbbf24; font-weight:700; letter-spacing:1px;" title="${ratingNum}/5">${starIcons} <span style="font-size:0.74rem; color:var(--muted); letter-spacing:0;">(${ratingNum})</span></span>`;
+      }
+
       html += `
-        <div class="cal-work-card">
+        <div class="cal-work-card" style="cursor:pointer;" onclick="if(typeof abrirEditorRegistroCompleto==='function'){abrirEditorRegistroCompleto('${r.id}');}">
           ${posterSrc ? `<img loading="lazy" decoding="async" class="cal-work-poster" src="${escapeHtmlCal(posterSrc)}" alt="${escapeHtmlCal(r.titulo)}" onerror="this.style.display='none'">` : `<div class="cal-work-poster-placeholder">🎬</div>`}
           <div class="cal-work-info">
             <div class="cal-work-title" title="${escapeHtmlCal(r.titulo)}">${escapeHtmlCal(r.titulo)}</div>
-            <div class="cal-work-meta">
+            ${creadorYAnio ? `<div style="font-size:0.78rem; color:var(--muted); margin-top:2px;">${escapeHtmlCal(creadorYAnio)}</div>` : ''}
+            <div class="cal-work-meta" style="margin-top:4px;">
               <span class="cal-cat-badge" style="background:${bgCat}; color:${colCat}; border:1px solid ${borCat};">${nomCat}</span>
-              ${r.calificacion && Number(r.calificacion) > 0 ? `<span style="color:#fbbf24; font-weight:700;">★ ${r.calificacion}</span>` : ''}
-              ${r.creador ? `<span>${escapeHtmlCal(r.creador)}</span>` : ''}
+              ${starsHtml}
             </div>
-          </div>
-          <div class="cal-work-actions">
-            <button type="button" class="cal-btn-action" onclick="abrirFichaTecnica('${r.id}')" title="${isEn ? 'View details' : 'Ver ficha técnica'}">
-              <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"/><path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
-              <span>${isEn ? 'View' : 'Ver'}</span>
-            </button>
           </div>
         </div>
       `;
@@ -1055,43 +1058,31 @@ function renderizarListaEstrenos() {
   }
 
   cardsBox.innerHTML = `
-    <div class="cal-cards-list">
+    <div class="cal-estrenos-flat-list">
       ${lista.map(e => {
         const metaCol = (typeof obtenerMetaColorCategoria === 'function') ? obtenerMetaColorCategoria(e.categoria, '') : null;
         const nomCat = traducirCatCal(metaCol ? metaCol.nombre : e.categoria);
-        const bgCat = metaCol ? metaCol.bgVar : 'rgba(56,189,248,0.15)';
         const colCat = metaCol ? metaCol.colorVar : 'var(--accent)';
-        const borCat = metaCol ? metaCol.borderVar : 'transparent';
         const countdown = calcularBadgeCountdownEstreno(e.fechaEstreno);
         const fechaHumana = formatearFechaEstrenoHumana(e.fechaEstreno);
-        const mostrarBadgeCal = calCalendarioActivo === 'todos' || e.esCompartido;
+        const mostrarCal = (calCalendarioActivo === 'todos' || e.esCompartido) && e.calendarioNombre;
+        const metaParts = [nomCat, fechaHumana, countdown.texto];
+        if (e.creador) metaParts.push(e.creador);
+        if (mostrarCal) metaParts.push((e.esCompartido ? '🤝 ' : '') + e.calendarioNombre);
 
         return `
-          <div class="cal-work-card">
-            ${e.poster ? `<img loading="lazy" decoding="async" class="cal-work-poster" src="${escapeHtmlCal(e.poster)}" alt="${escapeHtmlCal(e.titulo)}" onerror="this.style.display='none'">` : `<div class="cal-work-poster-placeholder">✦</div>`}
-            <div class="cal-work-info">
-              <div class="cal-work-title" title="${escapeHtmlCal(e.titulo)}">${escapeHtmlCal(e.titulo)}</div>
-              <div class="cal-work-meta">
-                <span class="cal-cat-badge" style="background:${bgCat}; color:${colCat}; border:1px solid ${borCat};">${nomCat}</span>
-                <span class="cal-countdown-pill ${countdown.clase}">${countdown.texto}</span>
-                ${mostrarBadgeCal && e.calendarioNombre ? `<span class="cal-cat-badge" style="background:rgba(128,128,128,0.12); color:var(--text); border:1px solid var(--border);">${e.esCompartido ? '🤝 ' : '📅 '}${escapeHtmlCal(e.calendarioNombre)}</span>` : ''}
-                <span style="display:inline-flex; align-items:center; gap:4px;">
-                  <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;opacity:0.75;"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg>
-                  ${fechaHumana}
-                </span>
-                ${e.creador ? `<span>${escapeHtmlCal(e.creador)}</span>` : ''}
+          <div class="cal-estreno-row">
+            <div class="cal-estreno-row-main">
+              <span class="cal-estreno-row-dot" style="background:${colCat};"></span>
+              <div class="cal-estreno-row-text">
+                <div class="cal-estreno-row-title" title="${escapeHtmlCal(e.titulo)}">${escapeHtmlCal(e.titulo)}</div>
+                <div class="cal-estreno-row-meta">${metaParts.map(p => escapeHtmlCal(p)).join(' · ')}</div>
+                ${e.notas ? `<div class="cal-estreno-row-notes">${escapeHtmlCal(e.notas)}</div>` : ''}
               </div>
-              ${e.notas ? `<div style="font-size:0.75rem; color:var(--muted); margin-top:4px; font-style:italic;">${escapeHtmlCal(e.notas)}</div>` : ''}
             </div>
-            <div class="cal-work-actions">
-              <button type="button" class="cal-btn-action cal-btn-action-primary" onclick="registrarEstrenoEnMediary('${e.id}')" title="${isEn ? 'Log in Mediary' : 'Registrar en Mediary'}">
-                <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="M12 4.5v15m7.5-7.5h-15"/></svg>
-                <span>${isEn ? 'Log' : 'Registrar'}</span>
-              </button>
-              <button type="button" class="cal-btn-action cal-btn-action-danger" onclick="eliminarProximoEstreno('${e.id}', '${escapeHtmlCal(e.calendarioId || 'personal')}', '${escapeHtmlCal(e.ownerEmail || '')}')" title="${isEn ? 'Delete release' : 'Eliminar estreno'}">
-                <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/></svg>
-              </button>
-            </div>
+            <button type="button" class="cal-estreno-row-del" onclick="eliminarProximoEstreno('${e.id}', '${escapeHtmlCal(e.calendarioId || 'personal')}', '${escapeHtmlCal(e.ownerEmail || '')}')" title="${isEn ? 'Delete release' : 'Eliminar estreno'}" aria-label="${isEn ? 'Delete release' : 'Eliminar estreno'}">
+              <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/></svg>
+            </button>
           </div>
         `;
       }).join('')}
@@ -1405,6 +1396,45 @@ function toggleCompartirCalendarioAmigo(calId, friendEmail, checked) {
 }
 window.toggleCompartirCalendarioAmigo = toggleCompartirCalendarioAmigo;
 
+let calShareOpenIds = {};
+
+function moverCalendarioEstreno(calId, dir) {
+  if (!Array.isArray(calCalendariosLista)) return;
+  const idx = calCalendariosLista.findIndex(c => c.id === calId);
+  if (idx < 0) return;
+  const targetIdx = idx + dir;
+  if (targetIdx < 0 || targetIdx >= calCalendariosLista.length) return;
+  const [moved] = calCalendariosLista.splice(idx, 1);
+  calCalendariosLista.splice(targetIdx, 0, moved);
+  guardarCalendariosEstrenosStorage(true);
+  renderizarListaGestionCalendarios();
+  renderizarBarraCalendariosEstrenos();
+}
+window.moverCalendarioEstreno = moverCalendarioEstreno;
+
+function renombrarCalendarioEstreno(calId) {
+  const cal = (calCalendariosLista || []).find(c => c.id === calId);
+  if (!cal) return;
+  const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
+  const nuevoNombre = prompt(isEn ? 'New calendar name:' : 'Nuevo nombre del calendario:', cal.nombre);
+  if (!nuevoNombre || !nuevoNombre.trim() || nuevoNombre.trim() === cal.nombre) return;
+  cal.nombre = nuevoNombre.trim();
+  cal.updatedAt = new Date().toISOString();
+  guardarCalendariosEstrenosStorage(true);
+  renderizarListaGestionCalendarios();
+  renderizarVistaCalendarioCompleta();
+  if (typeof mostrarToastPersonalizado === 'function') {
+    mostrarToastPersonalizado(isEn ? 'Calendar renamed' : 'Calendario renombrado');
+  }
+}
+window.renombrarCalendarioEstreno = renombrarCalendarioEstreno;
+
+function togglePanelCompartirCalendario(calId) {
+  calShareOpenIds[calId] = !calShareOpenIds[calId];
+  renderizarListaGestionCalendarios();
+}
+window.togglePanelCompartirCalendario = togglePanelCompartirCalendario;
+
 function renderizarListaGestionCalendarios() {
   const container = document.getElementById('lista-calendarios-estrenos-modal');
   if (!container) return;
@@ -1414,11 +1444,12 @@ function renderizarListaGestionCalendarios() {
   let html = '';
 
   if (!calCalendariosLista || calCalendariosLista.length === 0) {
-    html += `<div class="cal-manage-card"><div class="cal-manage-card-meta">${isEn ? 'No custom calendars yet. Create one above to organize releases or share them with friends.' : 'Aún no tienes calendarios personalizados. Crea uno arriba para organizar estrenos y compartirlos con amigos.'}</div></div>`;
+    html += `<div class="cal-manage-card"><div class="cal-manage-card-meta">${isEn ? 'No custom calendars yet. Create one above to organize, rename, or share them with friends.' : 'Aún no tienes calendarios personalizados. Crea uno arriba para organizarlos, renombrarlos o compartirlos con amigos.'}</div></div>`;
   } else {
-    for (const cal of calCalendariosLista) {
+    calCalendariosLista.forEach((cal, idx) => {
       const compartidos = Array.isArray(cal.compartidoCon) ? cal.compartidoCon.map(e => String(e).toLowerCase()) : [];
       const count = Array.isArray(cal.items) ? cal.items.length : 0;
+      const shareOpen = !!calShareOpenIds[cal.id];
       const amigosHtml = amigos.length > 0
         ? `<div class="cal-share-friends-list">
             ${amigos.map(a => {
@@ -1439,17 +1470,24 @@ function renderizarListaGestionCalendarios() {
       html += `
         <div class="cal-manage-card">
           <div class="cal-manage-card-head">
-            <div>
-              <div class="cal-manage-card-title">🗓️ ${escapeHtmlCal(cal.nombre)}</div>
+            <div style="min-width:0; flex:1;">
+              <div class="cal-manage-card-title">${escapeHtmlCal(cal.nombre)}</div>
               <div class="cal-manage-card-meta">${count} ${isEn ? 'releases' : 'estrenos'} · ${compartidos.length} ${isEn ? 'friends' : 'amigos'}</div>
             </div>
-            <button type="button" class="cal-btn-action cal-btn-action-danger" onclick="eliminarCalendarioEstreno('${escapeHtmlCal(cal.id)}')" title="${isEn ? 'Delete' : 'Eliminar'}">✕</button>
+            <div class="cal-manage-actions">
+              ${idx > 0 ? `<button type="button" class="cal-manage-icon-btn" onclick="moverCalendarioEstreno('${escapeHtmlCal(cal.id)}', -1)" title="${isEn ? 'Move up' : 'Subir'}">↑</button>` : ''}
+              ${idx < calCalendariosLista.length - 1 ? `<button type="button" class="cal-manage-icon-btn" onclick="moverCalendarioEstreno('${escapeHtmlCal(cal.id)}', 1)" title="${isEn ? 'Move down' : 'Bajar'}">↓</button>` : ''}
+              <button type="button" class="cal-manage-icon-btn" onclick="renombrarCalendarioEstreno('${escapeHtmlCal(cal.id)}')" title="${isEn ? 'Rename' : 'Renombrar'}">✏️</button>
+              <button type="button" class="cal-btn-action cal-btn-action-danger" onclick="eliminarCalendarioEstreno('${escapeHtmlCal(cal.id)}')" title="${isEn ? 'Delete' : 'Eliminar'}">✕</button>
+            </div>
           </div>
-          <div style="font-size:0.78rem; font-weight:600; color:var(--text); margin-top:4px;">${isEn ? 'Share with friends (can view & edit):' : 'Compartir con amigos (pueden ver y editar):'}</div>
-          ${amigosHtml}
+          <button type="button" class="cal-manage-share-btn" onclick="togglePanelCompartirCalendario('${escapeHtmlCal(cal.id)}')">
+            <span>🤝 ${isEn ? 'Share with friends' : 'Compartir con amigos'}${compartidos.length > 0 ? ` (${compartidos.length})` : ''}</span>
+          </button>
+          ${shareOpen ? `<div style="margin-top:6px;">${amigosHtml}</div>` : ''}
         </div>
       `;
-    }
+    });
   }
 
   if (calCalendariosCompartidos && calCalendariosCompartidos.length > 0) {

@@ -406,7 +406,7 @@ function obtenerMetaColorCategoria(categoria, subcategoria) {
     };
   }
   // 3. Libros (Ocre dorado / Arena #c7a26b)
-  if (s.includes('libro') || s.includes('book')) {
+  if (c.includes('libro') || c.includes('book') || s.includes('libro') || s.includes('book')) {
     return {
       key: 'libros',
       nombre: 'Libros',
