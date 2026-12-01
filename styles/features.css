@@ -1168,6 +1168,166 @@ html:not([data-theme*="-light"]) .feed-status-inprog {background:rgba(245,158,11
   .reading-time-chip {font-size:0.75rem;padding:0 6px;}
 }
 
+/* LÍNEA CONTINUA DE TIEMPO DE LECTURA (10 NIVELES EN UNA LÍNEA) */
+.reading-time-line-container {
+  padding: 16px 10px 12px !important;
+  margin-top: 2px;
+}
+.reading-time-line-container .size-line-track-wrap {
+  margin: 0 10px;
+}
+.reading-time-line-container .size-line-track-fill {
+  background: #10b981;
+}
+.reading-time-line-container .size-line-node {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  max-width: 18px;
+  border-width: 2.5px;
+}
+.reading-time-line-container .size-line-node:hover,
+.reading-time-line-container .size-line-node.reached {
+  border-color: #10b981;
+}
+.reading-time-line-container .size-line-node.active {
+  background: #10b981;
+  border-color: var(--text);
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.55);
+  transform: scale(1.22);
+}
+.reading-time-line-container .size-line-labels {
+  margin: 8px 6px 0 6px;
+}
+.reading-time-line-container .size-line-lbl-btn {
+  width: 28px;
+  min-width: 24px;
+  max-width: 32px;
+  padding: 4px 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+.reading-time-line-container .size-line-lbl-btn.active {
+  color: #10b981;
+}
+
+/* MODAL ¿QUÉ LECTURA LEÍSTE HOY? */
+.reading-pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.reading-pick-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(128, 128, 128, 0.06);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+  font-family: inherit;
+}
+.reading-pick-item:hover {
+  border-color: #10b981;
+  background: rgba(16, 185, 129, 0.08);
+  transform: translateY(-1px);
+}
+.reading-pick-poster {
+  width: 36px;
+  height: 50px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+  background: rgba(128, 128, 128, 0.15);
+}
+.reading-pick-poster-ph {
+  width: 36px;
+  height: 50px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(128, 128, 128, 0.12);
+  color: var(--muted);
+  font-size: 1rem;
+}
+.reading-pick-info {
+  min-width: 0;
+  flex: 1;
+}
+.reading-pick-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.reading-pick-meta {
+  font-size: 0.76rem;
+  color: var(--muted);
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.reading-pick-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.reading-pick-empty {
+  padding: 18px 12px;
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+}
+
+/* CATEGORÍA EN REGISTRO RÁPIDO DE NUEVA LECTURA */
+.reading-cat-pills {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.reading-cat-pill {
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: rgba(128, 128, 128, 0.06);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  font-family: inherit;
+}
+.reading-cat-pill.active[data-sub="Libros"] {
+  border-color: var(--cat-color-libros);
+  background: var(--cat-bg-libros);
+  color: var(--cat-color-libros);
+}
+.reading-cat-pill.active[data-sub="Cómics"] {
+  border-color: var(--cat-color-comics);
+  background: var(--cat-bg-comics);
+  color: var(--cat-color-comics);
+}
+.reading-cat-pill.active[data-sub="Mangas"] {
+  border-color: var(--cat-color-mangas);
+  background: var(--cat-bg-mangas);
+  color: var(--cat-color-mangas);
+}
+
 /* ESTILOS DE LA RULETA CO-OP CON AMIGOS (Películas, Series y Juegos) */
 @keyframes popInWinner {0%{transform:scale(0.85);opacity:0;}70%{transform:scale(1.03);}100%{transform:scale(1);opacity:1;}}
 @keyframes pulseBorder{0%,100%{border-color:var(--accent);box-shadow:0 0 20px rgba(56,189,248,0.2);}50%{border-color:#f59e0b;box-shadow:0 0 30px rgba(245,158,11,0.35);}}
