@@ -692,10 +692,12 @@ function inicializarNavegacionHorizontalTabs() {
         el.classList.contains('discover-carousel-track') ||
         el.classList.contains('discover-collections-grid') ||
         el.classList.contains('prod-detail-season-tabs') ||
+        el.classList.contains('cal-estrenos-filters') ||
+        el.classList.contains('cal-calendars-bar') ||
         el.classList.contains('tabs-scroll-horizontal') ||
         el.classList.contains('chips-scroll')
       )) {
-        if (el.scrollWidth > (el.clientWidth + 4)) return true;
+        return true;
       }
       if (el.scrollWidth > (el.clientWidth + 8)) {
         const style = window.getComputedStyle(el);

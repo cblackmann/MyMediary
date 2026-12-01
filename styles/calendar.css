@@ -402,28 +402,34 @@ html[data-app-theme="minimalist"] .btn-cal-volver {
 
 /* Leyenda de categorías */
 .cal-legend-bar {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, auto));
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 4px 6px;
-  margin-bottom: 10px;
+  justify-content: center;
+  gap: 6px 18px;
+  padding: 8px 14px;
+  margin: 0 auto 12px auto;
+  max-width: 440px;
+  background: rgba(128, 128, 128, 0.06);
+  border: 1px solid var(--border);
+  border-radius: 12px;
   font-size: 0.74rem;
   color: var(--muted);
-  justify-content: center;
 }
 
 .cal-legend-item {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+  white-space: nowrap;
 }
 
 .cal-legend-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
   display: inline-block;
+  flex-shrink: 0;
 }
 
 /* Grilla del calendario */
@@ -513,10 +519,16 @@ html[data-app-theme="minimalist"] .btn-cal-volver {
   line-height: 1;
 }
 
-.cal-estreno-star {
-  font-size: 0.7rem;
+.cal-estreno-stars-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   line-height: 1;
-  color: #fbbf24;
+}
+
+.cal-estreno-star {
+  font-size: 0.72rem;
+  line-height: 1;
 }
 
 .cal-dots-container {
@@ -2034,10 +2046,14 @@ html[data-ui-style="modern"] #vista-calendario .btn-cal-volver-inicio:hover {
 
 /* Subvista Próximos Estrenos: barra de filtros plana y buscador limpio */
 #vista-calendario .cal-estrenos-header-bar {
+  display: flex !important;
   flex-direction: column !important;
   align-items: stretch !important;
   gap: 10px !important;
   margin-bottom: 12px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
 }
 
 #vista-calendario .cal-estrenos-filters {
@@ -2045,10 +2061,15 @@ html[data-ui-style="modern"] #vista-calendario .btn-cal-volver-inicio:hover {
   flex-wrap: nowrap !important;
   overflow-x: auto !important;
   overflow-y: hidden !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
   gap: 4px !important;
   border-bottom: 1px solid var(--border) !important;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-x !important;
+  overscroll-behavior-x: contain;
 }
 
 #vista-calendario .cal-estrenos-filters::-webkit-scrollbar {
@@ -3766,6 +3787,144 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
   text-align: center;
   padding: 40px 20px;
 }
+
+/* Calendarios de próximos estrenos y compartidos */
+.cal-calendars-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.cal-calendars-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  padding: 2px 0;
+}
+
+.cal-calendars-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.cal-calendar-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(128, 128, 128, 0.08);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.cal-calendar-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.cal-calendar-pill-badge {
+  font-size: 0.68rem;
+  opacity: 0.85;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.14);
+}
+
+.cal-calendars-manage-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface, rgba(128, 128, 128, 0.08));
+  color: var(--text);
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.cal-calendars-manage-btn:hover {
+  border-color: var(--accent);
+}
+
+.cal-manage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 52vh;
+  overflow-y: auto;
+}
+
+.cal-manage-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: rgba(128, 128, 128, 0.05);
+}
+
+.cal-manage-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.cal-manage-card-title {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.cal-manage-card-meta {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.cal-share-friends-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.cal-share-friend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(128, 128, 128, 0.08);
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.cal-share-friend-chip input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
 
 
 

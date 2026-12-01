@@ -252,26 +252,6 @@ const buildObj = o => {
     poster: o.poster || '', horas: o.horas || '', es_rewatch: !!o.esRewatch
   };
 }; const rows = [buildObj(d)];
-if (d.esTemporadaUnica && d.categoria === 'Series' && (d.subcategoria === 'Temporadas' || d.subcategoria.includes('Temporada'))) {
-  const baseTitle = (d.tituloBase || d.titulo.replace(/\s*\[s\d+\]$/i, '')).trim();
-  try {
-    const wExisting = await sbFetch_(`registros?user_email=eq.${encodeURIComponent(email)}&categoria=eq.Series&subcategoria=eq.Series%20Completas&titulo=eq.${encodeURIComponent(baseTitle)}&select=id`, 'GET') || [];
-    if (wExisting && wExisting.length > 0) {
-      const patchObj = {
-        fecha_inicio: d.fechaInicio === 'Sin fecha' ? 'Sin fecha' : fmtFecha_(d.fechaInicio),
-        fecha_fin: d.fechaFin === 'Sin fecha' ? 'Sin fecha' : fmtFecha_(d.fechaFin),
-        calificacion: Number(d.calificacion) || 0,
-        comentario: d.comentario || '',
-        es_rewatch: !!d.esRewatch
-      };
-      await sbFetch_(`registros?id=eq.${encodeURIComponent(wExisting[0].id)}&user_email=eq.${encodeURIComponent(email)}`, 'PATCH', patchObj);
-    } else {
-      rows.push(buildObj(Object.assign({}, d, { id: genId(), subcategoria: 'Series Completas', titulo: baseTitle })));
-    }
-  } catch (errSC) {
-    rows.push(buildObj(Object.assign({}, d, { id: genId(), subcategoria: 'Series Completas', titulo: baseTitle })));
-  }
-}
 const seenIds = new Set();
 rows.forEach(r => {
   if (!r.id || seenIds.has(r.id)) {
@@ -2703,6 +2683,86 @@ async obtenerActividadEnVivoAmigos(userEmail) {
     return { exito: true, live: liveData };
   } catch (e) {
     return { exito: false, error: e.toString(), live: { music: [], recentMusic: [], games: [] } };
+  }
+},
+async guardarCalendariosEstrenosUsuario(userEmail, calendarios) {
+  try {
+    const email = normEm_(userEmail);
+    if (!email) return { exito: false };
+    const rows = await sbFetch_('perfiles?user_email=eq.' + encodeURIComponent(email) + '&select=preferencias', 'GET').catch(() => []);
+    let prefs = rows?.[0]?.preferencias || {};
+    if (typeof prefs === 'string') { try { prefs = JSON.parse(prefs); } catch { prefs = {}; } }
+    prefs.calendariosEstrenos = Array.isArray(calendarios) ? calendarios : [];
+    await sbFetch_('perfiles?user_email=eq.' + encodeURIComponent(email), 'PATCH', { preferencias: prefs, updated_at: new Date().toISOString() });
+    return { exito: true };
+  } catch (e) {
+    return { exito: false, error: e.toString() };
+  }
+},
+async obtenerCalendariosEstrenosPropiosYCompartidos(userEmail) {
+  try {
+    const email = normEm_(userEmail);
+    if (!email) return { exito: false, propios: [], compartidos: [] };
+    const myRows = await sbFetch_('perfiles?user_email=eq.' + encodeURIComponent(email) + '&select=preferencias,nickname', 'GET').catch(() => []);
+    let myPrefs = myRows?.[0]?.preferencias || {};
+    if (typeof myPrefs === 'string') { try { myPrefs = JSON.parse(myPrefs); } catch { myPrefs = {}; } }
+    const propios = Array.isArray(myPrefs.calendariosEstrenos) ? myPrefs.calendariosEstrenos : [];
+    const amigosEmails = Array.isArray(myPrefs.amigos) ? myPrefs.amigos.map(normEm_).filter(Boolean) : [];
+    const compartidos = [];
+    if (amigosEmails.length) {
+      const friendRowsList = await Promise.all(
+        amigosEmails.map(aEm => sbFetch_('perfiles?user_email=eq.' + encodeURIComponent(aEm) + '&select=user_email,nickname,avatar,preferencias', 'GET').catch(() => []))
+      );
+      friendRowsList.forEach((rows, idx) => {
+        const p = rows?.[0];
+        if (!p) return;
+        let fPrefs = p.preferencias || {};
+        if (typeof fPrefs === 'string') { try { fPrefs = JSON.parse(fPrefs); } catch { fPrefs = {}; } }
+        const fCals = Array.isArray(fPrefs.calendariosEstrenos) ? fPrefs.calendariosEstrenos : [];
+        fCals.forEach(c => {
+          const sharedList = Array.isArray(c.compartidoCon) ? c.compartidoCon.map(normEm_) : [];
+          if (sharedList.includes(email)) {
+            compartidos.push({
+              ...c,
+              propietarioEmail: normEm_(p.user_email || amigosEmails[idx]),
+              propietarioNombre: p.nickname || (p.user_email || amigosEmails[idx]).split('@')[0],
+              propietarioAvatar: p.avatar || '🦊',
+              esCompartido: true
+            });
+          }
+        });
+      });
+    }
+    return { exito: true, propios, compartidos };
+  } catch (e) {
+    return { exito: false, propios: [], compartidos: [], error: e.toString() };
+  }
+},
+async actualizarCalendarioCompartido(ownerEmail, calId, action, itemPayload) {
+  try {
+    const owner = normEm_(ownerEmail);
+    if (!owner || !calId) return { exito: false };
+    const rows = await sbFetch_('perfiles?user_email=eq.' + encodeURIComponent(owner) + '&select=preferencias', 'GET').catch(() => []);
+    let prefs = rows?.[0]?.preferencias || {};
+    if (typeof prefs === 'string') { try { prefs = JSON.parse(prefs); } catch { prefs = {}; } }
+    const cals = Array.isArray(prefs.calendariosEstrenos) ? prefs.calendariosEstrenos : [];
+    const target = cals.find(c => String(c.id) === String(calId));
+    if (!target) return { exito: false, error: 'Calendar not found' };
+    if (!Array.isArray(target.items)) target.items = [];
+    if (action === 'add' && itemPayload) {
+      target.items.push(itemPayload);
+    } else if (action === 'remove' && itemPayload?.id) {
+      target.items = target.items.filter(it => String(it.id) !== String(itemPayload.id));
+    } else if (action === 'update' && itemPayload?.id) {
+      const idx = target.items.findIndex(it => String(it.id) === String(itemPayload.id));
+      if (idx >= 0) target.items[idx] = { ...target.items[idx], ...itemPayload };
+    }
+    target.updatedAt = new Date().toISOString();
+    prefs.calendariosEstrenos = cals;
+    await sbFetch_('perfiles?user_email=eq.' + encodeURIComponent(owner), 'PATCH', { preferencias: prefs, updated_at: new Date().toISOString() });
+    return { exito: true, calendar: target };
+  } catch (e) {
+    return { exito: false, error: e.toString() };
   }
 }
 }; window.SERVER_API = SERVER_API; const makeRunner_ = (onSuccess = null, onFailure = null) => new Proxy({}, { get(_, prop) { if (prop === 'withSuccessHandler') return fn => makeRunner_(fn, onFailure); if (prop === 'withFailureHandler') return fn => makeRunner_(onSuccess, fn); return (...args) => {

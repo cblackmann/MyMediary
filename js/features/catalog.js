@@ -2250,7 +2250,7 @@ function renderizarDiscoverVista(forzar = false) {
   const secciones = [
     { key: 'peliculas', titulo: secTitulos.peliculas, cat: 'Peliculas', sub: 'Películas' },
     { key: 'documentales', titulo: secTitulos.documentales, cat: 'Documentales', sub: 'Documentales' },
-    { key: 'series', titulo: secTitulos.series, cat: 'Series', sub: 'Series Completas' },
+    { key: 'series', titulo: secTitulos.series, cat: 'Series', sub: 'Temporadas' },
     { key: 'docuseries', titulo: secTitulos.docuseries, cat: 'Documentales', sub: 'Series Documentales' },
     { key: 'musica', titulo: secTitulos.musica, cat: 'Musica', sub: 'Discos' },
     { key: 'juegos', titulo: secTitulos.juegos, cat: 'Juegos', sub: 'Videojuegos' },
@@ -3627,6 +3627,7 @@ async function recalcularYActualizarPromedioSerieCompleta(tituloBase) {
 window.recalcularYActualizarPromedioSerieCompleta = recalcularYActualizarPromedioSerieCompleta;
 
 function abrirModalSerieCompleta(base, fI, fF, esRw, promCalif = 0, countTemps = 0) {
+  return;
   serieCompletaPendiente = {
     categoria: 'Series',
     subcategoria: 'Series Completas',
@@ -4490,46 +4491,6 @@ function confirmarTerminarObra() {
       reg.comentario = comVal;
 
       mostrarToastPersonalizado(l === 'en' ? '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z"/></svg> Congratulations! Entry completed.' : ' ¡Felicidades! Obra marcada como terminada.');
-
-      // Si es serie de temporada única, guardar o actualizar automáticamente en Series Completas
-      if (esSerieUnicaTerminar) {
-        const tBase = reg.tituloBase || reg.titulo.replace(/\s*\[s\d+\]$/i, '').trim();
-        const tNorm = tBase.toLowerCase();
-        const serieCompReg = (estado.registros || []).find(r => 
-          r.categoria === 'Series' && 
-          (r.subcategoria === 'Series Completas' || String(r.subcategoria || '').includes('Completa')) &&
-          String(r.titulo || '').trim().toLowerCase() === tNorm
-        );
-        if (serieCompReg) {
-          serieCompReg.fechaInicio = reg.fechaInicio;
-          serieCompReg.fechaFin = fFinVal;
-          serieCompReg.calificacion = califVal;
-          serieCompReg.comentario = comVal;
-          google.script.run.actualizarRegistro(serieCompReg.id, {
-            fechaInicio: reg.fechaInicio,
-            fechaFin: fFinVal,
-            calificacion: califVal,
-            comentario: comVal
-          }, estado.userEmail);
-        } else {
-          const payloadSerieComp = {
-            categoria: 'Series',
-            subcategoria: 'Series Completas',
-            titulo: tBase,
-            subtitulo: reg.subtitulo || '',
-            creador: reg.creador || '',
-            anio: reg.anio || '',
-            fechaInicio: reg.fechaInicio || fFinVal,
-            fechaFin: fFinVal,
-            calificacion: califVal,
-            comentario: comVal,
-            poster: reg.poster || '',
-            horas: reg.horas || '',
-            esRewatch: !!reg.esRewatch
-          };
-          google.script.run.guardarRegistro(payloadSerieComp, estado.userEmail);
-        }
-      }
 
       if (typeof renderizarObrasEnProgresoInicio === 'function') {
         renderizarObrasEnProgresoInicio();

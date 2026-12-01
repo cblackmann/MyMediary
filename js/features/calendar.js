@@ -9,6 +9,9 @@ let calDiaSeleccionadoKey = null; // 'YYYY-MM-DD'
 let calModoSubvista = 'grid'; // 'grid' | 'estrenos'
 let calFiltroEstrenosCat = 'todas';
 let calBusquedaEstrenos = '';
+let calCalendarioActivo = 'todos'; // 'todos' | 'personal' | <calendarId>
+let calCalendariosLista = []; // Calendarios personalizados propios
+let calCalendariosCompartidos = []; // Calendarios compartidos por amigos
 
 function escapeHtmlCal(str) {
   if (!str) return '';
@@ -84,10 +87,6 @@ function obtenerFechaKeyDeRegistro(r) {
     const key = normalizarFechaAKeyYYYYMMDD(fStr);
     if (key) return key;
   }
-  if (r.created_at) {
-    const key = normalizarFechaAKeyYYYYMMDD(r.created_at);
-    if (key) return key;
-  }
   return null;
 }
 
@@ -104,9 +103,116 @@ function agruparRegistrosPorDia() {
   return mapa;
 }
 
+function cargarCalendariosEstrenos() {
+  try {
+    const email = (estado && estado.userEmail) ? String(estado.userEmail).toLowerCase() : '';
+    let raw = email ? localStorage.getItem('mediary_calendarios_estrenos_' + email) : null;
+    if (!raw) raw = localStorage.getItem('mediary_calendarios_estrenos');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      calCalendariosLista = Array.isArray(parsed) ? parsed : [];
+    } else {
+      calCalendariosLista = [];
+    }
+  } catch (err) {
+    console.error('Error al cargar calendarios de estrenos:', err);
+    calCalendariosLista = [];
+  }
+}
+window.cargarCalendariosEstrenos = cargarCalendariosEstrenos;
+
+function guardarCalendariosEstrenosStorage(syncServer = true) {
+  try {
+    const email = (estado && estado.userEmail) ? String(estado.userEmail).toLowerCase() : '';
+    const json = JSON.stringify(calCalendariosLista || []);
+    localStorage.setItem('mediary_calendarios_estrenos', json);
+    if (email) {
+      localStorage.setItem('mediary_calendarios_estrenos_' + email, json);
+    }
+    if (syncServer && email && typeof SERVER_API !== 'undefined' && typeof SERVER_API.guardarCalendariosEstrenosUsuario === 'function') {
+      SERVER_API.guardarCalendariosEstrenosUsuario(email, calCalendariosLista).catch(e => {
+        console.warn('No se pudo sincronizar calendarios de estrenos con el servidor:', e);
+      });
+    }
+  } catch (err) {
+    console.error('Error al guardar calendarios de estrenos:', err);
+  }
+  actualizarContadorEstrenosUI();
+}
+window.guardarCalendariosEstrenosStorage = guardarCalendariosEstrenosStorage;
+
+async function sincronizarCalendariosEstrenosServidor() {
+  const email = (estado && estado.userEmail) ? String(estado.userEmail).toLowerCase() : '';
+  if (!email || typeof SERVER_API === 'undefined' || typeof SERVER_API.obtenerCalendariosEstrenosPropiosYCompartidos !== 'function') {
+    return;
+  }
+  try {
+    const res = await SERVER_API.obtenerCalendariosEstrenosPropiosYCompartidos(email);
+    if (res && res.exito) {
+      if (Array.isArray(res.propios) && res.propios.length > 0) {
+        calCalendariosLista = res.propios;
+        guardarCalendariosEstrenosStorage(false);
+      }
+      calCalendariosCompartidos = Array.isArray(res.compartidos) ? res.compartidos : [];
+      actualizarContadorEstrenosUI();
+      if (estado.categoria === 'calendario') {
+        renderizarVistaCalendarioCompleta();
+      }
+    }
+  } catch (err) {
+    console.warn('Error sincronizando calendarios compartidos:', err);
+  }
+}
+window.sincronizarCalendariosEstrenosServidor = sincronizarCalendariosEstrenosServidor;
+
+function obtenerTodosLosEstrenosVisibles() {
+  const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
+  const personalLabel = isEn ? 'My Calendar' : 'Mi Calendario';
+  const result = [];
+
+  const personales = Array.isArray(estado.proximosEstrenos) ? estado.proximosEstrenos : [];
+  for (const e of personales) {
+    result.push({
+      ...e,
+      calendarioId: e.calendarioId || 'personal',
+      calendarioNombre: e.calendarioNombre || personalLabel,
+      esCompartido: false
+    });
+  }
+
+  for (const cal of (calCalendariosLista || [])) {
+    const items = Array.isArray(cal.items) ? cal.items : [];
+    for (const it of items) {
+      result.push({
+        ...it,
+        calendarioId: cal.id,
+        calendarioNombre: cal.nombre,
+        esCompartido: false
+      });
+    }
+  }
+
+  for (const cal of (calCalendariosCompartidos || [])) {
+    const items = Array.isArray(cal.items) ? cal.items : [];
+    for (const it of items) {
+      result.push({
+        ...it,
+        calendarioId: cal.id,
+        calendarioNombre: cal.nombre,
+        ownerEmail: cal.propietarioEmail,
+        ownerNombre: cal.propietarioNombre || cal.propietarioEmail,
+        esCompartido: true
+      });
+    }
+  }
+
+  return result;
+}
+window.obtenerTodosLosEstrenosVisibles = obtenerTodosLosEstrenosVisibles;
+
 function agruparEstrenosPorDia() {
   const mapa = {};
-  const estrenos = Array.isArray(estado.proximosEstrenos) ? estado.proximosEstrenos : [];
+  const estrenos = obtenerTodosLosEstrenosVisibles();
   for (const e of estrenos) {
     const key = normalizarFechaAKeyYYYYMMDD(e.fechaEstreno);
     if (!key) continue;
@@ -114,6 +220,22 @@ function agruparEstrenosPorDia() {
     mapa[key].push(e);
   }
   return mapa;
+}
+
+function renderizarEstrellasEstreno(estrenosDia) {
+  if (!Array.isArray(estrenosDia) || estrenosDia.length === 0) return '';
+  const vistos = new Set();
+  const stars = [];
+  for (const e of estrenosDia) {
+    const metaCol = (typeof obtenerMetaColorCategoria === 'function') ? obtenerMetaColorCategoria(e.categoria, '') : null;
+    const color = metaCol ? metaCol.colorVar : 'var(--accent)';
+    const nom = metaCol ? metaCol.nombre : (e.categoria || 'Estreno');
+    if (vistos.has(color)) continue;
+    vistos.add(color);
+    stars.push(`<span class="cal-estreno-star" style="color:${color};" title="${escapeHtmlCal(e.titulo)} (${escapeHtmlCal(nom)})">✦</span>`);
+    if (stars.length >= 3) break;
+  }
+  return `<span class="cal-estreno-stars-wrap">${stars.join('')}</span>`;
 }
 
 function cargarProximosEstrenos() {
@@ -135,6 +257,7 @@ function cargarProximosEstrenos() {
     console.error('Error al cargar próximos estrenos:', err);
     estado.proximosEstrenos = [];
   }
+  cargarCalendariosEstrenos();
   actualizarContadorEstrenosUI();
 }
 window.cargarProximosEstrenos = cargarProximosEstrenos;
@@ -154,7 +277,7 @@ function guardarProximosEstrenosStorage() {
 window.guardarProximosEstrenosStorage = guardarProximosEstrenosStorage;
 
 function actualizarContadorEstrenosUI() {
-  const total = (estado.proximosEstrenos || []).length;
+  const total = obtenerTodosLosEstrenosVisibles().length;
   const b1 = document.getElementById('cal-badge-estrenos-count');
   if (b1) b1.textContent = total;
   const b2 = document.getElementById('cal-count-estrenos-badge');
@@ -203,6 +326,7 @@ function abrirVistaCalendario(pushNav = true) {
 
     poblarSelectoresMesYAnio();
     renderizarVistaCalendarioCompleta();
+    sincronizarCalendariosEstrenosServidor();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   } catch (err) {
     console.error('Error al abrir vista calendario:', err);
@@ -301,12 +425,7 @@ window.cambiarModoSubvistaCalendario = cambiarModoSubvistaCalendario;
   vCalSwipe.addEventListener('touchstart', (e) => {
     if (e.touches.length !== 1) { touchIgnored = true; return; }
     const tgt = e.target;
-    if (tgt && tgt.closest && tgt.closest('input, textarea, select, .cal-dd-menu, .modal-overlay')) {
-      touchIgnored = true;
-      return;
-    }
-    const scrollBarEl = tgt && tgt.closest ? tgt.closest('.cal-estrenos-filters, .calendario-view-toggle') : null;
-    if (scrollBarEl && scrollBarEl.scrollWidth > scrollBarEl.clientWidth + 4) {
+    if (tgt && tgt.closest && tgt.closest('input, textarea, select, .cal-dd-menu, .modal-overlay, .cal-estrenos-filters, .cal-calendars-bar, .calendario-view-toggle')) {
       touchIgnored = true;
       return;
     }
@@ -614,7 +733,7 @@ function renderizarGridMesCalendario() {
       <div class="cal-day-cell cal-dia-otro-mes ${esHoy ? 'cal-dia-hoy' : ''} ${esSel ? 'cal-dia-seleccionado' : ''}" onclick="seleccionarDiaCalendario('${diaKey}')">
         <div class="cal-day-cell-top">
           <span class="cal-day-num">${diaNum}</span>
-          ${tieneEstrenos ? '<span class="cal-estreno-star" title="Tiene estreno">✦</span>' : ''}
+          ${tieneEstrenos ? renderizarEstrellasEstreno(estrenosDia) : ''}
         </div>
         <div class="cal-dots-container">
           ${dotsHtml}
@@ -643,7 +762,7 @@ function renderizarGridMesCalendario() {
       <div class="cal-day-cell ${esHoy ? 'cal-dia-hoy' : ''} ${esSel ? 'cal-dia-seleccionado' : ''}" onclick="seleccionarDiaCalendario('${diaKey}')">
         <div class="cal-day-cell-top">
           <span class="cal-day-num">${d}</span>
-          ${tieneEstrenos ? '<span class="cal-estreno-star" title="Tiene estreno">✦</span>' : ''}
+          ${tieneEstrenos ? renderizarEstrellasEstreno(estrenosDia) : ''}
         </div>
         <div class="cal-dots-container">
           ${dotsHtml}
@@ -677,7 +796,7 @@ function renderizarGridMesCalendario() {
       <div class="cal-day-cell cal-dia-otro-mes ${esHoy ? 'cal-dia-hoy' : ''} ${esSel ? 'cal-dia-seleccionado' : ''}" onclick="seleccionarDiaCalendario('${diaKey}')">
         <div class="cal-day-cell-top">
           <span class="cal-day-num">${d}</span>
-          ${tieneEstrenos ? '<span class="cal-estreno-star" title="Tiene estreno">✦</span>' : ''}
+          ${tieneEstrenos ? renderizarEstrellasEstreno(estrenosDia) : ''}
         </div>
         <div class="cal-dots-container">
           ${dotsHtml}
@@ -798,7 +917,7 @@ function renderizarDetalleDiaSeleccionado() {
               <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="M12 4.5v15m7.5-7.5h-15"/></svg>
               <span>${isEn ? 'Log' : 'Registrar'}</span>
             </button>
-            <button type="button" class="cal-btn-action cal-btn-action-danger" onclick="eliminarProximoEstreno('${e.id}')" title="${isEn ? 'Delete release' : 'Eliminar estreno'}">
+            <button type="button" class="cal-btn-action cal-btn-action-danger" onclick="eliminarProximoEstreno('${e.id}', '${escapeHtmlCal(e.calendarioId || 'personal')}', '${escapeHtmlCal(e.ownerEmail || '')}')" title="${isEn ? 'Delete release' : 'Eliminar estreno'}">
               <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/></svg>
             </button>
           </div>
@@ -888,7 +1007,15 @@ function renderizarListaEstrenos() {
     `).join('');
   }
 
-  let lista = Array.isArray(estado.proximosEstrenos) ? [...estado.proximosEstrenos] : [];
+  if (typeof renderizarBarraCalendariosEstrenos === 'function') {
+    renderizarBarraCalendariosEstrenos();
+  }
+
+  let lista = obtenerTodosLosEstrenosVisibles();
+
+  if (calCalendarioActivo && calCalendarioActivo !== 'todos') {
+    lista = lista.filter(e => (e.calendarioId || 'personal') === calCalendarioActivo);
+  }
 
   if (calFiltroEstrenosCat !== 'todas') {
     lista = lista.filter(e => {
@@ -937,6 +1064,7 @@ function renderizarListaEstrenos() {
         const borCat = metaCol ? metaCol.borderVar : 'transparent';
         const countdown = calcularBadgeCountdownEstreno(e.fechaEstreno);
         const fechaHumana = formatearFechaEstrenoHumana(e.fechaEstreno);
+        const mostrarBadgeCal = calCalendarioActivo === 'todos' || e.esCompartido;
 
         return `
           <div class="cal-work-card">
@@ -946,6 +1074,7 @@ function renderizarListaEstrenos() {
               <div class="cal-work-meta">
                 <span class="cal-cat-badge" style="background:${bgCat}; color:${colCat}; border:1px solid ${borCat};">${nomCat}</span>
                 <span class="cal-countdown-pill ${countdown.clase}">${countdown.texto}</span>
+                ${mostrarBadgeCal && e.calendarioNombre ? `<span class="cal-cat-badge" style="background:rgba(128,128,128,0.12); color:var(--text); border:1px solid var(--border);">${e.esCompartido ? '🤝 ' : '📅 '}${escapeHtmlCal(e.calendarioNombre)}</span>` : ''}
                 <span style="display:inline-flex; align-items:center; gap:4px;">
                   <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;opacity:0.75;"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg>
                   ${fechaHumana}
@@ -959,7 +1088,7 @@ function renderizarListaEstrenos() {
                 <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="M12 4.5v15m7.5-7.5h-15"/></svg>
                 <span>${isEn ? 'Log' : 'Registrar'}</span>
               </button>
-              <button type="button" class="cal-btn-action cal-btn-action-danger" onclick="eliminarProximoEstreno('${e.id}')" title="${isEn ? 'Delete release' : 'Eliminar estreno'}">
+              <button type="button" class="cal-btn-action cal-btn-action-danger" onclick="eliminarProximoEstreno('${e.id}', '${escapeHtmlCal(e.calendarioId || 'personal')}', '${escapeHtmlCal(e.ownerEmail || '')}')" title="${isEn ? 'Delete release' : 'Eliminar estreno'}">
                 <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/></svg>
               </button>
             </div>
@@ -1105,10 +1234,250 @@ function formatearKeyADmy(keyStr) {
   return `${d}/${m}/${y}`;
 }
 
+function renderizarBarraCalendariosEstrenos() {
+  const bar = document.getElementById('cal-calendars-bar');
+  if (!bar) return;
+  const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
+  const totalTodos = obtenerTodosLosEstrenosVisibles().length;
+  const totalPersonal = (Array.isArray(estado.proximosEstrenos) ? estado.proximosEstrenos : []).length;
+
+  let html = `
+    <button type="button" class="cal-calendar-pill ${calCalendarioActivo === 'todos' ? 'active' : ''}" onclick="seleccionarCalendarioEstreno('todos')">
+      <span>${isEn ? 'All' : 'Todos'}</span>
+      <span class="cal-calendar-pill-badge">${totalTodos}</span>
+    </button>
+    <button type="button" class="cal-calendar-pill ${calCalendarioActivo === 'personal' ? 'active' : ''}" onclick="seleccionarCalendarioEstreno('personal')">
+      <span>📅 ${isEn ? 'My Calendar' : 'Mi Calendario'}</span>
+      <span class="cal-calendar-pill-badge">${totalPersonal}</span>
+    </button>
+  `;
+
+  for (const cal of (calCalendariosLista || [])) {
+    const count = Array.isArray(cal.items) ? cal.items.length : 0;
+    const sharedCount = Array.isArray(cal.compartidoCon) ? cal.compartidoCon.length : 0;
+    html += `
+      <button type="button" class="cal-calendar-pill ${calCalendarioActivo === cal.id ? 'active' : ''}" onclick="seleccionarCalendarioEstreno('${escapeHtmlCal(cal.id)}')">
+        <span>${sharedCount > 0 ? '👥 ' : '🗓️ '}${escapeHtmlCal(cal.nombre)}</span>
+        <span class="cal-calendar-pill-badge">${count}</span>
+      </button>
+    `;
+  }
+
+  for (const cal of (calCalendariosCompartidos || [])) {
+    const count = Array.isArray(cal.items) ? cal.items.length : 0;
+    html += `
+      <button type="button" class="cal-calendar-pill ${calCalendarioActivo === cal.id ? 'active' : ''}" onclick="seleccionarCalendarioEstreno('${escapeHtmlCal(cal.id)}')" title="${escapeHtmlCal(cal.propietarioNombre || cal.propietarioEmail)}">
+        <span>🤝 ${escapeHtmlCal(cal.nombre)}</span>
+        <span class="cal-calendar-pill-badge">${count}</span>
+      </button>
+    `;
+  }
+
+  bar.innerHTML = html;
+}
+window.renderizarBarraCalendariosEstrenos = renderizarBarraCalendariosEstrenos;
+
+function seleccionarCalendarioEstreno(calId) {
+  calCalendarioActivo = calId || 'todos';
+  renderizarListaEstrenos();
+}
+window.seleccionarCalendarioEstreno = seleccionarCalendarioEstreno;
+
+function poblarSelectCalendariosEstreno(selectedId = null) {
+  const sel = document.getElementById('estreno-select-calendario');
+  if (!sel) return;
+  const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
+  const opts = [
+    `<option value="personal">📅 ${isEn ? 'My Calendar' : 'Mi Calendario'}</option>`
+  ];
+  for (const cal of (calCalendariosLista || [])) {
+    opts.push(`<option value="${escapeHtmlCal(cal.id)}">🗓️ ${escapeHtmlCal(cal.nombre)}</option>`);
+  }
+  for (const cal of (calCalendariosCompartidos || [])) {
+    const owner = cal.propietarioNombre || cal.propietarioEmail || '';
+    opts.push(`<option value="${escapeHtmlCal(cal.id)}">🤝 ${escapeHtmlCal(cal.nombre)}${owner ? ` (${escapeHtmlCal(owner)})` : ''}</option>`);
+  }
+  sel.innerHTML = opts.join('');
+  const target = selectedId || (calCalendarioActivo && calCalendarioActivo !== 'todos' ? calCalendarioActivo : 'personal');
+  if (Array.from(sel.options).some(o => o.value === target)) {
+    sel.value = target;
+  } else {
+    sel.value = 'personal';
+  }
+}
+window.poblarSelectCalendariosEstreno = poblarSelectCalendariosEstreno;
+
+function crearCalendarioObjeto(nombre) {
+  const email = (estado && estado.userEmail) ? String(estado.userEmail).toLowerCase() : '';
+  const userName = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.nombre) ? userPrefs.nombre : (email.split('@')[0] || 'Usuario');
+  const nuevo = {
+    id: 'cal_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    nombre: nombre.trim(),
+    propietarioEmail: email,
+    propietarioNombre: userName,
+    compartidoCon: [],
+    items: [],
+    updatedAt: new Date().toISOString()
+  };
+  if (!Array.isArray(calCalendariosLista)) calCalendariosLista = [];
+  calCalendariosLista.push(nuevo);
+  guardarCalendariosEstrenosStorage(true);
+  return nuevo;
+}
+
+function crearCalendarioEstrenoRapido() {
+  const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
+  const nombre = prompt(isEn ? 'Name for the new release calendar:' : 'Nombre del nuevo calendario de estrenos:');
+  if (!nombre || !nombre.trim()) return;
+  const nuevo = crearCalendarioObjeto(nombre);
+  poblarSelectCalendariosEstreno(nuevo.id);
+  renderizarBarraCalendariosEstrenos();
+  if (typeof mostrarToastPersonalizado === 'function') {
+    mostrarToastPersonalizado(isEn ? `Calendar "${nuevo.nombre}" created!` : `¡Calendario "${nuevo.nombre}" creado!`);
+  }
+}
+window.crearCalendarioEstrenoRapido = crearCalendarioEstrenoRapido;
+
+function abrirModalGestionarCalendarios() {
+  renderizarListaGestionCalendarios();
+  const modal = document.getElementById('modal-gestionar-calendarios');
+  if (modal) modal.style.display = 'flex';
+  const inp = document.getElementById('input-nuevo-cal-estreno');
+  if (inp) inp.value = '';
+}
+window.abrirModalGestionarCalendarios = abrirModalGestionarCalendarios;
+
+function cerrarModalGestionarCalendarios() {
+  const modal = document.getElementById('modal-gestionar-calendarios');
+  if (modal) modal.style.display = 'none';
+}
+window.cerrarModalGestionarCalendarios = cerrarModalGestionarCalendarios;
+
+function crearCalendarioEstrenoDesdeModal() {
+  const inp = document.getElementById('input-nuevo-cal-estreno');
+  const nombre = inp ? inp.value.trim() : '';
+  const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
+  if (!nombre) {
+    alert(isEn ? 'Enter a calendar name.' : 'Ingresa un nombre para el calendario.');
+    return;
+  }
+  crearCalendarioObjeto(nombre);
+  if (inp) inp.value = '';
+  renderizarListaGestionCalendarios();
+  renderizarBarraCalendariosEstrenos();
+  if (typeof mostrarToastPersonalizado === 'function') {
+    mostrarToastPersonalizado(isEn ? `Calendar "${nombre}" created` : `Calendario "${nombre}" creado`);
+  }
+}
+window.crearCalendarioEstrenoDesdeModal = crearCalendarioEstrenoDesdeModal;
+
+function eliminarCalendarioEstreno(calId) {
+  const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
+  if (!confirm(isEn ? 'Delete this calendar and its releases?' : '¿Eliminar este calendario y sus estrenos?')) return;
+  calCalendariosLista = (calCalendariosLista || []).filter(c => c.id !== calId);
+  if (calCalendarioActivo === calId) calCalendarioActivo = 'todos';
+  guardarCalendariosEstrenosStorage(true);
+  renderizarListaGestionCalendarios();
+  renderizarVistaCalendarioCompleta();
+}
+window.eliminarCalendarioEstreno = eliminarCalendarioEstreno;
+
+function toggleCompartirCalendarioAmigo(calId, friendEmail, checked) {
+  const cal = (calCalendariosLista || []).find(c => c.id === calId);
+  if (!cal) return;
+  const targetEmail = String(friendEmail || '').trim().toLowerCase();
+  if (!targetEmail) return;
+  if (!Array.isArray(cal.compartidoCon)) cal.compartidoCon = [];
+  if (checked) {
+    if (!cal.compartidoCon.includes(targetEmail)) cal.compartidoCon.push(targetEmail);
+  } else {
+    cal.compartidoCon = cal.compartidoCon.filter(e => String(e).toLowerCase() !== targetEmail);
+  }
+  cal.updatedAt = new Date().toISOString();
+  guardarCalendariosEstrenosStorage(true);
+  renderizarBarraCalendariosEstrenos();
+  const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
+  if (typeof mostrarToastPersonalizado === 'function') {
+    mostrarToastPersonalizado(checked
+      ? (isEn ? 'Calendar shared with friend!' : '¡Calendario compartido con tu amigo!')
+      : (isEn ? 'Sharing removed' : 'Se dejó de compartir el calendario'));
+  }
+}
+window.toggleCompartirCalendarioAmigo = toggleCompartirCalendarioAmigo;
+
+function renderizarListaGestionCalendarios() {
+  const container = document.getElementById('lista-calendarios-estrenos-modal');
+  if (!container) return;
+  const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
+  const amigos = Array.isArray(estado.amigos) ? estado.amigos : [];
+
+  let html = '';
+
+  if (!calCalendariosLista || calCalendariosLista.length === 0) {
+    html += `<div class="cal-manage-card"><div class="cal-manage-card-meta">${isEn ? 'No custom calendars yet. Create one above to organize releases or share them with friends.' : 'Aún no tienes calendarios personalizados. Crea uno arriba para organizar estrenos y compartirlos con amigos.'}</div></div>`;
+  } else {
+    for (const cal of calCalendariosLista) {
+      const compartidos = Array.isArray(cal.compartidoCon) ? cal.compartidoCon.map(e => String(e).toLowerCase()) : [];
+      const count = Array.isArray(cal.items) ? cal.items.length : 0;
+      const amigosHtml = amigos.length > 0
+        ? `<div class="cal-share-friends-list">
+            ${amigos.map(a => {
+              const mail = String(a.email || a.correo || '').toLowerCase();
+              const nom = a.nombre || mail;
+              if (!mail) return '';
+              const isShared = compartidos.includes(mail);
+              return `
+                <label class="cal-share-friend-chip">
+                  <input type="checkbox" ${isShared ? 'checked' : ''} onchange="toggleCompartirCalendarioAmigo('${escapeHtmlCal(cal.id)}', '${escapeHtmlCal(mail)}', this.checked)">
+                  <span>${escapeHtmlCal(nom)}</span>
+                </label>
+              `;
+            }).join('')}
+          </div>`
+        : `<div class="cal-manage-card-meta" style="margin-top:6px;">${isEn ? 'Add friends in the Friends section to share calendars with them.' : 'Agrega amigos en la sección Amigos para poder compartir calendarios con ellos.'}</div>`;
+
+      html += `
+        <div class="cal-manage-card">
+          <div class="cal-manage-card-head">
+            <div>
+              <div class="cal-manage-card-title">🗓️ ${escapeHtmlCal(cal.nombre)}</div>
+              <div class="cal-manage-card-meta">${count} ${isEn ? 'releases' : 'estrenos'} · ${compartidos.length} ${isEn ? 'friends' : 'amigos'}</div>
+            </div>
+            <button type="button" class="cal-btn-action cal-btn-action-danger" onclick="eliminarCalendarioEstreno('${escapeHtmlCal(cal.id)}')" title="${isEn ? 'Delete' : 'Eliminar'}">✕</button>
+          </div>
+          <div style="font-size:0.78rem; font-weight:600; color:var(--text); margin-top:4px;">${isEn ? 'Share with friends (can view & edit):' : 'Compartir con amigos (pueden ver y editar):'}</div>
+          ${amigosHtml}
+        </div>
+      `;
+    }
+  }
+
+  if (calCalendariosCompartidos && calCalendariosCompartidos.length > 0) {
+    html += `<div style="font-size:0.8rem; font-weight:700; color:var(--muted); margin-top:6px;">${isEn ? 'Shared with you' : 'Compartidos contigo'}</div>`;
+    for (const cal of calCalendariosCompartidos) {
+      const count = Array.isArray(cal.items) ? cal.items.length : 0;
+      html += `
+        <div class="cal-manage-card">
+          <div class="cal-manage-card-head">
+            <div>
+              <div class="cal-manage-card-title">🤝 ${escapeHtmlCal(cal.nombre)}</div>
+              <div class="cal-manage-card-meta">${isEn ? 'Owner' : 'De'}: ${escapeHtmlCal(cal.propietarioNombre || cal.propietarioEmail)} · ${count} ${isEn ? 'releases' : 'estrenos'} (${isEn ? 'editable' : 'editable'})</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  container.innerHTML = html;
+}
+window.renderizarListaGestionCalendarios = renderizarListaGestionCalendarios;
+
 function abrirModalAgregarEstreno(fechaPrefill = null) {
   const form = document.getElementById('form-agregar-estreno');
   if (form) form.reset();
   seleccionarCatEstreno('Peliculas');
+  poblarSelectCalendariosEstreno();
 
   const dmy = formatearKeyADmy(fechaPrefill || obtenerFechaHoyKey());
   const inpFecha = document.getElementById('input-fecha-estreno');
@@ -1143,15 +1512,17 @@ function cerrarModalAgregarEstreno() {
 }
 window.cerrarModalAgregarEstreno = cerrarModalAgregarEstreno;
 
-function guardarEstrenoDesdeModal() {
+async function guardarEstrenoDesdeModal() {
   const titEl = document.getElementById('estreno-input-titulo');
   const catEl = document.getElementById('estreno-select-cat');
   const fecEl = document.getElementById('input-fecha-estreno');
+  const calSelEl = document.getElementById('estreno-select-calendario');
 
   const titulo = titEl ? titEl.value.trim() : '';
   const categoria = catEl ? catEl.value : 'Peliculas';
   const fechaRaw = fecEl ? fecEl.value.trim() : '';
   const fechaEstreno = normalizarFechaAKeyYYYYMMDD(fechaRaw) || fechaRaw;
+  const calIdSeleccionado = calSelEl ? calSelEl.value : 'personal';
 
   const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
   if (!titulo) {
@@ -1171,12 +1542,40 @@ function guardarEstrenoDesdeModal() {
     creador: '',
     poster: '',
     notas: '',
+    calendarioId: calIdSeleccionado,
     creadoEl: new Date().toISOString()
   };
 
-  if (!Array.isArray(estado.proximosEstrenos)) estado.proximosEstrenos = [];
-  estado.proximosEstrenos.push(nuevo);
-  guardarProximosEstrenosStorage();
+  if (calIdSeleccionado === 'personal') {
+    if (!Array.isArray(estado.proximosEstrenos)) estado.proximosEstrenos = [];
+    estado.proximosEstrenos.push(nuevo);
+    guardarProximosEstrenosStorage();
+  } else {
+    const calPropio = (calCalendariosLista || []).find(c => c.id === calIdSeleccionado);
+    if (calPropio) {
+      if (!Array.isArray(calPropio.items)) calPropio.items = [];
+      calPropio.items.push(nuevo);
+      calPropio.updatedAt = new Date().toISOString();
+      guardarCalendariosEstrenosStorage(true);
+    } else {
+      const calComp = (calCalendariosCompartidos || []).find(c => c.id === calIdSeleccionado);
+      if (calComp) {
+        if (!Array.isArray(calComp.items)) calComp.items = [];
+        calComp.items.push(nuevo);
+        actualizarContadorEstrenosUI();
+        if (typeof SERVER_API !== 'undefined' && typeof SERVER_API.actualizarCalendarioCompartido === 'function') {
+          SERVER_API.actualizarCalendarioCompartido(calComp.propietarioEmail, calComp.id, 'add', nuevo).catch(e => {
+            console.warn('Error guardando estreno en calendario compartido:', e);
+          });
+        }
+      } else {
+        if (!Array.isArray(estado.proximosEstrenos)) estado.proximosEstrenos = [];
+        estado.proximosEstrenos.push(nuevo);
+        guardarProximosEstrenosStorage();
+      }
+    }
+  }
+
   cerrarModalAgregarEstreno();
 
   const keyAgregada = normalizarFechaAKeyYYYYMMDD(fechaEstreno);
@@ -1196,13 +1595,37 @@ function guardarEstrenoDesdeModal() {
 }
 window.guardarEstrenoDesdeModal = guardarEstrenoDesdeModal;
 
-function eliminarProximoEstreno(id) {
+function eliminarProximoEstreno(id, calendarioId = 'personal', ownerEmail = '') {
   const l = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en') ? 'en' : 'es';
   const confirmMsg = l === 'en' ? 'Remove this upcoming release from your calendar?' : '¿Deseas eliminar este estreno de tu calendario?';
   if (!confirm(confirmMsg)) return;
 
-  estado.proximosEstrenos = (estado.proximosEstrenos || []).filter(e => e.id !== id);
-  guardarProximosEstrenosStorage();
+  if (!calendarioId || calendarioId === 'personal') {
+    estado.proximosEstrenos = (estado.proximosEstrenos || []).filter(e => e.id !== id);
+    guardarProximosEstrenosStorage();
+  } else {
+    const calPropio = (calCalendariosLista || []).find(c => c.id === calendarioId);
+    if (calPropio) {
+      calPropio.items = (calPropio.items || []).filter(e => e.id !== id);
+      calPropio.updatedAt = new Date().toISOString();
+      guardarCalendariosEstrenosStorage(true);
+    } else {
+      const calComp = (calCalendariosCompartidos || []).find(c => c.id === calendarioId);
+      if (calComp) {
+        calComp.items = (calComp.items || []).filter(e => e.id !== id);
+        actualizarContadorEstrenosUI();
+        if (typeof SERVER_API !== 'undefined' && typeof SERVER_API.actualizarCalendarioCompartido === 'function') {
+          SERVER_API.actualizarCalendarioCompartido(ownerEmail || calComp.propietarioEmail, calComp.id, 'remove', { id }).catch(e => {
+            console.warn('Error eliminando estreno de calendario compartido:', e);
+          });
+        }
+      } else {
+        estado.proximosEstrenos = (estado.proximosEstrenos || []).filter(e => e.id !== id);
+        guardarProximosEstrenosStorage();
+      }
+    }
+  }
+
   renderizarVistaCalendarioCompleta();
   if (typeof mostrarToastPersonalizado === 'function') {
     mostrarToastPersonalizado(l === 'en' ? 'Release removed' : 'Estreno eliminado');
@@ -1211,7 +1634,7 @@ function eliminarProximoEstreno(id) {
 window.eliminarProximoEstreno = eliminarProximoEstreno;
 
 function registrarEstrenoEnMediary(id) {
-  const estreno = (estado.proximosEstrenos || []).find(e => e.id === id);
+  const estreno = obtenerTodosLosEstrenosVisibles().find(e => e.id === id);
   if (!estreno) return;
 
   let destCat = 'Peliculas';
