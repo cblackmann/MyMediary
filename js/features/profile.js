@@ -629,7 +629,7 @@ function renderizarCancionFavorita() {
             ` : ''}
           </div>
           <div class="fav-song-text-block" style="flex:1; min-width:0;">
-            <h4 class="fav-song-title-txt" style="font-size:1rem; font-weight:800; color:var(--text); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:0;" title="${song.titulo}">${song.titulo}</h4>
+            <h4 class="fav-song-title-txt" style="font-size:1rem; font-weight:600; color:var(--text); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:0;" title="${song.titulo}">${song.titulo}</h4>
             <div class="fav-song-artist-txt" style="font-size:0.8rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:3px;" title="${song.artista || ''}">
               <span style="opacity:0.75;">${l === 'en' ? 'By:' : 'De:'}</span> <strong>${song.artista || 'Artista'}</strong>
               ${song.album ? ` · <span style="opacity:0.8;">${song.album}</span>` : ''}
@@ -1021,7 +1021,7 @@ function renderizarPersonajeFavorito() {
             ${esImg ? `<img loading="lazy" decoding="async" src="${char.imagen}" alt="${char.nombre}" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="this.onerror=null;this.parentElement.innerHTML='👤';">` : `<span style="font-size:1.6rem;">${char.imagen || '👤'}</span>`}
           </div>
           <div class="fav-char-text-block" style="flex:1; min-width:0;">
-            <h4 class="fav-char-name-txt" style="font-size:1rem; font-weight:800; color:var(--text); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:0;" title="${char.nombre}">${char.nombre}</h4>
+            <h4 class="fav-char-name-txt" style="font-size:1rem; font-weight:600; color:var(--text); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:0;" title="${char.nombre}">${char.nombre}</h4>
             <div class="fav-char-work-txt" style="font-size:0.8rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:3px;" title="${char.obra || ''}">
               <span style="opacity:0.75;">${l === 'en' ? 'From:' : 'De:'}</span> <strong>${char.obra || 'Obra predilecta'}</strong>
             </div>

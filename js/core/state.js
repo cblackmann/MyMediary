@@ -1,5 +1,5 @@
 /* Mediary — js/core/state.js */
-let userPrefs = { font: "'Lexend', sans-serif", fontSize: "75%", theme: "slate-dark", themeFamily: "slate", themeMode: "system", appTheme: "default", uiStyle: "modern", lang: "es", categoriasOrden: ['Peliculas', 'Documentales', 'Series', 'Musica', 'Juegos', 'Lecturas'], categoriasOcultas: []
+let userPrefs = { font: "'Instrument Sans', sans-serif", fontSize: "75%", theme: "slate-dark", themeFamily: "slate", themeMode: "system", appTheme: "default", uiStyle: "modern", lang: "es", categoriasOrden: ['Peliculas', 'Documentales', 'Series', 'Musica', 'Juegos', 'Lecturas'], categoriasOcultas: []
 }; let perfilUsuario = { nickname: 'Cinéfilo & Lector', bio: 'Coleccionando historias en Mediary', avatar: '🦊', emailGoogle: '', logueadoGoogle: false, favoritos: {}, favoritosOcultos: {}
 }; const AVATARES_PRESET = ['🦊', '🐱', '🐶', '🐼', '🦁', '🐯', '🐨', '🐸', '🦉', '🐻', '🐵', '🐰']; const TODAS_CATS_DISCOVER = ['peliculas', 'documentales', 'series', 'docuseries', 'musica', 'juegos', 'libros', 'comics', 'mangas'];
 const WATCHLIST_ESTRUCTURA = [
@@ -262,7 +262,7 @@ function obtenerRegistrosFiltradosPorAnio() {
  return estado.registros.filter(r => extraerAnioDeRegistro(r) === estado.anioActivo);
 }
 
-function cargarPreferenciasLocales() { try { const p = (localStorage.getItem('Mediary_prefs_v1') || localStorage.getItem('MyMediary_prefs_v1')); if (p) { const parsed = JSON.parse(p); const customFontChosen = localStorage.getItem('mediary_user_custom_font'); if (!customFontChosen && (!parsed.font || parsed.font.includes('Plus Jakarta Sans'))) { parsed.font = "'Lexend', sans-serif"; } const customSizeChosen = localStorage.getItem('mediary_user_custom_font_size') === 'true'; if (!customSizeChosen && parsed.fontSize === '100%') { parsed.fontSize = '75%'; } userPrefs = Object.assign(userPrefs, parsed); } } catch (e) {} userPrefs.uiStyle = 'modern'; if (!userPrefs.appTheme || userPrefs.appTheme === 'minimalist') userPrefs.appTheme = 'default'; if (!userPrefs.fontSize || !['50%', '62%', '75%', '88%', '100%'].includes(userPrefs.fontSize)) userPrefs.fontSize = '75%';
+function cargarPreferenciasLocales() { try { const p = (localStorage.getItem('Mediary_prefs_v1') || localStorage.getItem('MyMediary_prefs_v1')); if (p) { const parsed = JSON.parse(p); const customFontChosen = localStorage.getItem('mediary_user_custom_font'); if (!customFontChosen && (!parsed.font || parsed.font.includes('Plus Jakarta Sans') || parsed.font.includes('Lexend'))) { parsed.font = "'Instrument Sans', sans-serif"; } const customSizeChosen = localStorage.getItem('mediary_user_custom_font_size') === 'true'; if (!customSizeChosen && parsed.fontSize === '100%') { parsed.fontSize = '75%'; } userPrefs = Object.assign(userPrefs, parsed); } } catch (e) {} userPrefs.uiStyle = 'modern'; if (!userPrefs.appTheme || userPrefs.appTheme === 'minimalist') userPrefs.appTheme = 'default'; if (!userPrefs.fontSize || !['50%', '62%', '75%', '88%', '100%'].includes(userPrefs.fontSize)) userPrefs.fontSize = '75%';
 if (!userPrefs.notificaciones || typeof userPrefs.notificaciones !== 'object') { userPrefs.notificaciones = { habilitadas: true, racha21: true, likesAmigos: true, novedadesAmigos: true }; }
 resolverAnioActivoInicial();
 try { const u = (localStorage.getItem('Mediary_active_user_v1') || localStorage.getItem('MyMediary_active_user_v1')); if (u) estado.userEmail = u.trim().toLowerCase(); } catch (e) {}
@@ -347,7 +347,7 @@ function empaquetarPreferenciasYAppsEnPerfil_(opciones = {}) {
     theme: userPrefs.theme || ((userPrefs.themeFamily || 'slate') + '-' + (userPrefs.themeMode || 'dark')),
     appTheme: userPrefs.appTheme || 'default',
     uiStyle: userPrefs.uiStyle || 'modern',
-    font: userPrefs.font || "'Lexend', sans-serif",
+    font: userPrefs.font || "'Instrument Sans', sans-serif",
     fontSize: userPrefs.fontSize || '75%',
     lang: userPrefs.lang || 'es',
     showEmojis: userPrefs.showEmojis !== false,
@@ -1022,7 +1022,7 @@ function cargarFuenteMediary(fontValue, appTheme) {
   const urls = window._MEDIARY_FONT_URLS;
   const loaded = window._MEDIARY_LOADED_FONTS || (window._MEDIARY_LOADED_FONTS = {});
   if (!urls) return;
-  let target = (appTheme === 'minimalist') ? 'DM Sans' : '';
+  let target = (appTheme === 'minimalist') ? 'Instrument Sans' : '';
   if (!target && fontValue) {
    for (const k in urls) {
     if (String(fontValue).indexOf(k) !== -1) { target = k; break; }

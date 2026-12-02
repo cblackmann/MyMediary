@@ -1002,7 +1002,7 @@ function renderizarFeedAmigos() {
       ? `
         <div class="feed-review-box" data-act="${actPayload}" onclick="event.stopPropagation(); abrirModalDetalleActividadAmigo(this)" style="cursor:pointer;" title="${l === 'en' ? 'View record details' : 'Ver detalle del registro'}">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:6px;">
-            <div class="feed-review-title" style="font-size:0.75rem;font-weight:800;color:var(--accent);display:flex;align-items:center;gap:5px;"><span>${getHeroIcon('chat-bubble-bottom-center-text', '', 13)}</span> <span>${l === 'en' ? 'Comment' : 'Comentario'}</span></div>
+            <div class="feed-review-title" style="font-size:0.75rem;font-weight:600;color:var(--accent);display:flex;align-items:center;gap:5px;"><span>${getHeroIcon('chat-bubble-bottom-center-text', '', 13)}</span> <span>${l === 'en' ? 'Comment' : 'Comentario'}</span></div>
             ${likeBtnHtml}
           </div>
           <div class="feed-review-text">"${escHtmlFeed_(it.comentario)}"</div>
@@ -2161,7 +2161,7 @@ function renderizarUltimasCancionesAmigosInicio() {
 
           <!-- Título canción -->
           <div class="home-np-text-wrap" style="width:100%; overflow:hidden;">
-            <div class="home-np-scrollable" style="font-size:0.88rem; font-weight:800; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.25;" title="${escHtmlFeed_(title)}">
+            <div class="home-np-scrollable" style="font-size:0.88rem; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.25;" title="${escHtmlFeed_(title)}">
               ${escHtmlFeed_(title)}
             </div>
           </div>
@@ -2491,7 +2491,7 @@ function renderizarFeedAmigosResumidoInicio() {
       ? `
         <div class="feed-review-box" data-act="${actPayload}" onclick="event.stopPropagation(); abrirModalDetalleActividadAmigo(this)" style="cursor:pointer;" title="${l === 'en' ? 'View record details' : 'Ver detalle del registro'}">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:6px;">
-            <div class="feed-review-title" style="font-size:0.75rem;font-weight:800;color:var(--accent);display:flex;align-items:center;gap:5px;"><span>${getHeroIcon('chat-bubble-bottom-center-text', '', 13)}</span> <span>${l === 'en' ? 'Comment' : 'Comentario'}</span></div>
+            <div class="feed-review-title" style="font-size:0.75rem;font-weight:600;color:var(--accent);display:flex;align-items:center;gap:5px;"><span>${getHeroIcon('chat-bubble-bottom-center-text', '', 13)}</span> <span>${l === 'en' ? 'Comment' : 'Comentario'}</span></div>
             ${likeBtnHtml}
           </div>
           <div class="feed-review-text">"${escHtmlFeed_(it.comentario)}"</div>
@@ -2851,7 +2851,7 @@ function abrirVistaPerfilAmigo(emailAmigo, pushNav = true) {
                   ` : ''}
                 </div>
                 <div class="fav-song-text-block" style="flex:1; min-width:0;">
-                  <h4 class="fav-song-title-txt" style="font-size:1rem; font-weight:800; color:var(--text); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:0;" title="${s.titulo}">${s.titulo}</h4>
+                  <h4 class="fav-song-title-txt" style="font-size:1rem; font-weight:600; color:var(--text); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:0;" title="${s.titulo}">${s.titulo}</h4>
                   <div class="fav-song-artist-txt" style="font-size:0.8rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:3px;" title="${s.artista || ''}">
                     <span style="opacity:0.75;">${l === 'en' ? 'By:' : 'De:'}</span> <strong>${s.artista || ''}</strong>
                     ${s.album ? ` · <span style="opacity:0.8;">${s.album}</span>` : ''}
@@ -3611,7 +3611,7 @@ function filtrarRegistrosAmigoModal() {
         const meta = `(${r.creador || ''}${r.anio ? ', ' + r.anio : ''})`;
         const comHtml = r.comentario ? `
           <div class="feed-review-box" style="margin-top:6px; padding:8px 12px; font-size:0.82rem; border-left:3px solid var(--accent); border-radius:3px 8px 8px 4px;">
-            <div style="font-size:0.7rem; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:0.04em; margin-bottom:2px;">
+            <div style="font-size:0.7rem; font-weight:600; color:var(--accent); text-transform:uppercase; letter-spacing:0.04em; margin-bottom:2px;">
               <span>${getHeroIcon('chat-bubble-bottom-center-text', '', 13)} ${l === 'en' ? 'Comment' : 'Comentario'}</span>
             </div>
             <div style="font-style:italic;">"${r.comentario}"</div>

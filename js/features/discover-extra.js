@@ -494,7 +494,7 @@ function abrirIndiceColeccionesDiscover(pushNav = true) {
       <button type="button" class="btn-discover-back" id="btn-cols-volver" title="${tLang('Volver', 'Back')}" aria-label="${tLang('Volver', 'Back')}">
         <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
       </button>
-      <h2 style="margin:0; font-size:1.22rem; font-weight:800; color:var(--text);">${tLang('Colecciones', 'Collections')}</h2>
+      <h2 style="margin:0; font-size:1.22rem; font-weight:600; color:var(--text);">${tLang('Colecciones', 'Collections')}</h2>
     </div>
     <div id="discover-collections-sections"></div>
   `;
@@ -551,7 +551,7 @@ function abrirColeccionDiscover(col, pushNav = true) {
       <button type="button" class="btn-discover-back" id="btn-col-volver" title="${tLang('Volver', 'Back')}" aria-label="${tLang('Volver', 'Back')}">
         <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
       </button>
-      <h2 style="margin:0; font-size:1.25rem; font-weight:800; color:var(--text); min-width:0; flex:1;">${esc(col.titulo)}</h2>
+      <h2 style="margin:0; font-size:1.25rem; font-weight:600; color:var(--text); min-width:0; flex:1;">${esc(col.titulo)}</h2>
     </div>
     <div id="discover-coleccion-items" class="discover-col-grid">
       <div style="grid-column:1/-1; text-align:center; padding:36px; color:var(--muted);">${tLang('Cargando colección...', 'Loading collection...')}</div>
@@ -1207,7 +1207,7 @@ function renderizarTarjetaSwipeActual() {
       <button type="button" class="btn-discover-back" id="btn-swipe-volver" title="${tLang('Volver', 'Back')}" aria-label="${tLang('Volver', 'Back')}">
         <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
       </button>
-      <div style="font-size:0.86rem; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em;">
+      <div style="font-size:0.86rem; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em;">
         ${esc(_swipeState.sub || _swipeState.cat)} · Swipe
       </div>
       <div style="width:36px;"></div>

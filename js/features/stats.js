@@ -208,7 +208,7 @@ function renderizarCardMejorCalificado_(itemsInput, labelCat) {
             ${item.comentario ? `<p style="font-size:0.74rem; color:var(--muted); font-style:italic; margin:4px 0 0 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:0.9;">"${escHtmlStats_(item.comentario)}"</p>` : ''}
           </div>
           <div style="flex-shrink:0; margin-left:10px;">
-            <span style="font-size:0.8rem; font-weight:800; color:var(--star-active, #c8955a); background:rgba(200,149,90,0.15); border:1px solid rgba(200,149,90,0.35); padding:4px 9px; border-radius:12px; display:inline-flex; align-items:center; gap:3px;">
+            <span style="font-size:0.8rem; font-weight:600; color:var(--star-active, #c8955a); background:rgba(200,149,90,0.15); border:1px solid rgba(200,149,90,0.35); padding:4px 9px; border-radius:12px; display:inline-flex; align-items:center; gap:3px;">
               ${getHeroIcon("star", "", 12)} ${Number(item.calificacion).toFixed(1)}
             </span>
           </div>
@@ -230,7 +230,7 @@ function renderizarCardMejorCalificado_(itemsInput, labelCat) {
         ${item.comentario ? `<p style="font-size:0.74rem; color:var(--muted); font-style:italic; margin:4px 0 0 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:0.9;">"${escHtmlStats_(item.comentario)}"</p>` : ''}
       </div>
       <div style="flex-shrink:0; margin-left:10px;">
-        <span style="font-size:0.8rem; font-weight:800; color:var(--star-active, #c8955a); background:rgba(200,149,90,0.15); border:1px solid rgba(200,149,90,0.35); padding:4px 9px; border-radius:12px; display:inline-flex; align-items:center; gap:3px;">
+        <span style="font-size:0.8rem; font-weight:600; color:var(--star-active, #c8955a); background:rgba(200,149,90,0.15); border:1px solid rgba(200,149,90,0.35); padding:4px 9px; border-radius:12px; display:inline-flex; align-items:center; gap:3px;">
           ${getHeroIcon("star", "", 12)} ${Number(item.calificacion).toFixed(1)}
         </span>
       </div>
@@ -2021,7 +2021,7 @@ function renderizarStatsLecturas_(ctx) {
           <div style="font-size:0.76rem; color:var(--cat-color-libros); font-weight:700; text-transform:uppercase; margin-bottom:6px; display:flex; align-items:center; gap:6px;">
             <span>${getHeroIcon("book-open", "", 14)}</span> <span>${lblLibros}</span>
           </div>
-          <div style="font-size:1.35rem; font-weight:800; color:var(--text); line-height:1.2;">${libros.length}</div>
+          <div style="font-size:1.35rem; font-weight:600; color:var(--text); line-height:1.2;">${libros.length}</div>
           <div style="font-size:0.75rem; color:var(--muted); margin-top:4px; display:flex; align-items:center; gap:4px;">
             <span>${lblNotaMedia}</span> <strong style="color:var(--star-active, #c8955a); display:inline-flex; align-items:center; gap:2px;">${getHeroIcon("star", "", 11)} ${avgLibros}</strong>
           </div>
@@ -2030,7 +2030,7 @@ function renderizarStatsLecturas_(ctx) {
           <div style="font-size:0.76rem; color:var(--cat-color-comics); font-weight:700; text-transform:uppercase; margin-bottom:6px; display:flex; align-items:center; gap:6px;">
             <span>${getHeroIcon("newspaper", "", 14)}</span> <span>${lblComics}</span>
           </div>
-          <div style="font-size:1.35rem; font-weight:800; color:var(--text); line-height:1.2;">${comics.length}</div>
+          <div style="font-size:1.35rem; font-weight:600; color:var(--text); line-height:1.2;">${comics.length}</div>
           <div style="font-size:0.75rem; color:var(--muted); margin-top:4px; display:flex; align-items:center; gap:4px;">
             <span>${lblNotaMedia}</span> <strong style="color:var(--star-active, #c8955a); display:inline-flex; align-items:center; gap:2px;">${getHeroIcon("star", "", 11)} ${avgComics}</strong>
           </div>
@@ -2039,7 +2039,7 @@ function renderizarStatsLecturas_(ctx) {
           <div style="font-size:0.76rem; color:var(--cat-color-mangas); font-weight:700; text-transform:uppercase; margin-bottom:6px; display:flex; align-items:center; gap:6px;">
             <span>${getHeroIcon("bookmark", "", 14)}</span> <span>${lblMangas}</span>
           </div>
-          <div style="font-size:1.35rem; font-weight:800; color:var(--text); line-height:1.2;">${mangas.length}</div>
+          <div style="font-size:1.35rem; font-weight:600; color:var(--text); line-height:1.2;">${mangas.length}</div>
           <div style="font-size:0.75rem; color:var(--muted); margin-top:4px; display:flex; align-items:center; gap:4px;">
             <span>${lblNotaMedia}</span> <strong style="color:var(--star-active, #c8955a); display:inline-flex; align-items:center; gap:2px;">${getHeroIcon("star", "", 11)} ${avgMangas}</strong>
           </div>

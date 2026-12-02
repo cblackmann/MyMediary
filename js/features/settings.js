@@ -2,6 +2,7 @@
 function cerrarModalConfiguracion() { if (typeof cerrarDropdownsConfig === 'function') cerrarDropdownsConfig(); guardarPreferenciasLocales(); document.getElementById('modal-configuracion').style.display = 'none'; }
 
 const CFG_FONT_LABELS = {
+  "'Instrument Sans', sans-serif": 'Instrument Sans',
   "'Lexend', sans-serif": 'Lexend',
   "'Plus Jakarta Sans', sans-serif": 'Plus Jakarta Sans',
   "'Inter', sans-serif": 'Inter',
@@ -243,10 +244,10 @@ function actualizarTarjetasVisualesConfig() {
   });
 
   // Selector desplegable de Tipografía
-  const curFont = userPrefs.font || "'Lexend', sans-serif";
+  const curFont = userPrefs.font || "'Instrument Sans', sans-serif";
   const fontLabelEl = document.getElementById('cfg-font-selected-label');
   if (fontLabelEl) {
-    fontLabelEl.textContent = CFG_FONT_LABELS[curFont] || 'Lexend';
+    fontLabelEl.textContent = CFG_FONT_LABELS[curFont] || 'Instrument Sans';
     fontLabelEl.style.fontFamily = curFont;
   }
   document.querySelectorAll('#menu-cfg-font .cfg-dropdown-item').forEach(btn => {

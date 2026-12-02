@@ -135,7 +135,7 @@ function actualizarTextosInterfaz() {
   const sizeLabels = document.querySelectorAll('#cfg-size-labels .size-line-lbl-btn');
   const sizeSamples = ['8px', '9.5px', '11px', '13px', '15px'];
   sizeLabels.forEach((btn, idx) => {
-    btn.innerHTML = `<span style="font-size:${sizeSamples[idx] || '15px'}; font-weight:800; display:inline-block; line-height:1;">Aa</span>`;
+    btn.innerHTML = `<span style="font-size:${sizeSamples[idx] || '15px'}; font-weight:600; display:inline-block; line-height:1;">Aa</span>`;
   });
 
   // 4 Temas y botones de modo
