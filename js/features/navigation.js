@@ -1928,12 +1928,6 @@ if (info.totalTemporadas) estado.seleccionado.totalSeasons = info.totalTemporada
 
 (function syncHomeFloatingActionsWithInicio() {
   function actualizarFabInicio() {
-    const vIni = document.getElementById('vista-inicio');
-    const fab = document.getElementById('home-floating-actions');
-    if (vIni && fab) {
-      const visible = vIni.style.display !== 'none';
-      fab.style.display = visible ? 'flex' : 'none';
-    }
     const vDisc = document.getElementById('vista-discover');
     const fabDisc = document.getElementById('discover-floating-actions');
     if (vDisc && fabDisc) {
