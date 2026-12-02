@@ -2584,19 +2584,12 @@ function renderizarListaAmigos(amigos) {
     const avgRating = a.stats && a.stats.promedio ? a.stats.promedio : '-';
     const emailEscaped = (a.email || '').replace(/'/g, "\\'");
     const nickEscaped = (a.nickname || '').replace(/'/g, "\\'");
-    const hasCustomImg = typeof a.portada === 'string' && (a.portada.startsWith('data:image/') || a.portada.startsWith('http://') || a.portada.startsWith('https://'));
-    let coverClass = '';
-    let coverStyle = '';
-    if (hasCustomImg) {
-      coverClass = 'has-custom-cover has-custom-image-cover';
-      coverStyle = `background-image: linear-gradient(rgba(0,0,0,0.48), rgba(0,0,0,0.78)), url('${a.portada.replace(/'/g, "\\'")}'); background-size: cover; background-position: center; border: 1.5px solid var(--accent);`;
-    } else {
-      let coverId = String(a.portada || 'predeterminada').trim().toLowerCase();
-      if (coverId.startsWith('cover-')) coverId = coverId.replace(/^cover-/, '');
-      const hasCustomCover = !!(coverId && coverId !== 'predeterminada');
-      coverClass = hasCustomCover ? `cover-${coverId} has-custom-cover` : '';
-      coverStyle = hasCustomCover ? '' : 'background:var(--card); border:1px solid var(--border);';
-    }
+    const validCovers = ['cinefilo', 'melomano', 'gamer', 'lector', 'superheroe', 'otaku'];
+    let coverId = String(a.portada || '').trim().toLowerCase();
+    if (coverId.startsWith('cover-')) coverId = coverId.replace(/^cover-/, '');
+    const hasCustomCover = validCovers.includes(coverId);
+    const coverClass = hasCustomCover ? `cover-${coverId} has-custom-cover` : '';
+    const coverStyle = hasCustomCover ? '' : 'background:var(--card); border:1px solid var(--border);';
 
     const songFav = a.cancionFavorita || null;
     const songPreview = (songFav && songFav.previewUrl) ? String(songFav.previewUrl).replace(/'/g, "\\'") : '';

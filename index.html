@@ -163,7 +163,7 @@
   <link rel="stylesheet" href="./vendor/flatpickr/flatpickr.dark.min.css">
   <link rel="stylesheet" href="./styles/base.css?v=384">
   <link rel="stylesheet" href="./styles/integrations.css?v=369">
-  <link rel="stylesheet" href="./styles/features.css?v=402">
+  <link rel="stylesheet" href="./styles/features.css?v=404">
   <link rel="stylesheet" href="./styles/modern-ui.css?v=391">
   <link rel="stylesheet" href="./styles/minimalist.css?v=369">
   <link rel="stylesheet" href="./styles/responsive.css?v=365">
@@ -1237,10 +1237,9 @@
       <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--bg); border:1px solid var(--border); border-radius:4px; padding:10px 14px; flex-wrap:wrap;">
         <div>
           <div style="font-size:0.86rem; color:var(--text); font-weight:700;" data-i18n="profile_cover_name">Fondo temático</div>
-          <div style="font-size:0.75rem; color:var(--muted);" data-i18n="profile_cover_sub">Espacio, Retro Arcade, Bosque o Castillo</div>
+          <div style="font-size:0.75rem; color:var(--muted);" data-i18n="profile_cover_sub">Cinéfilo, Melómano, Gamer, Lector, Superhéroe u Otaku</div>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" class="btn-today-pill" style="font-size:0.78rem; padding:6px 12px; margin:0;" onclick="document.getElementById('input-subir-portada-custom').click();" data-i18n="profile_cover_upload_btn">Subir Foto</button>
           <button type="button" class="btn-today-pill" style="font-size:0.78rem; padding:6px 12px; margin:0;" onclick="cerrarModalEditarPerfil(); abrirModalElegirPortada();" data-i18n="profile_cover_btn_change"><svg style="width:15px;height:15px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z"/></svg> Cambiar Portada</button>
         </div>
       </div>
@@ -1300,11 +1299,8 @@
     </div>
     <p style="font-size:0.83rem; color:var(--muted); margin-bottom:14px; line-height:1.4;" data-i18n="profile_cover_modal_desc">Elige un fondo temático para la tarjeta superior de tu perfil. Se guardará en tu cuenta y tus amigos también podrán admirarlo.</p>
 
-    <!-- Input invisible para subida de imagen de portada personalizada -->
-    <input type="file" id="input-subir-portada-custom" accept="image/*" style="display:none;" onchange="procesarSubidaPortadaCustom(this)">
-
     <div class="profile-covers-grid" id="profile-covers-options-list">
-      <!-- Opciones dinámicas: Portada personalizada, Subir foto, Predeterminada, Cosmos, Retro Arcade, Bosque y Castillo -->
+      <!-- Opciones dinámicas: Cinéfilo, Melómano, Gamer, Lector, Superhéroe, Otaku -->
     </div>
 
     <div class="modal-actions" style="margin-top:16px; justify-content:flex-end;">
@@ -3242,8 +3238,8 @@
   <script defer src="./js/core/pwa.js?v=332"></script>
   <script defer src="./js/core/supabase-api.js?v=402"></script>
   <script defer src="./js/features/auth.js"></script>
-  <script defer src="./js/features/profile.js?v=403"></script>
-  <script defer src="./js/features/friends.js?v=402"></script>
+  <script defer src="./js/features/profile.js?v=404"></script>
+  <script defer src="./js/features/friends.js?v=404"></script>
   <script defer src="./js/features/notifications.js?v=289"></script>
   <script defer src="./js/features/roulette.js?v=326"></script>
   <script defer src="./js/features/home.js?v=393"></script>

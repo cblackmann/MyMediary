@@ -256,89 +256,79 @@ function quitarFotoPersonalizada() {
 // ==========================================
 const PORTADAS_DISPONIBLES = [
  {
- id: 'predeterminada',
- nombre: 'Predeterminada',
- nombreEn: 'Default',
- icono: '✨',
- descripcion: 'Diseño limpio y sobrio adaptado al tema visual activo de Mediary.',
- descripcionEn: 'Clean and sleek design adapted to your active Mediary visual theme.',
- previewClass: 'cover-predeterminada',
- gradientePreview: 'linear-gradient(135deg, rgba(30,41,59,0.9), rgba(15,23,42,0.95))'
+ id: 'cinefilo',
+ nombre: 'Cinéfilo',
+ nombreEn: 'Cinephile',
+ icono: getHeroIcon('clapperboard'),
+ imagen: './assets/covers/cinefilo.jpg',
+ previewClass: 'cover-cinefilo'
  },
  {
- id: 'espacio',
- nombre: '1. Espacio & Cosmos',
- nombreEn: '1. Space & Cosmos',
- icono: '🌌',
- descripcion: 'Universo estelar profundo con nebulosa cósmica violeta/azul y constelaciones.',
- descripcionEn: 'Deep starry universe with violet/blue cosmic nebula and constellations.',
- previewClass: 'cover-espacio',
- gradientePreview: 'radial-gradient(ellipse at 30% 20%, rgba(168,85,247,0.45) 0%, transparent 60%), radial-gradient(ellipse at 80% 80%, rgba(56,189,248,0.4) 0%, transparent 55%), #050816'
+ id: 'melomano',
+ nombre: 'Melómano',
+ nombreEn: 'Music Lover',
+ icono: getHeroIcon('disc'),
+ imagen: './assets/covers/melomano.jpg',
+ previewClass: 'cover-melomano'
  },
  {
- id: 'arcade',
- nombre: '2. Gaming / Arcade Retro',
- nombreEn: '2. Retro Gaming / Arcade',
- icono: '🕹️',
- descripcion: 'Estética synthwave 80s con rejilla neón magenta y cian retro-futurista.',
- descripcionEn: '80s synthwave aesthetic with retro-futuristic magenta and cyan neon grid.',
- previewClass: 'cover-arcade',
- gradientePreview: 'linear-gradient(180deg, #130924 0%, #2a0845 55%, #f43f5e 100%)'
+ id: 'gamer',
+ nombre: 'Gamer',
+ nombreEn: 'Gamer',
+ icono: getHeroIcon('gamepad'),
+ imagen: './assets/covers/gamer.jpg',
+ previewClass: 'cover-gamer'
  },
  {
- id: 'bosque',
- nombre: '3. Bosque con Río',
- nombreEn: '3. Forest & River',
- icono: '🌲',
- descripcion: 'Naturaleza viva con follaje esmeralda profundo, destellos y agua cristalina.',
- descripcionEn: 'Vibrant nature with deep emerald foliage, sparkles, and crystal-clear water.',
- previewClass: 'cover-bosque',
- gradientePreview: 'linear-gradient(145deg, #06231a 0%, #0d4432 50%, #115e59 100%)'
+ id: 'lector',
+ nombre: 'Lector',
+ nombreEn: 'Reader',
+ icono: getHeroIcon('book'),
+ imagen: './assets/covers/lector.jpg',
+ previewClass: 'cover-lector'
  },
  {
- id: 'castillo',
- nombre: '4. Castillo de Fantasía',
- nombreEn: '4. Fantasy Castle',
- icono: '🏰',
- descripcion: 'Reino místico crepuscular con torres doradas, aurora y magia medieval.',
- descripcionEn: 'Mystic twilight kingdom with golden towers, aurora, and medieval magic.',
- previewClass: 'cover-castillo',
- gradientePreview: 'linear-gradient(140deg, #1a0b2e 0%, #3b135c 45%, #6b21a8 80%, #d97706 100%)'
+ id: 'superheroe',
+ nombre: 'Superhéroe',
+ nombreEn: 'Superhero',
+ icono: getHeroIcon('comic-boom'),
+ imagen: './assets/covers/superheroe.jpg',
+ previewClass: 'cover-superheroe'
+ },
+ {
+ id: 'otaku',
+ nombre: 'Otaku',
+ nombreEn: 'Otaku',
+ icono: getHeroIcon('manga'),
+ imagen: './assets/covers/otaku.jpg',
+ previewClass: 'cover-otaku'
  }
 ];
 
-function esPortadaImagenPersonalizada(cover) {
-  return typeof cover === 'string' && (cover.startsWith('data:image/') || cover.startsWith('http://') || cover.startsWith('https://'));
+function esPortadaValida(cover) {
+  return PORTADAS_DISPONIBLES.some(p => p.id === cover);
 }
 
 function obtenerPortadaActual() {
-  return perfilUsuario?.portada || perfilUsuario?.preferencias?.portada || perfilUsuario?.favoritos?.portada || 'predeterminada';
+  const raw = perfilUsuario?.portada || perfilUsuario?.preferencias?.portada || perfilUsuario?.favoritos?.portada || '';
+  return esPortadaValida(raw) ? raw : 'predeterminada';
 }
 
 function aplicarPortadaEnHeroCard(targetElId = 'perfil-hero-card', idCover = null) {
   const el = typeof targetElId === 'string' ? document.getElementById(targetElId) : targetElId;
   if (!el) return;
-  const cover = (idCover !== null && idCover !== undefined) ? idCover : obtenerPortadaActual();
+  const rawCover = (idCover !== null && idCover !== undefined) ? idCover : obtenerPortadaActual();
+  const cover = esPortadaValida(rawCover) ? rawCover : 'predeterminada';
   PORTADAS_DISPONIBLES.forEach(p => el.classList.remove(`cover-${p.id}`));
-  el.classList.remove('has-custom-cover', 'has-custom-image-cover');
+  el.classList.remove('cover-espacio', 'cover-arcade', 'cover-bosque', 'cover-castillo', 'cover-predeterminada', 'has-custom-cover', 'has-custom-image-cover');
+  el.style.backgroundImage = '';
+  el.style.backgroundSize = '';
+  el.style.backgroundPosition = '';
+  el.style.backgroundRepeat = '';
 
-  if (esPortadaImagenPersonalizada(cover)) {
-    el.classList.add('has-custom-cover', 'has-custom-image-cover');
-    el.style.backgroundImage = `linear-gradient(rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.72)), url("${cover}")`;
-    el.style.backgroundSize = 'cover';
-    el.style.backgroundPosition = 'center';
-    el.style.backgroundRepeat = 'no-repeat';
-  } else if (cover && cover !== 'predeterminada') {
-    el.style.backgroundImage = '';
-    el.style.backgroundSize = '';
-    el.style.backgroundPosition = '';
-    el.style.backgroundRepeat = '';
+  if (cover !== 'predeterminada') {
     el.classList.add(`cover-${cover}`, 'has-custom-cover');
   } else {
-    el.style.backgroundImage = '';
-    el.style.backgroundSize = '';
-    el.style.backgroundPosition = '';
-    el.style.backgroundRepeat = '';
     el.classList.add('cover-predeterminada');
   }
 }
@@ -411,58 +401,23 @@ function renderizarOpcionesPortadas() {
   const c = document.getElementById('profile-covers-options-list');
   if (!c) return;
   const actual = obtenerPortadaActual();
-  const esCustom = esPortadaImagenPersonalizada(actual);
-
-  let customActiveHtml = '';
-  if (esCustom) {
-    customActiveHtml = `
-      <div class="cover-option-card active selected has-custom-image-cover" style="grid-column: 1 / -1; margin-bottom: 8px;">
-        <div class="cover-preview-stage" style="background: linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.65)), url('${actual}') center/cover no-repeat; min-height: 90px; border-radius: 4px; position:relative;">
-          <div class="cover-selected-badge">${tLang('✓ Activa', '✓ Active')}</div>
-        </div>
-        <div class="cover-meta-wrap" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <div>
-            <strong class="cover-name-txt" data-i18n="profile_cover_custom_title">${tLang('Portada personalizada', 'Custom Cover')}</strong>
-            <p class="cover-desc-txt" data-i18n="profile_cover_custom_desc">${tLang('Tu foto subida para la tarjeta superior de tu perfil.', 'Your uploaded photo for your profile header card.')}</p>
-          </div>
-          <div style="display:flex; gap:8px;">
-            <button type="button" class="btn-today-pill" style="font-size:0.75rem; padding:4px 10px; margin:0;" onclick="document.getElementById('input-subir-portada-custom').click()" data-i18n="btn_change_photo">${tLang('Cambiar', 'Change')}</button>
-            <button type="button" class="btn-modal-cancel" style="font-size:0.75rem; padding:4px 10px; border-color:rgba(239,68,68,0.4); color:#f87171;" onclick="quitarPortadaPersonalizada()" data-i18n="profile_cover_remove_btn">${tLang('Quitar portada', 'Remove cover')}</button>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  const uploadCtaHtml = `
-    <div class="cover-option-card cover-upload-card" onclick="document.getElementById('input-subir-portada-custom').click()" style="cursor:pointer; border:1.5px dashed var(--accent); background:rgba(var(--accent-rgb, 56,189,248), 0.05); transition:all 0.18s ease; ${esCustom ? 'display:none;' : ''}">
-      <div class="cover-preview-stage" style="background:linear-gradient(135deg, rgba(var(--accent-rgb, 56,189,248), 0.15), rgba(99,102,241,0.15)); display:grid; place-items:center; min-height:85px;">
-        <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;color:var(--accent);"><path d="M12 16.5V9.75m0 0 3 3m-3-3-3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.233-2.33 3 3 0 0 1 3.758 3.848A3.752 3.752 0 0 1 18 19.5H6.75Z"/></svg>
-      </div>
-      <div class="cover-meta-wrap">
-        <strong class="cover-name-txt" style="color:var(--accent);" data-i18n="profile_cover_upload_action">${tLang('Subir foto personalizada', 'Upload custom photo')}</strong>
-        <p class="cover-desc-txt" data-i18n="profile_cover_upload_hint">${tLang('Sube una imagen desde tu dispositivo (JPG, PNG o WebP)', 'Upload an image from your device (JPG, PNG or WebP)')}</p>
-      </div>
-    </div>
-  `;
 
   const presetsHtml = PORTADAS_DISPONIBLES.map(p => {
-    const isAct = (!esCustom && p.id === actual);
+    const isAct = p.id === actual;
     return `
       <div class="cover-option-card ${isAct ? 'active selected' : ''}" onclick="seleccionarPortadaPerfil('${p.id}')">
-        <div class="cover-preview-stage ${p.previewClass}" style="background:${p.gradientePreview};">
-          <div style="font-size:1.85rem; text-shadow:0 2px 8px rgba(0,0,0,0.6);">${p.icono}</div>
+        <div class="cover-preview-stage ${p.previewClass}" style="background-image:linear-gradient(rgba(8,10,14,0.22), rgba(8,10,14,0.52)), url('${p.imagen}'); background-size:cover; background-position:center; min-height:92px;">
+          <div style="color:#ffffff; filter:drop-shadow(0 2px 6px rgba(0,0,0,0.85));">${p.icono}</div>
           ${isAct ? `<div class="cover-selected-badge">${tLang('✓ Activa', '✓ Active')}</div>` : ''}
         </div>
         <div class="cover-meta-wrap">
           <strong class="cover-name-txt">${tLang(p.nombre, p.nombreEn)}</strong>
-          <p class="cover-desc-txt">${tLang(p.descripcion, p.descripcionEn)}</p>
         </div>
       </div>
     `;
   }).join('');
 
-  c.innerHTML = customActiveHtml + uploadCtaHtml + presetsHtml;
+  c.innerHTML = presetsHtml;
 }
 
 function seleccionarPortadaPerfil(idCover) {
