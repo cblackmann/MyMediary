@@ -613,8 +613,8 @@ async function toggleLikeResenaAmigo(regId, amigoEmail, btnEl) {
     const heart = el.querySelector('.like-heart-icon');
     const counter = el.querySelector('.like-counter');
     const text = el.querySelector('.like-text');
-    if (heart) heart.innerHTML = ahoraLikeado ? getHeroIcon('heart', 'active-liked', 16) : getHeroIcon('heart', '', 16);
-    if (counter) counter.textContent = count > 0 ? count : '';
+    if (heart) heart.innerHTML = ahoraLikeado ? getHeroIcon('heart', 'active-liked', 18) : getHeroIcon('heart', '', 18);
+    if (counter) counter.textContent = count > 1 ? count : '';
     if (text) text.textContent = ahoraLikeado ? (l === 'en' ? 'Liked' : 'Te gusta') : (l === 'en' ? 'Like' : 'Me gusta');
     if (ahoraLikeado) {
       el.classList.remove('like-pop-anim');
@@ -953,12 +953,58 @@ function usuarioYaTieneObra(it) {
   return Boolean(enWl);
 }
 
+function obtenerTimestampActividadAmigoFeed_(it) {
+  if (!it) return 0;
+  const fFin = it.fechaFin || it.fecha_fin;
+  const fIni = it.fechaInicio || it.fecha_inicio;
+  const enProg = fFin && typeof esEnProgresoTexto === 'function' && esEnProgresoTexto(fFin);
+  const tFin = (fFin && fFin !== 'Sin fecha' && !enProg && typeof timestampDeFecha === 'function') ? timestampDeFecha(fFin) : 0;
+  const tIni = (fIni && fIni !== 'Sin fecha' && typeof timestampDeFecha === 'function') ? timestampDeFecha(fIni) : 0;
+  const tReg = tFin || tIni || 0;
+  const tCre = it.createdAt ? new Date(it.createdAt).getTime() : 0;
+  if (tReg > 0 && tCre > 0) {
+    const dReg = new Date(tReg);
+    const dCre = new Date(tCre);
+    if (dReg.getFullYear() === dCre.getFullYear() && dReg.getMonth() === dCre.getMonth() && dReg.getDate() === dCre.getDate()) {
+      return tCre;
+    }
+  }
+  return tReg || tCre || 0;
+}
+
+function obtenerIconoSubcatFeed_(it, catIcon) {
+  const cat = it.categoria || '';
+  const subRaw = String(it.subcategoria || '').trim().toLowerCase();
+  const subs = (typeof CONFIG !== 'undefined' && CONFIG[cat]?.subs) ? CONFIG[cat].subs : [];
+  if (subs.length && subRaw) {
+    const exact = subs.find(s => !s.esWatchlist && (String(s.id).toLowerCase() === subRaw || String(s.nombre).toLowerCase() === subRaw));
+    if (exact && exact.emoji) return exact.emoji;
+  }
+  if (subRaw.includes('temporada') || subRaw.includes('season') || /\[S\d+\]/i.test(it.titulo || '')) return getHeroIcon('rectangle-stack');
+  if (subRaw.includes('serie') && cat === 'Documentales') return getHeroIcon('docuseries');
+  if (subRaw.includes('docuserie')) return getHeroIcon('docuseries');
+  if (subRaw.includes('serie')) return getHeroIcon('tv-check');
+  if (subRaw.includes('corto') || subRaw.includes('short')) return getHeroIcon('short-film');
+  if (subRaw.includes('pelicul') || subRaw.includes('películ') || subRaw.includes('movie')) return getHeroIcon('clapperboard');
+  if (subRaw.includes('concierto') || subRaw.includes('concert')) return getHeroIcon('ticket');
+  if (subRaw.includes('artista') || subRaw.includes('grupo') || subRaw.includes('artist')) return getHeroIcon('microphone');
+  if (subRaw.includes('disco') || subRaw.includes('album') || subRaw.includes('álbum')) return getHeroIcon('disc');
+  if (subRaw.includes('comic') || subRaw.includes('cómic')) return getHeroIcon('comic-boom');
+  if (subRaw.includes('manga')) return getHeroIcon('manga');
+  if (subRaw.includes('libro') || subRaw.includes('book')) return getHeroIcon('book');
+  if (subRaw.includes('juego') || subRaw.includes('game')) return getHeroIcon('gamepad');
+  if (subs.length && subs[0] && !subs[0].esWatchlist && subs[0].emoji) return subs[0].emoji;
+  return catIcon;
+}
+
 function renderizarFeedAmigos() {
   const contenedor = document.getElementById('lista-feed-amigos');
   if (!contenedor) return;
   const l = userPrefs.lang || 'es';
   const filtro = estado.amigosFeedFiltro || 'todas';
-  const todos = (estado.amigosFeedCache || []).filter(it => !esItemCancionMusica(it) && !String(it.id || '').startsWith('sp_rec_') && it.subcategoria !== 'Canciones' && (typeof esActividadAmigoReciente === 'function' ? esActividadAmigoReciente(it, 60) : true));
+  const todos = (estado.amigosFeedCache || [])
+    .filter(it => !esItemCancionMusica(it) && !String(it.id || '').startsWith('sp_rec_') && it.subcategoria !== 'Canciones' && (typeof esActividadAmigoReciente === 'function' ? esActividadAmigoReciente(it, 60) : true))
+    .sort((a, b) => obtenerTimestampActividadAmigoFeed_(b) - obtenerTimestampActividadAmigoFeed_(a));
   const items = todos.filter(it => filtro === 'todas' || it.categoria === filtro).slice(0, 50);
 
   if (!todos.length) {
@@ -986,8 +1032,11 @@ function renderizarFeedAmigos() {
 
   contenedor.innerHTML = items.map((it, idx) => {
     const frase = generarFraseActividadAmigo(it, l);
-    const timeStr = formatearTiempoRelativoFeed(it.createdAt || it.fechaFin || it.fechaInicio, l);
     const enProg = esEnProgresoTexto(it.fechaFin);
+    const fechaMostrar = (!enProg && it.fechaFin && it.fechaFin !== 'Sin fecha')
+      ? it.fechaFin
+      : ((it.fechaInicio && it.fechaInicio !== 'Sin fecha') ? it.fechaInicio : it.createdAt);
+    const timeStr = formatearTiempoRelativoFeed(fechaMostrar, l);
     const avatarHtml = it.amigoAvatar && (it.amigoAvatar.startsWith('http') || it.amigoAvatar.startsWith('data:'))
       ? `<img loading="lazy" decoding="async" src="${it.amigoAvatar}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;">`
       : `<span>${it.amigoAvatar || '🦊'}</span>`;
@@ -1008,7 +1057,7 @@ function renderizarFeedAmigos() {
 
     let ratingTimeHtml = '';
     if (enProg) {
-      ratingTimeHtml = `<div class="feed-card-rating-row"><span class="feed-status-inprog-text">${obtenerTextoEnProgreso(it.categoria, it.subcategoria)}</span>${horasLimpia ? `<span class="feed-card-hours">${getHeroIcon('clock', '', 12)} ${horasLimpia}</span>` : ''}</div>`;
+      ratingTimeHtml = `<div class="feed-card-rating-row"><span class="feed-status-inprog-text"><span class="feed-status-inprog-dot"></span><span>${obtenerTextoEnProgreso(it.categoria, it.subcategoria)}</span></span>${horasLimpia ? `<span class="feed-card-hours">${getHeroIcon('clock', '', 12)} ${horasLimpia}</span>` : ''}</div>`;
     } else if (califNum > 0 || horasLimpia) {
       ratingTimeHtml = `
         <div class="feed-card-rating-row">
@@ -1023,7 +1072,7 @@ function renderizarFeedAmigos() {
     const likeBtnHtml = `
       <button type="button" class="btn-like-resena feed-right-like-btn ${isLiked ? 'liked' : ''}" data-like-id="${it.id}" onclick="event.stopPropagation(); toggleLikeResenaAmigo('${it.id}', '${escHtmlFeed_(it.userEmail)}', this)" title="${isLiked ? (l === 'en' ? 'Unlike review' : 'Ya no me gusta') : (l === 'en' ? 'Like review' : 'Me gusta la reseña')}">
         <span class="like-heart-icon">${isLiked ? getHeroIcon('heart', 'active-liked', 18) : getHeroIcon('heart', '', 18)}</span>
-        ${likeCount > 0 ? `<span class="like-counter">${likeCount}</span>` : `<span class="like-counter"></span>`}
+        <span class="like-counter">${likeCount > 1 ? likeCount : ''}</span>
       </button>
     `;
 
@@ -1068,10 +1117,10 @@ function renderizarFeedAmigos() {
       </button>
     `;
 
-    const subCfgMatch = (typeof CONFIG !== 'undefined' && CONFIG[it.categoria]?.subcategorias)
-      ? CONFIG[it.categoria].subcategorias.find(s => s.id === it.subcategoria || s.nombre === it.subcategoria)
-      : null;
-    const subIconHtml = (subCfgMatch && subCfgMatch.emoji) ? subCfgMatch.emoji : catIcon;
+    const subIconHtml = obtenerIconoSubcatFeed_(it, catIcon);
+    const rwIconHtml = it.esRewatch
+      ? `<span class="feed-rewatch-icon" title="${typeof t === 'function' ? t('badge_rewatch') : 'Rewatch'}">${getHeroIcon('rewatch', '', 14)}</span>`
+      : '';
 
     return `
       <div class="amigo-feed-row">
@@ -1095,7 +1144,7 @@ function renderizarFeedAmigos() {
             <span class="home-en-progreso-subcat-icon-overlay" title="${escHtmlFeed_(subNom || catNom)}">${subIconHtml}</span>
           </div>
           <div class="feed-card-info">
-            <div class="feed-card-title">${escHtmlFeed_(it.titulo)}${it.esRewatch ? ` <span class="feed-rewatch-tag">↺</span>` : ''}</div>
+            <div class="feed-card-title">${escHtmlFeed_(it.titulo)}${rwIconHtml}</div>
             ${it.subtitulo && it.subtitulo !== it.titulo ? `<div class="feed-card-subtitle">${escHtmlFeed_(it.subtitulo)}</div>` : ''}
             ${creatorYearTxt ? `<div class="feed-card-meta">${creatorYearTxt}</div>` : ''}
             ${ratingTimeHtml}
@@ -1111,7 +1160,9 @@ function renderizarFeedAmigos() {
   }).join('');
 }
 function agregarFeedItemAWatchlist(idx, btnEl) {
-  const todos = (estado.amigosFeedCache || []).filter(it => !esItemCancionMusica(it) && !String(it.id || '').startsWith('sp_rec_') && it.subcategoria !== 'Canciones' && (typeof esActividadAmigoReciente === 'function' ? esActividadAmigoReciente(it, 60) : true));
+  const todos = (estado.amigosFeedCache || [])
+    .filter(it => !esItemCancionMusica(it) && !String(it.id || '').startsWith('sp_rec_') && it.subcategoria !== 'Canciones' && (typeof esActividadAmigoReciente === 'function' ? esActividadAmigoReciente(it, 60) : true))
+    .sort((a, b) => obtenerTimestampActividadAmigoFeed_(b) - obtenerTimestampActividadAmigoFeed_(a));
   const filtro = estado.amigosFeedFiltro || 'todas';
   const items = todos.filter(it => filtro === 'todas' || it.categoria === filtro).slice(0, 50);
   const it = items[idx];
@@ -1138,43 +1189,41 @@ function esActividadAmigoReciente(it, maxDias = 10) {
   const maxMs = maxDias * 24 * 60 * 60 * 1000;
   const ahora = Date.now();
 
-  // 1. Verificar fecha de término/completado (fechaFin)
   const fFin = it.fechaFin || it.fecha_fin;
+  const fIni = it.fechaInicio || it.fecha_inicio;
+
+  // 1. Si tiene fecha de término/completado (fechaFin)
   if (fFin && fFin !== 'Sin fecha') {
     if (typeof esEnProgresoTexto === 'function' && esEnProgresoTexto(fFin)) {
-      const fIni = it.fechaInicio || it.fecha_inicio;
       if (fIni && fIni !== 'Sin fecha') {
         const tIni = (typeof timestampDeFecha === 'function') ? timestampDeFecha(fIni) : 0;
-        if (tIni > 0 && (ahora - tIni > maxMs * 3)) return false;
+        if (tIni > 0) {
+          const diffIni = ahora - tIni;
+          return diffIni >= -86400000 && diffIni <= maxMs * 3;
+        }
       }
-      if (it.createdAt) {
-        const tCre = new Date(it.createdAt).getTime();
-        if (!isNaN(tCre) && (ahora - tCre > maxMs * 3)) return false;
-      }
-      return true;
+      return false;
     }
     const tFin = (typeof timestampDeFecha === 'function') ? timestampDeFecha(fFin) : 0;
     if (tFin > 0) {
       const diff = ahora - tFin;
-      // Si la fecha consumida fue hace más de maxDias (ej: 1 mes atrás o 2022), NO es reciente
-      if (diff < -86400000 || diff > maxMs) return false;
-    } else {
-      const mYear = String(fFin).match(/\b(19\d{2}|20\d{2})\b/);
-      if (mYear && Number(mYear[1]) < new Date().getFullYear()) return false;
+      return diff >= -86400000 && diff <= maxMs;
     }
+    const mYear = String(fFin).match(/\b(19\d{2}|20\d{2})\b/);
+    if (mYear && Number(mYear[1]) < new Date().getFullYear()) return false;
+    return false;
   }
 
-  // 2. Verificar fecha de inicio si no hubo fecha de término
-  const fIni = it.fechaInicio || it.fecha_inicio;
-  if ((!fFin || fFin === 'Sin fecha') && fIni && fIni !== 'Sin fecha') {
+  // 2. Si no tiene fecha de término, verificar fecha de inicio (fechaInicio)
+  if (fIni && fIni !== 'Sin fecha') {
     const tIni = (typeof timestampDeFecha === 'function') ? timestampDeFecha(fIni) : 0;
     if (tIni > 0) {
       const diff = ahora - tIni;
-      if (diff < -86400000 || diff > maxMs) return false;
-    } else {
-      const mYear = String(fIni).match(/\b(19\d{2}|20\d{2})\b/);
-      if (mYear && Number(mYear[1]) < new Date().getFullYear()) return false;
+      return diff >= -86400000 && diff <= maxMs;
     }
+    const mYear = String(fIni).match(/\b(19\d{2}|20\d{2})\b/);
+    if (mYear && Number(mYear[1]) < new Date().getFullYear()) return false;
+    return false;
   }
 
   // 3. Verificar propiedad fecha genérica si existe
@@ -1182,32 +1231,11 @@ function esActividadAmigoReciente(it, maxDias = 10) {
     const tF = (typeof timestampDeFecha === 'function') ? timestampDeFecha(it.fecha) : 0;
     if (tF > 0) {
       const diff = ahora - tF;
-      if (diff < -86400000 || diff > maxMs) return false;
+      return diff >= -86400000 && diff <= maxMs;
     }
   }
 
-  // 4. Verificar fecha de registro en la base de datos (createdAt)
-  if (it.createdAt) {
-    const tCre = new Date(it.createdAt).getTime();
-    if (!isNaN(tCre)) {
-      const diffCre = ahora - tCre;
-      if (diffCre > maxMs * 1.5) return false;
-    }
-  }
-
-  // 5. Si no tiene ninguna fecha de consumo indicada
-  if ((!fFin || fFin === 'Sin fecha') && (!fIni || fIni === 'Sin fecha')) {
-    if (it.createdAt) {
-      const tCre = new Date(it.createdAt).getTime();
-      if (!isNaN(tCre)) {
-        const diffCre = ahora - tCre;
-        if (diffCre >= 0 && diffCre <= maxMs) return true;
-      }
-    }
-    return false;
-  }
-
-  return true;
+  return false;
 }
 const esFechaDeUltimaSemana = esActividadAmigoReciente;
 window.esActividadAmigoReciente = esActividadAmigoReciente;

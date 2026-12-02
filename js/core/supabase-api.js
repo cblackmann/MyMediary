@@ -2357,11 +2357,24 @@ async obtenerFeedAmigos(userEmail, limite = 100) {
 
     const allResults = await Promise.all(feedPromises);
     const feed = allResults.flat();
-    feed.sort((a, b) => {
-      const tA = a.createdAt ? new Date(a.createdAt).getTime() : timestampDeFecha(a.fechaFin || a.fechaInicio);
-      const tB = b.createdAt ? new Date(b.createdAt).getTime() : timestampDeFecha(b.fechaFin || b.fechaInicio);
-      return (tB || 0) - (tA || 0);
-    });
+    const getFeedSortTs_ = (x) => {
+      const fFin = x.fechaFin;
+      const fIni = x.fechaInicio;
+      const enProg = fFin && typeof esEnProgresoTexto === 'function' && esEnProgresoTexto(fFin);
+      const tFin = (fFin && fFin !== 'Sin fecha' && !enProg) ? timestampDeFecha(fFin) : 0;
+      const tIni = (fIni && fIni !== 'Sin fecha') ? timestampDeFecha(fIni) : 0;
+      const tReg = tFin || tIni || 0;
+      const tCre = x.createdAt ? new Date(x.createdAt).getTime() : 0;
+      if (tReg > 0 && tCre > 0) {
+        const dReg = new Date(tReg);
+        const dCre = new Date(tCre);
+        if (dReg.getFullYear() === dCre.getFullYear() && dReg.getMonth() === dCre.getMonth() && dReg.getDate() === dCre.getDate()) {
+          return tCre;
+        }
+      }
+      return tReg || tCre || 0;
+    };
+    feed.sort((a, b) => getFeedSortTs_(b) - getFeedSortTs_(a));
 
     const liveData = (typeof SERVER_API.extraerActividadEnVivoDePerfiles_ === 'function')
       ? SERVER_API.extraerActividadEnVivoDePerfiles_(amigosEmails, amigosMap)

@@ -2784,9 +2784,9 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
 }
 
 .amigo-feed-row .feed-card-poster-wrap {
-  width: 104px;
-  min-width: 104px;
-  height: 152px;
+  width: 84px;
+  min-width: 84px;
+  height: 124px;
 }
 
 .amigo-feed-row .feed-card-info {
@@ -2802,6 +2802,17 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
   font-weight: 700;
   color: var(--text);
   line-height: 1.25;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.amigo-feed-row .feed-rewatch-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+  flex-shrink: 0;
 }
 
 .amigo-feed-row .feed-card-subtitle {
@@ -2831,9 +2842,21 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
 }
 
 .amigo-feed-row .feed-status-inprog-text {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #10b981;
+  letter-spacing: 0.01em;
+}
+
+.amigo-feed-row .feed-status-inprog-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  flex-shrink: 0;
 }
 
 .amigo-feed-row .feed-card-hours {
@@ -2894,11 +2917,19 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
   color: var(--muted);
 }
 
+.btn-like-resena.liked .like-heart-icon svg,
+.feed-right-like-btn.liked .like-heart-icon svg,
+svg.active-liked {
+  fill: #ef4444 !important;
+  stroke: #ef4444 !important;
+  color: #ef4444 !important;
+}
+
 @media (max-width: 600px) {
   .amigo-feed-row .feed-card-poster-wrap {
-    width: 88px;
-    min-width: 88px;
-    height: 130px;
+    width: 74px;
+    min-width: 74px;
+    height: 110px;
   }
 }
 
