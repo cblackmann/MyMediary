@@ -837,7 +837,10 @@ function abrirModalNuevaLecturaRapida() {
   const inpSearch = document.getElementById('nueva-lectura-search-input');
   if (inpSearch) inpSearch.value = '';
   const resBox = document.getElementById('nueva-lectura-search-results');
-  if (resBox) resBox.innerHTML = '';
+  if (resBox) {
+    resBox.innerHTML = '';
+    resBox.style.display = 'none';
+  }
   _nuevaLecturaResultadosCache = [];
 
   const hoyStr = (typeof obtenerFechaHoyStr === 'function') ? obtenerFechaHoyStr() : `${String(new Date().getDate()).padStart(2, '0')}/${String(new Date().getMonth() + 1).padStart(2, '0')}/${new Date().getFullYear()}`;
@@ -850,13 +853,19 @@ function abrirModalNuevaLecturaRapida() {
   }
 
   const modal = document.getElementById('modal-nueva-lectura-rapida');
-  if (modal) modal.style.display = 'flex';
+  if (modal) {
+    const box = modal.querySelector('.modal-box');
+    if (box) box.style.overflow = 'visible';
+    modal.style.display = 'flex';
+  }
   if (inpSearch) setTimeout(() => inpSearch.focus(), 60);
 }
 window.abrirModalNuevaLecturaRapida = abrirModalNuevaLecturaRapida;
 
 function cerrarModalNuevaLecturaRapida() {
   clearTimeout(_nuevaLecturaSearchTimer);
+  const resBox = document.getElementById('nueva-lectura-search-results');
+  if (resBox) resBox.style.display = 'none';
   const modal = document.getElementById('modal-nueva-lectura-rapida');
   if (modal) modal.style.display = 'none';
 }
@@ -877,7 +886,7 @@ function seleccionarCatNuevaLecturaRapida(sub) {
   const texto = (isEn ? mapEn[sub] : mapEs[sub]) || (isEn ? 'Search reading' : 'Buscar lectura');
   if (lbl) lbl.textContent = texto + ':';
   if (inp) {
-    inp.placeholder = texto + '...';
+    inp.placeholder = isEn ? 'Search title in real time...' : 'Buscar título en tiempo real...';
     if (inp.value.trim().length >= 2) {
       buscarNuevaLecturaRapida(inp.value);
     }
@@ -892,6 +901,7 @@ function buscarNuevaLecturaRapida(q) {
   const query = String(q || '').trim();
   if (query.length < 2) {
     resBox.innerHTML = '';
+    resBox.style.display = 'none';
     _nuevaLecturaResultadosCache = [];
     return;
   }
@@ -899,14 +909,28 @@ function buscarNuevaLecturaRapida(q) {
   const isEn = (typeof userPrefs !== 'undefined' && userPrefs?.lang === 'en');
   const subEl = document.getElementById('nueva-lectura-subcat');
   const subcategoria = subEl ? subEl.value : 'Libros';
+  const qClean = query.toLowerCase();
+  const cacheKey = `Lecturas_${subcategoria}_${qClean}`;
 
-  resBox.innerHTML = `<div class="reading-pick-empty" style="border-style:solid;">${isEn ? 'Searching...' : 'Buscando...'}</div>`;
+  if (typeof _CLIENT_SEARCH_CACHE !== 'undefined' && _CLIENT_SEARCH_CACHE.has(cacheKey)) {
+    renderizarResultadosNuevaLecturaRapida(_CLIENT_SEARCH_CACHE.get(cacheKey), subcategoria, query);
+    return;
+  }
+
+  if (resBox.style.display !== 'block') {
+    resBox.innerHTML = `<div style="padding:14px; color:var(--muted); font-size:.9rem;">${isEn ? 'Searching...' : 'Buscando...'}</div>`;
+    resBox.style.display = 'block';
+  }
 
   const reqId = ++_nuevaLecturaSearchReqId;
   _nuevaLecturaSearchTimer = setTimeout(() => {
     const handleItems = (items) => {
       if (reqId !== _nuevaLecturaSearchReqId) return;
-      renderizarResultadosNuevaLecturaRapida(Array.isArray(items) ? items : [], subcategoria);
+      const list = Array.isArray(items) ? items : [];
+      if (list.length && typeof _CLIENT_SEARCH_CACHE !== 'undefined' && _CLIENT_SEARCH_CACHE.size < 400) {
+        _CLIENT_SEARCH_CACHE.set(cacheKey, list);
+      }
+      renderizarResultadosNuevaLecturaRapida(list, subcategoria, query);
     };
 
     if (typeof google !== 'undefined' && google.script?.run?.buscarEnServidor) {
@@ -916,48 +940,59 @@ function buscarNuevaLecturaRapida(q) {
     } else {
       handleItems([]);
     }
-  }, 180);
+  }, 90);
 }
 window.buscarNuevaLecturaRapida = buscarNuevaLecturaRapida;
 
-function renderizarResultadosNuevaLecturaRapida(items, subcategoria) {
+function abrirRegistroManualDesdeNuevaLectura(query) {
+  const subEl = document.getElementById('nueva-lectura-subcat');
+  const subcategoria = subEl ? subEl.value : 'Libros';
+  cerrarModalNuevaLecturaRapida();
+  cerrarModalQueLeisteHoy(false);
+  if (typeof cambiarCat === 'function') {
+    cambiarCat('Lecturas', subcategoria);
+  }
+  setTimeout(() => {
+    if (typeof abrirModalIngresoManual === 'function') {
+      abrirModalIngresoManual(query || '');
+    }
+  }, 150);
+}
+window.abrirRegistroManualDesdeNuevaLectura = abrirRegistroManualDesdeNuevaLectura;
+
+function renderizarResultadosNuevaLecturaRapida(items, subcategoria, query = '') {
   const resBox = document.getElementById('nueva-lectura-search-results');
   if (!resBox) return;
   const isEn = (typeof userPrefs !== 'undefined' && userPrefs?.lang === 'en');
   _nuevaLecturaResultadosCache = items || [];
+  resBox.innerHTML = '';
 
   if (!items || items.length === 0) {
-    resBox.innerHTML = `<div class="reading-pick-empty">${isEn ? 'No results found.' : 'No se encontraron resultados.'}</div>`;
+    const safeQ = String(query || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    const lblManual = (typeof t === 'function') ? t('btn_manual') : (isEn ? 'Manual entry' : 'Ingreso manual');
+    const icoManual = (typeof getHeroIcon === 'function') ? getHeroIcon('pencil-square', '', 14) : '✏️';
+    resBox.innerHTML = `<div style="padding:14px; color:var(--muted); font-size:.9rem; text-align:center;">${isEn ? 'No matches found.' : 'No se encontraron coincidencias.'}<br><button type="button" class="btn-action-manual" style="margin-top:8px;" onclick="abrirRegistroManualDesdeNuevaLectura('${safeQ}')">${icoManual} ${lblManual}</button></div>`;
+    resBox.style.display = 'block';
     return;
   }
 
-  const metaCol = (typeof obtenerMetaColorCategoria === 'function') ? obtenerMetaColorCategoria('Lecturas', subcategoria) : null;
-  const color = metaCol ? metaCol.colorVar : 'var(--accent)';
-
-  resBox.innerHTML = items.slice(0, 15).map((it, idx) => {
-    const tit = it.tituloOriginal || it.titulo || (isEn ? 'Untitled' : 'Sin título');
-    const cr = it.creador || '';
-    const anio = it.anio || '';
-    const metaStr = [cr, anio].filter(Boolean).join(' · ');
-    const safeTit = String(tit).replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    const safeMeta = String(metaStr).replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const posterHtml = it.poster
-      ? `<img class="reading-pick-poster" src="${String(it.poster).replace(/"/g, '&quot;')}" alt="" loading="lazy" onerror="this.style.display='none'">`
-      : `<div class="reading-pick-poster-ph">📖</div>`;
-
-    return `
-      <button type="button" class="reading-pick-item" onclick="seleccionarNuevaLecturaDeBuscador(${idx})">
-        ${posterHtml}
-        <div class="reading-pick-info">
-          <div class="reading-pick-title">${safeTit}</div>
-          <div class="reading-pick-meta">
-            <span class="reading-pick-dot" style="background:${color};"></span>
-            <span>${safeMeta || subcategoria}</span>
-          </div>
-        </div>
-      </button>
-    `;
-  }).join('');
+  const frag = document.createDocumentFragment();
+  items.forEach((it, idx) => {
+    const d = document.createElement('div');
+    d.className = 'result-item';
+    const crVal = (typeof esCreadorValido === 'function' ? esCreadorValido(it.creador, 'Lecturas', subcategoria) : it.creador) ? String(it.creador).trim() : '';
+    const metaCr = [crVal, it.anio ? '(' + it.anio + ')' : ''].filter(Boolean).join(' ');
+    const posterSrc = it.poster || "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='45' height='65' fill='%23334155'><rect width='100%' height='100%'/></svg>";
+    const badgeAmigo = (typeof obtenerBadgeAmigoActividad === 'function') ? obtenerBadgeAmigoActividad(it.tituloOriginal || it.titulo, 'Lecturas') : '';
+    d.innerHTML = `<img class="result-thumb" loading="lazy" src="${posterSrc}" onerror="this.onerror=null;this.src='data:image/svg+xml,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'45\\' height=\\'65\\' fill=\\'%23334155\\'><rect width=\\'100%\\' height=\\'100%\\'/></svg>'"><div style="flex:1;"><div style="font-weight:600;">${it.tituloOriginal || it.titulo || ''}</div>${it.tituloIngles ? `<div style="font-size:.78rem; color:var(--muted); font-style:italic;">(${it.tituloIngles})</div>` : ''}<div style="font-size:.8rem; color:var(--muted);">${metaCr}</div>${badgeAmigo}</div>`;
+    d.onclick = e => {
+      e.stopPropagation();
+      seleccionarNuevaLecturaDeBuscador(idx);
+    };
+    frag.appendChild(d);
+  });
+  resBox.appendChild(frag);
+  resBox.style.display = 'block';
 }
 
 function seleccionarNuevaLecturaDeBuscador(idx) {

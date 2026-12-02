@@ -2572,14 +2572,13 @@
 
     <div class="form-group" style="margin-bottom:8px;">
       <label for="nueva-lectura-search-input" id="lbl-nueva-lectura-search">Buscar libro:</label>
-      <input type="search" id="nueva-lectura-search-input" class="search-input" placeholder="Buscar libro..." oninput="buscarNuevaLecturaRapida(this.value)" autocomplete="off">
+      <div class="search-box" style="width:100%;">
+        <input type="search" id="nueva-lectura-search-input" class="search-input" placeholder="Buscar título en tiempo real..." oninput="buscarNuevaLecturaRapida(this.value)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" data-1p-ignore="true" data-bwignore="true">
+        <div id="nueva-lectura-search-results" class="search-results"></div>
+      </div>
     </div>
 
-    <div id="nueva-lectura-search-results" class="reading-pick-list" style="max-height:38vh;">
-      <!-- Resultados del buscador -->
-    </div>
-
-    <div class="modal-actions" style="margin-top:12px; justify-content:flex-end;">
+    <div class="modal-actions" style="margin-top:16px; justify-content:flex-end;">
       <button type="button" class="btn-modal-cancel" onclick="cerrarModalNuevaLecturaRapida()">Cancelar</button>
     </div>
   </div>
@@ -3238,7 +3237,7 @@
   <script defer src="./js/features/friends.js?v=336"></script>
   <script defer src="./js/features/notifications.js?v=289"></script>
   <script defer src="./js/features/roulette.js?v=326"></script>
-  <script defer src="./js/features/home.js?v=356"></script>
+  <script defer src="./js/features/home.js?v=357"></script>
   <script defer src="./js/features/stats.js?v=326"></script>
   <script defer src="./js/features/settings.js?v=290"></script>
   <script defer src="./js/integrations/spotify.js?v=343"></script>
