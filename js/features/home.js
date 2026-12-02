@@ -1515,8 +1515,13 @@ function clasificarSubcatOnGoing(r) {
   // Excluir watchlists
   if (s.includes('watchlist') || s.includes('to play') || s.includes('to read') || s.includes('to listen')) return null;
 
-  // Excluir explícitamente música y artistas
-  if (c.includes('musica') || c.includes('music') || s.includes('artista') || s.includes('grupo') || s.includes('disco')) return null;
+  // Música: incluir Artistas/Grupos en proceso (excluir Discos y Conciertos)
+  if (c.includes('musica') || c.includes('music')) {
+    if (s.includes('artista') || s.includes('grupo')) {
+      return { orden: 4, grupo: 'artistas', label: isEn ? 'Artist' : 'Artista', emoji: getHeroIcon('microphone'), catKey: 'musica' };
+    }
+    return null;
+  }
 
   // Excluir explícitamente películas
   if (c.includes('pelicula') || c.includes('movie') || c.includes('film')) return null;
@@ -1543,7 +1548,8 @@ function clasificarSubcatOnGoing(r) {
     const isManga = s.includes('manga');
     const lbl = isComic ? (isEn ? 'Comic' : 'Cómic') : (isManga ? 'Manga' : (isEn ? 'Book' : 'Libro'));
     const catKey = isComic ? 'comics' : (isManga ? 'mangas' : 'libros');
-    return { orden: 3, grupo: 'lecturas', label: lbl, emoji: getHeroIcon('book-open'), catKey };
+    const iconName = isComic ? 'comic-boom' : (isManga ? 'manga' : 'book');
+    return { orden: 3, grupo: 'lecturas', label: lbl, emoji: getHeroIcon(iconName), catKey };
   }
 
   return null;

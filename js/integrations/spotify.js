@@ -357,8 +357,8 @@ function procesarDeteccionAlbumesCompletosSpotify_(items) {
     }
 
     // Criterio de disco completado:
-    // Todas las canciones escuchadas (o al menos totalTracks - 1 si tiene 8 o más canciones)
-    const minRequerido = totalTracks >= 8 ? (totalTracks - 1) : totalTracks;
+    // Al menos totalTracks-2 en discos largos (>=10), totalTracks-1 en medianos (>=6), o completo en EPs
+    const minRequerido = totalTracks >= 10 ? Math.max(7, totalTracks - 2) : (totalTracks >= 6 ? totalTracks - 1 : totalTracks);
     if (!albEntry.completed && albEntry.playedTracks.length >= minRequerido) {
       albEntry.completed = true;
       albEntry.completedDate = it.played_at ? it.played_at.slice(0, 10) : hoyISO;
@@ -384,7 +384,67 @@ function obtenerFechaLocalFormateada(dObj = new Date()) {
   return `${dia}/${mes}/${anio}`;
 }
 
+function _extraerArtistaPrincipalSpotify(artistaStr) {
+  return String(artistaStr || '').split(',')[0].trim();
+}
+
+function estaArtistaRegistradoEnMediary(artistaStr) {
+  const principal = _extraerArtistaPrincipalSpotify(artistaStr).toLowerCase();
+  const completo = String(artistaStr || '').trim().toLowerCase();
+  if (!principal || ['varios artistas', 'various artists', 'spotify', 'desconocido'].includes(principal)) return true;
+  const regs = Array.isArray(estado.registros) ? estado.registros : [];
+  return regs.some(r => {
+    if (!r || r.categoria !== 'Musica') return false;
+    const sub = String(r.subcategoria || '').toLowerCase();
+    if (!(sub.includes('artista') || sub.includes('grupo'))) return false;
+    const tit = String(r.titulo || '').trim().toLowerCase();
+    const cr = String(r.creador || '').trim().toLowerCase();
+    return tit === principal || tit === completo || cr === principal || cr === completo;
+  });
+}
+
+function _parseFechaRegistroMs(fStr) {
+  const s = String(fStr || '').trim();
+  if (!s || s.toLowerCase() === 'sin fecha' || s.toLowerCase().includes('progreso') || s.toLowerCase().includes('progress')) return Infinity;
+  const dmy = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (dmy) return new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1])).getTime();
+  const ymd = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (ymd) return new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3])).getTime();
+  const my = s.match(/^(\d{1,2})\/(\d{4})$/);
+  if (my) return new Date(Number(my[2]), Number(my[1]) - 1, 1).getTime();
+  const y = s.match(/^(\d{4})$/);
+  if (y) return new Date(Number(y[1]), 0, 1).getTime();
+  return Infinity;
+}
+
+function _obtenerFechaPrimerDiscoArtista(artistaStr, fallbackFecha) {
+  const principal = _extraerArtistaPrincipalSpotify(artistaStr).toLowerCase();
+  const completo = String(artistaStr || '').trim().toLowerCase();
+  const regs = Array.isArray(estado.registros) ? estado.registros : [];
+  let bestTs = Infinity;
+  let bestStr = fallbackFecha || obtenerFechaLocalFormateada();
+
+  regs.forEach(r => {
+    if (!r || r.categoria !== 'Musica') return;
+    const sub = String(r.subcategoria || '').toLowerCase();
+    if (!(sub === 'discos' || sub === 'disco')) return;
+    const cr = String(r.creador || '').trim().toLowerCase();
+    const crFirst = _extraerArtistaPrincipalSpotify(r.creador || '').toLowerCase();
+    if (cr !== principal && cr !== completo && crFirst !== principal) return;
+    const f = r.fechaInicio || r.fechaFin || '';
+    const ts = _parseFechaRegistroMs(f);
+    if (ts < bestTs) {
+      bestTs = ts;
+      bestStr = f;
+    }
+  });
+  return bestStr;
+}
+
 function verificarYMostrarPromptDiscoCompletado() {
+  const modalCheck = document.getElementById('modal-album-completado-spotify');
+  if (modalCheck && modalCheck.style.display === 'flex') return;
+
   let tracker = null;
   try {
     const raw = localStorage.getItem('mediary_spotify_album_tracker');
@@ -433,6 +493,23 @@ function verificarYMostrarPromptDiscoCompletado() {
   if (btnGuardar) {
     btnGuardar.disabled = false;
     btnGuardar.innerHTML = `<span>${tLang('Registrar disco', 'Log album')}</span>`;
+  }
+
+  const nuevoArtBox = document.getElementById('prompt-album-nuevo-artista-box');
+  const chkArt = document.getElementById('chk-prompt-registrar-artista');
+  const titArt = document.getElementById('txt-prompt-registrar-artista-tit');
+  const subArt = document.getElementById('txt-prompt-registrar-artista-sub');
+  const artistaPrincipal = _extraerArtistaPrincipalSpotify(album.artista);
+  const esArtistaNuevo = artistaPrincipal && !estaArtistaRegistradoEnMediary(album.artista);
+  if (nuevoArtBox) {
+    nuevoArtBox.style.display = esArtistaNuevo ? 'block' : 'none';
+    if (chkArt) chkArt.checked = false;
+    if (titArt) {
+      titArt.textContent = tLang(`¿Comenzar a registrar a "${artistaPrincipal}"?`, `Start tracking "${artistaPrincipal}"?`);
+    }
+    if (subArt) {
+      subArt.textContent = tLang('Se añadirá en proceso con la fecha de tu primer disco registrado.', 'Will be added as In Progress with your first logged album date.');
+    }
   }
 
   // Detectar fecha local del país/dispositivo del usuario
@@ -566,6 +643,37 @@ function guardarDiscoDetectadoEnMediary() {
   estado.registros.unshift(nuevoRegistro);
   estado.ultimoRegistroGuardadoId = savedId;
 
+  // 1b. Si el usuario eligió comenzar a registrar al artista nuevo
+  const chkArt = document.getElementById('chk-prompt-registrar-artista');
+  const artBox = document.getElementById('prompt-album-nuevo-artista-box');
+  let nuevoArtistaReg = null;
+  if (chkArt && chkArt.checked && artBox && artBox.style.display !== 'none') {
+    const artistaPrincipal = _extraerArtistaPrincipalSpotify(album.artista);
+    if (artistaPrincipal && !estaArtistaRegistradoEnMediary(artistaPrincipal)) {
+      const isEn = (typeof userPrefs !== 'undefined' && userPrefs?.lang === 'en');
+      const fechaInicioArtista = _obtenerFechaPrimerDiscoArtista(artistaPrincipal, fechaFormateada);
+      const artId = (typeof window.uuid_ === 'function' ? window.uuid_() : (typeof uuid_ === 'function' ? uuid_() : 'reg_' + Date.now() + '_art'));
+      nuevoArtistaReg = {
+        id: artId,
+        categoria: 'Musica',
+        subcategoria: 'Artistas/Grupos',
+        titulo: artistaPrincipal,
+        tituloBase: artistaPrincipal,
+        subtitulo: '',
+        creador: artistaPrincipal,
+        anio: '',
+        fechaInicio: fechaInicioArtista,
+        fechaFin: isEn ? 'In progress' : 'Aún en progreso',
+        calificacion: calif,
+        comentario: '',
+        poster: album.poster || '',
+        horas: '',
+        esRewatch: false
+      };
+      estado.registros.unshift(nuevoArtistaReg);
+    }
+  }
+
   // 2. Marcar en tracker de Spotify como registrado
   let tracker = null;
   try {
@@ -583,6 +691,9 @@ function guardarDiscoDetectadoEnMediary() {
 
   // 3. Persistir en backend (Supabase / Google Apps Script)
   if (typeof google !== 'undefined' && google.script && google.script.run) {
+    if (nuevoArtistaReg) {
+      google.script.run.guardarRegistro(nuevoArtistaReg, estado.userEmail);
+    }
     google.script.run.withSuccessHandler(res => {
       if (btnGuardar) {
         btnGuardar.disabled = false;
@@ -613,6 +724,9 @@ function guardarDiscoDetectadoEnMediary() {
     if (typeof filtrarYMostrarHistorial === 'function') filtrarYMostrarHistorial();
   } else if (estado.categoria === 'inicio') {
     if (typeof renderizarResumenInicio === 'function') renderizarResumenInicio();
+  }
+  if (nuevoArtistaReg && typeof renderizarObrasEnProgresoInicio === 'function') {
+    renderizarObrasEnProgresoInicio();
   }
 
   // 5. Cerrar modal y notificar al usuario
@@ -2299,6 +2413,15 @@ function actualizarVistaSegunResultadoAct(resultado) {
         if (typeof sincronizarPreferenciasYAppsHaciaNube === 'function') {
           sincronizarPreferenciasYAppsHaciaNube(false);
         }
+        if (resultado.data?.item?.album) {
+          procesarDeteccionAlbumesCompletosSpotify_([{ track: resultado.data.item, played_at: new Date().toISOString() }]);
+          verificarYMostrarPromptDiscoCompletado();
+        }
+        const ahoraSync = Date.now();
+        if (ahoraSync - (window._lastSpotifyAlbumSyncMs || 0) > 45000) {
+          window._lastSpotifyAlbumSyncMs = ahoraSync;
+          setTimeout(() => { actualizarDatosSpotify(false); }, 1500);
+        }
       }
     } catch (e) {}
   } else {
@@ -2315,6 +2438,11 @@ function actualizarVistaSegunResultadoAct(resultado) {
           }));
           if (typeof sincronizarPreferenciasYAppsHaciaNube === 'function') {
             sincronizarPreferenciasYAppsHaciaNube(false);
+          }
+          const ahoraSync = Date.now();
+          if (ahoraSync - (window._lastSpotifyAlbumSyncMs || 0) > 30000) {
+            window._lastSpotifyAlbumSyncMs = ahoraSync;
+            setTimeout(() => { actualizarDatosSpotify(false); }, 1200);
           }
         }
       }

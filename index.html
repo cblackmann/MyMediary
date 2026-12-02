@@ -2950,6 +2950,17 @@
       <textarea id="input-disco-detectado-comentario" class="form-input" placeholder="Comentario o reseña (opcional)..." style="min-height:60px; font-size:0.84rem; padding:10px 12px; border-radius:4px; background:var(--bg); border:1px solid var(--border); resize:vertical;" data-i18n-placeholder="sp_album_comment_ph"></textarea>
     </div>
 
+    <!-- Opción para comenzar a registrar artista nuevo -->
+    <div id="prompt-album-nuevo-artista-box" style="display:none; background:rgba(var(--accent-rgb,56,189,248),0.08); border:1px solid rgba(var(--accent-rgb,56,189,248),0.28); border-radius:4px; padding:10px 12px;">
+      <label for="chk-prompt-registrar-artista" style="display:flex; align-items:flex-start; gap:9px; cursor:pointer; margin:0;">
+        <input type="checkbox" id="chk-prompt-registrar-artista" style="margin-top:2px; accent-color:var(--accent); flex-shrink:0;">
+        <div style="min-width:0;">
+          <div id="txt-prompt-registrar-artista-tit" style="font-size:0.82rem; font-weight:700; color:var(--text); line-height:1.3;">¿Comenzar a registrar a este artista?</div>
+          <div id="txt-prompt-registrar-artista-sub" style="font-size:0.72rem; color:var(--muted); margin-top:2px; line-height:1.3;">Se añadirá en proceso con la fecha de tu primer disco registrado.</div>
+        </div>
+      </label>
+    </div>
+
     <!-- Acciones minimalistas -->
     <div style="display:flex; gap:10px; margin-top:2px;">
       <button type="button" class="btn-cancel" onclick="descartarPromptDiscoDetectado()" style="flex:1; height:42px; padding:0 12px; border-radius:3px; font-size:0.84rem; font-weight:600; border:1px solid var(--border); background:var(--bg); color:var(--muted); cursor:pointer;" data-i18n="sp_album_not_now">
@@ -3233,10 +3244,10 @@
   <script defer src="./js/features/friends.js?v=371"></script>
   <script defer src="./js/features/notifications.js?v=289"></script>
   <script defer src="./js/features/roulette.js?v=326"></script>
-  <script defer src="./js/features/home.js?v=387"></script>
+  <script defer src="./js/features/home.js?v=393"></script>
   <script defer src="./js/features/stats.js?v=387"></script>
   <script defer src="./js/features/settings.js?v=369"></script>
-  <script defer src="./js/integrations/spotify.js?v=381"></script>
+  <script defer src="./js/integrations/spotify.js?v=393"></script>
   <script defer src="./js/integrations/steam.js"></script>
   <script defer src="./js/integrations/lastfm.js"></script>
   <script defer src="./js/integrations/playstation.js?v=368"></script>
