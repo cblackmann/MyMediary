@@ -2778,12 +2778,128 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
 }
 
 .amigo-feed-row .feed-card-body {
-  gap: 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
 }
 
-.amigo-feed-row .feed-review-box {
-  margin-top: 8px;
-  padding: 10px 12px;
+.amigo-feed-row .feed-card-poster-wrap {
+  width: 104px;
+  min-width: 104px;
+  height: 152px;
+}
+
+.amigo-feed-row .feed-card-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.amigo-feed-row .feed-card-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.25;
+}
+
+.amigo-feed-row .feed-card-subtitle {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.amigo-feed-row .feed-card-meta {
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+.amigo-feed-row .feed-card-rating-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.amigo-feed-row .feed-card-stars {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+.amigo-feed-row .feed-status-inprog-text {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.amigo-feed-row .feed-card-hours {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.amigo-feed-row .feed-review-integrated {
+  margin-top: 6px;
+  font-size: 0.85rem;
+  color: var(--text);
+  line-height: 1.45;
+  word-break: break-word;
+  cursor: pointer;
+  opacity: 0.92;
+}
+
+.amigo-feed-row .feed-card-right-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  margin-left: auto;
+  padding-top: 2px;
+}
+
+.amigo-feed-row .feed-right-wl-btn {
+  color: var(--muted);
+  filter: none;
+  padding: 2px;
+}
+
+.amigo-feed-row .feed-right-wl-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.amigo-feed-row .feed-right-like-btn {
+  background: transparent;
+  border: none;
+  padding: 2px;
+  cursor: pointer;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: var(--muted);
+  line-height: 1;
+}
+
+.amigo-feed-row .feed-right-like-btn .like-counter {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+@media (max-width: 600px) {
+  .amigo-feed-row .feed-card-poster-wrap {
+    width: 88px;
+    min-width: 88px;
+    height: 130px;
+  }
 }
 
 .cat-discover-section {

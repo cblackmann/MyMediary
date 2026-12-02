@@ -789,36 +789,41 @@ function generarFraseActividadAmigo(item, lang = 'es') {
   const enProg = esEnProgresoTexto(item.fechaFin);
   const cat = item.categoria || '';
   const sub = (item.subcategoria || '').toLowerCase();
+  const tit = (item.titulo || '');
+  const esTemporada = sub.includes('temporada') || sub.includes('season') || /\[S\d+\]/i.test(tit);
   const rw = !!item.esRewatch;
 
   if (l === 'en') {
     if (cat === 'Musica') {
       if (sub.includes('canc') || sub.includes('single') || sub.includes('song')) {
-        return enProg ? `<strong>${nick}</strong> is listening to a new song!` : `<strong>${nick}</strong> listened to a new song!`;
+        return enProg ? `<strong>${nick}</strong> is listening to a new song!` : `<strong>${nick}</strong> listened to a song!`;
       }
       if (sub.includes('concierto') || sub.includes('festival') || sub.includes('concert')) {
         return `<strong>${nick}</strong> attended a concert!`;
       }
       if (sub.includes('ep')) {
-        return `<strong>${nick}</strong> listened to a new EP!`;
+        return `<strong>${nick}</strong> listened to an EP!`;
       }
-      if (sub.includes('artista') || sub.includes('artist')) {
-        return `<strong>${nick}</strong> started listening to a new artist!`;
+      if (sub.includes('artista') || sub.includes('grupo') || sub.includes('artist') || sub.includes('band')) {
+        return enProg ? `<strong>${nick}</strong> started listening to an artist!` : `<strong>${nick}</strong> finished listening to an artist!`;
       }
-      return enProg ? `<strong>${nick}</strong> is listening to a new album!` : `<strong>${nick}</strong> listened to a new album!`;
+      return enProg ? `<strong>${nick}</strong> is listening to an album!` : `<strong>${nick}</strong> listened to an album!`;
     }
     if (cat === 'Lecturas') {
-      if (sub.includes('comic') || sub.includes('manga') || sub.includes('novela gr') || sub.includes('graphic')) {
-        return enProg ? `<strong>${nick}</strong> started reading a new comic/manga!` : (rw ? `<strong>${nick}</strong> re-read a comic/manga!` : `<strong>${nick}</strong> read a new comic/manga!`);
+      if (sub.includes('manga')) {
+        return enProg ? `<strong>${nick}</strong> started a manga!` : (rw ? `<strong>${nick}</strong> re-read a manga!` : `<strong>${nick}</strong> finished a manga!`);
+      }
+      if (sub.includes('comic') || sub.includes('cómic') || sub.includes('novela gr') || sub.includes('graphic')) {
+        return enProg ? `<strong>${nick}</strong> started a comic!` : (rw ? `<strong>${nick}</strong> re-read a comic!` : `<strong>${nick}</strong> finished a comic!`);
       }
       if (sub.includes('audio')) {
-        return enProg ? `<strong>${nick}</strong> started listening to an audiobook!` : `<strong>${nick}</strong> finished an audiobook!`;
+        return enProg ? `<strong>${nick}</strong> started an audiobook!` : `<strong>${nick}</strong> finished an audiobook!`;
       }
-      return enProg ? `<strong>${nick}</strong> started reading a new book!` : (rw ? `<strong>${nick}</strong> re-read a book!` : `<strong>${nick}</strong> finished reading a new book!`);
+      return enProg ? `<strong>${nick}</strong> started a book!` : (rw ? `<strong>${nick}</strong> re-read a book!` : `<strong>${nick}</strong> finished a book!`);
     }
     if (cat === 'Documentales') {
       if (sub.includes('docuserie') || sub.includes('serie')) {
-        return enProg ? `<strong>${nick}</strong> started watching a docuseries!` : `<strong>${nick}</strong> completed a docuseries!`;
+        return enProg ? `<strong>${nick}</strong> started a docuseries!` : (rw ? `<strong>${nick}</strong> rewatched a docuseries!` : `<strong>${nick}</strong> finished a docuseries!`);
       }
       return enProg ? `<strong>${nick}</strong> is watching a documentary!` : (rw ? `<strong>${nick}</strong> rewatched a documentary!` : `<strong>${nick}</strong> watched a documentary!`);
     }
@@ -829,25 +834,28 @@ function generarFraseActividadAmigo(item, lang = 'es') {
       if (sub.includes('corto') || sub.includes('short')) {
         return rw ? `<strong>${nick}</strong> rewatched a short film!` : `<strong>${nick}</strong> watched a short film!`;
       }
-      return enProg ? `<strong>${nick}</strong> started watching a movie!` : (rw ? `<strong>${nick}</strong> rewatched a movie!` : `<strong>${nick}</strong> watched a new movie!`);
+      return enProg ? `<strong>${nick}</strong> started watching a movie!` : (rw ? `<strong>${nick}</strong> rewatched a movie!` : `<strong>${nick}</strong> watched a movie!`);
     }
     if (cat === 'Series') {
+      if (esTemporada) {
+        return enProg ? `<strong>${nick}</strong> started a season!` : (rw ? `<strong>${nick}</strong> rewatched a season!` : `<strong>${nick}</strong> finished a season!`);
+      }
       if (sub.includes('anime')) {
-        return enProg ? `<strong>${nick}</strong> started watching an anime!` : (rw ? `<strong>${nick}</strong> rewatched an anime!` : `<strong>${nick}</strong> finished an anime!`);
+        return enProg ? `<strong>${nick}</strong> started an anime!` : (rw ? `<strong>${nick}</strong> rewatched an anime!` : `<strong>${nick}</strong> finished an anime!`);
       }
       if (sub.includes('docu')) {
-        return enProg ? `<strong>${nick}</strong> started watching a docuseries!` : `<strong>${nick}</strong> completed a docuseries!`;
+        return enProg ? `<strong>${nick}</strong> started a docuseries!` : `<strong>${nick}</strong> finished a docuseries!`;
       }
-      return enProg ? `<strong>${nick}</strong> started watching a series!` : (rw ? `<strong>${nick}</strong> rewatched a series!` : `<strong>${nick}</strong> completed a series!`);
+      return enProg ? `<strong>${nick}</strong> started a series!` : (rw ? `<strong>${nick}</strong> rewatched a series!` : `<strong>${nick}</strong> finished a series!`);
     }
     if (cat === 'Juegos') {
       if (sub.includes('mesa') || sub.includes('board')) {
-        return enProg ? `<strong>${nick}</strong> is playing a board game!` : `<strong>${nick}</strong> played a board game!`;
+        return enProg ? `<strong>${nick}</strong> started a board game!` : `<strong>${nick}</strong> played a board game!`;
       }
       if (sub.includes('dlc') || sub.includes('expansi')) {
-        return enProg ? `<strong>${nick}</strong> is playing a new DLC/expansion!` : `<strong>${nick}</strong> completed an expansion!`;
+        return enProg ? `<strong>${nick}</strong> started an expansion!` : `<strong>${nick}</strong> finished an expansion!`;
       }
-      return enProg ? `<strong>${nick}</strong> started playing a new game!` : `<strong>${nick}</strong> completed a new video game!`;
+      return enProg ? `<strong>${nick}</strong> started a video game!` : `<strong>${nick}</strong> finished a video game!`;
     }
     return `<strong>${nick}</strong> added a new item!`;
   }
@@ -855,60 +863,66 @@ function generarFraseActividadAmigo(item, lang = 'es') {
   // Español
   if (cat === 'Musica') {
     if (sub.includes('canc') || sub.includes('single')) {
-      return enProg ? `¡<strong>${nick}</strong> está escuchando una nueva canción!` : `¡<strong>${nick}</strong> escuchó una nueva canción!`;
+      return enProg ? `¡<strong>${nick}</strong> está escuchando una canción!` : `¡<strong>${nick}</strong> escuchó una canción!`;
     }
     if (sub.includes('concierto') || sub.includes('festival')) {
-      return `¡<strong>${nick}</strong> asistió a un concierto/festival!`;
+      return `¡<strong>${nick}</strong> asistió a un concierto!`;
     }
     if (sub.includes('ep')) {
-      return `¡<strong>${nick}</strong> escuchó un nuevo EP!`;
+      return `¡<strong>${nick}</strong> escuchó un EP!`;
     }
-    if (sub.includes('artista')) {
-      return `¡<strong>${nick}</strong> ha comenzado a escuchar a un nuevo artista!`;
+    if (sub.includes('artista') || sub.includes('grupo')) {
+      return enProg ? `¡<strong>${nick}</strong> comenzó a escuchar un artista!` : `¡<strong>${nick}</strong> terminó de escuchar un artista!`;
     }
-    return enProg ? `¡<strong>${nick}</strong> está escuchando un nuevo álbum!` : `¡<strong>${nick}</strong> escuchó un nuevo disco!`;
+    return enProg ? `¡<strong>${nick}</strong> está escuchando un disco!` : `¡<strong>${nick}</strong> escuchó un disco!`;
   }
   if (cat === 'Lecturas') {
-    if (sub.includes('comic') || sub.includes('manga') || sub.includes('novela gr')) {
-      return enProg ? `¡<strong>${nick}</strong> ha comenzado a leer un nuevo cómic/manga!` : (rw ? `¡<strong>${nick}</strong> volvió a leer un cómic/manga!` : `¡<strong>${nick}</strong> leyó un nuevo cómic/manga!`);
+    if (sub.includes('manga')) {
+      return enProg ? `¡<strong>${nick}</strong> comenzó un manga!` : (rw ? `¡<strong>${nick}</strong> volvió a leer un manga!` : `¡<strong>${nick}</strong> terminó un manga!`);
+    }
+    if (sub.includes('comic') || sub.includes('cómic') || sub.includes('novela gr')) {
+      return enProg ? `¡<strong>${nick}</strong> comenzó un cómic!` : (rw ? `¡<strong>${nick}</strong> volvió a leer un cómic!` : `¡<strong>${nick}</strong> terminó un cómic!`);
     }
     if (sub.includes('audio')) {
-      return enProg ? `¡<strong>${nick}</strong> ha comenzado a escuchar un audiolibro!` : `¡<strong>${nick}</strong> terminó de escuchar un audiolibro!`;
+      return enProg ? `¡<strong>${nick}</strong> comenzó un audiolibro!` : `¡<strong>${nick}</strong> terminó un audiolibro!`;
     }
-    return enProg ? `¡<strong>${nick}</strong> ha comenzado a leer un libro nuevo!` : (rw ? `¡<strong>${nick}</strong> volvió a leer un libro!` : `¡<strong>${nick}</strong> terminó de leer un libro nuevo!`);
+    return enProg ? `¡<strong>${nick}</strong> comenzó un libro!` : (rw ? `¡<strong>${nick}</strong> volvió a leer un libro!` : `¡<strong>${nick}</strong> terminó un libro!`);
   }
   if (cat === 'Documentales') {
     if (sub.includes('docuserie') || sub.includes('serie')) {
-      return enProg ? `¡<strong>${nick}</strong> ha comenzado a ver una docuserie!` : `¡<strong>${nick}</strong> terminó una docuserie!`;
+      return enProg ? `¡<strong>${nick}</strong> comenzó una docuserie!` : (rw ? `¡<strong>${nick}</strong> volvió a ver una docuserie!` : `¡<strong>${nick}</strong> terminó una docuserie!`);
     }
-    return enProg ? `¡<strong>${nick}</strong> está viendo un documental!` : (rw ? `¡<strong>${nick}</strong> volvió a ver un documental!` : `¡<strong>${nick}</strong> vio un nuevo documental!`);
+    return enProg ? `¡<strong>${nick}</strong> está viendo un documental!` : (rw ? `¡<strong>${nick}</strong> volvió a ver un documental!` : `¡<strong>${nick}</strong> ha visto un documental!`);
   }
   if (cat === 'Peliculas') {
     if (sub.includes('docu')) {
-      return enProg ? `¡<strong>${nick}</strong> está viendo un documental!` : (rw ? `¡<strong>${nick}</strong> volvió a ver un documental!` : `¡<strong>${nick}</strong> vio un nuevo documental!`);
+      return enProg ? `¡<strong>${nick}</strong> está viendo un documental!` : (rw ? `¡<strong>${nick}</strong> volvió a ver un documental!` : `¡<strong>${nick}</strong> ha visto un documental!`);
     }
     if (sub.includes('corto')) {
-      return rw ? `¡<strong>${nick}</strong> volvió a ver un cortometraje!` : `¡<strong>${nick}</strong> vio un nuevo cortometraje!`;
+      return rw ? `¡<strong>${nick}</strong> volvió a ver un cortometraje!` : `¡<strong>${nick}</strong> ha visto un cortometraje!`;
     }
-    return enProg ? `¡<strong>${nick}</strong> comenzó a ver una película!` : (rw ? `¡<strong>${nick}</strong> volvió a ver una película!` : `¡<strong>${nick}</strong> vio una nueva película!`);
+    return enProg ? `¡<strong>${nick}</strong> comenzó una película!` : (rw ? `¡<strong>${nick}</strong> volvió a ver una película!` : `¡<strong>${nick}</strong> ha visto una película!`);
   }
   if (cat === 'Series') {
+    if (esTemporada) {
+      return enProg ? `¡<strong>${nick}</strong> comenzó una temporada!` : (rw ? `¡<strong>${nick}</strong> volvió a ver una temporada!` : `¡<strong>${nick}</strong> terminó una temporada!`);
+    }
     if (sub.includes('anime')) {
-      return enProg ? `¡<strong>${nick}</strong> ha comenzado a ver un nuevo anime!` : (rw ? `¡<strong>${nick}</strong> volvió a ver un anime!` : `¡<strong>${nick}</strong> completó un anime!`);
+      return enProg ? `¡<strong>${nick}</strong> comenzó un anime!` : (rw ? `¡<strong>${nick}</strong> volvió a ver un anime!` : `¡<strong>${nick}</strong> terminó un anime!`);
     }
     if (sub.includes('docu')) {
-      return enProg ? `¡<strong>${nick}</strong> ha comenzado a ver una docuserie!` : `¡<strong>${nick}</strong> terminó una docuserie!`;
+      return enProg ? `¡<strong>${nick}</strong> comenzó una docuserie!` : `¡<strong>${nick}</strong> terminó una docuserie!`;
     }
-    return enProg ? `¡<strong>${nick}</strong> ha comenzado a ver una serie!` : (rw ? `¡<strong>${nick}</strong> volvió a ver una serie!` : `¡<strong>${nick}</strong> completó una serie!`);
+    return enProg ? `¡<strong>${nick}</strong> comenzó una serie!` : (rw ? `¡<strong>${nick}</strong> volvió a ver una serie!` : `¡<strong>${nick}</strong> terminó una serie!`);
   }
   if (cat === 'Juegos') {
     if (sub.includes('mesa')) {
-      return enProg ? `¡<strong>${nick}</strong> está jugando un juego de mesa!` : `¡<strong>${nick}</strong> jugó un juego de mesa!`;
+      return enProg ? `¡<strong>${nick}</strong> comenzó un juego de mesa!` : `¡<strong>${nick}</strong> jugó un juego de mesa!`;
     }
     if (sub.includes('dlc') || sub.includes('expansi')) {
-      return enProg ? `¡<strong>${nick}</strong> está jugando una nueva expansión!` : `¡<strong>${nick}</strong> completó una expansión!`;
+      return enProg ? `¡<strong>${nick}</strong> comenzó una expansión!` : `¡<strong>${nick}</strong> terminó una expansión!`;
     }
-    return enProg ? `¡<strong>${nick}</strong> ha comenzado a jugar un nuevo juego!` : `¡<strong>${nick}</strong> completó un videojuego!`;
+    return enProg ? `¡<strong>${nick}</strong> comenzó un videojuego!` : `¡<strong>${nick}</strong> terminó un videojuego!`;
   }
   return `¡<strong>${nick}</strong> agregó un nuevo registro!`;
 }
@@ -986,30 +1000,30 @@ function renderizarFeedAmigos() {
       : `<div class="feed-poster-placeholder" style="width:100%;height:100%;display:grid;place-items:center;font-size:1.6rem;background:var(--bg);">${catIcon}</div>`;
 
     const califNum = Number(it.calificacion) || 0;
-    let secondBadge = '';
+    const horasLimpia = (typeof limpiarTextoHoras === 'function') ? limpiarTextoHoras(it.horas) : '';
+    const creatorYearParts = [];
+    if (it.creador && String(it.creador).trim()) creatorYearParts.push(escHtmlFeed_(it.creador));
+    if (it.anio && String(it.anio).trim()) creatorYearParts.push(escHtmlFeed_(it.anio));
+    const creatorYearTxt = creatorYearParts.join(', ');
+
+    let ratingTimeHtml = '';
     if (enProg) {
-      secondBadge = `<span class="feed-status-inprog"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:0.9;"></span><span>${obtenerTextoEnProgreso(it.categoria, it.subcategoria)}</span></span>`;
-    } else if (califNum > 0) {
-      secondBadge = `
-        <div style="display:inline-flex;align-items:center;background:var(--bg);border:1px solid var(--border);padding:2px 7px;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,0.06);font-size:0.75rem;">
-          ${renderEstrellasVisuales(califNum)}
+      ratingTimeHtml = `<div class="feed-card-rating-row"><span class="feed-status-inprog-text">${obtenerTextoEnProgreso(it.categoria, it.subcategoria)}</span>${horasLimpia ? `<span class="feed-card-hours">${getHeroIcon('clock', '', 12)} ${horasLimpia}</span>` : ''}</div>`;
+    } else if (califNum > 0 || horasLimpia) {
+      ratingTimeHtml = `
+        <div class="feed-card-rating-row">
+          ${califNum > 0 ? `<span class="feed-card-stars">${renderEstrellasVisuales(califNum)}</span>` : ''}
+          ${horasLimpia ? `<span class="feed-card-hours">${getHeroIcon('clock', '', 12)} ${horasLimpia}</span>` : ''}
         </div>
       `;
     }
 
-    const horasLimpia = (typeof limpiarTextoHoras === 'function') ? limpiarTextoHoras(it.horas) : '';
-    const metaPartes = [];
-    if (it.creador && String(it.creador).trim()) metaPartes.push(escHtmlFeed_(it.creador));
-    if (it.anio && String(it.anio).trim()) metaPartes.push(`(${escHtmlFeed_(it.anio)})`);
-    if (horasLimpia) metaPartes.push(`${getHeroIcon('clock', '', 11)} ${horasLimpia}`);
-    const metaTxt = metaPartes.join(' · ');
-
     const isLiked = esResenaLikeada(it.id);
     const likeCount = obtenerConteoLikesResena(it.id, it.userEmail, it.likes);
     const likeBtnHtml = `
-      <button type="button" class="btn-like-resena ${isLiked ? 'liked' : ''}" data-like-id="${it.id}" onclick="event.stopPropagation(); toggleLikeResenaAmigo('${it.id}', '${escHtmlFeed_(it.userEmail)}', this)" style="background:transparent;border:none;padding:0 4px;font-size:1.15rem;cursor:pointer;display:inline-flex;align-items:center;gap:4px;line-height:1;" title="${isLiked ? (l === 'en' ? 'Unlike review' : 'Ya no me gusta') : (l === 'en' ? 'Like review' : 'Me gusta la reseña')}">
-        <span class="like-heart-icon">${isLiked ? getHeroIcon('heart', 'active-liked', 16) : getHeroIcon('heart', '', 16)}</span>
-        <span class="like-counter" style="font-size:0.75rem;font-weight:700;color:var(--muted);">${likeCount > 0 ? likeCount : ''}</span>
+      <button type="button" class="btn-like-resena feed-right-like-btn ${isLiked ? 'liked' : ''}" data-like-id="${it.id}" onclick="event.stopPropagation(); toggleLikeResenaAmigo('${it.id}', '${escHtmlFeed_(it.userEmail)}', this)" title="${isLiked ? (l === 'en' ? 'Unlike review' : 'Ya no me gusta') : (l === 'en' ? 'Like review' : 'Me gusta la reseña')}">
+        <span class="like-heart-icon">${isLiked ? getHeroIcon('heart', 'active-liked', 18) : getHeroIcon('heart', '', 18)}</span>
+        ${likeCount > 0 ? `<span class="like-counter">${likeCount}</span>` : `<span class="like-counter"></span>`}
       </button>
     `;
 
@@ -1033,27 +1047,31 @@ function renderizarFeedAmigos() {
     }));
 
     const reviewHtml = (it.comentario && it.comentario.trim() !== '')
-      ? `
-        <div class="feed-review-box" data-act="${actPayload}" onclick="event.stopPropagation(); abrirModalDetalleActividadAmigo(this)" style="cursor:pointer;" title="${l === 'en' ? 'View record details' : 'Ver detalle del registro'}">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:6px;">
-            <div class="feed-review-title" style="font-size:0.75rem;font-weight:600;color:var(--accent);display:flex;align-items:center;gap:5px;"><span>${getHeroIcon('chat-bubble-bottom-center-text', '', 13)}</span> <span>${l === 'en' ? 'Comment' : 'Comentario'}</span></div>
-            ${likeBtnHtml}
-          </div>
-          <div class="feed-review-text">"${escHtmlFeed_(it.comentario)}"</div>
-        </div>
-      `
+      ? `<div class="feed-review-integrated" data-act="${actPayload}" onclick="event.stopPropagation(); abrirModalDetalleActividadAmigo(this)" title="${l === 'en' ? 'View record details' : 'Ver detalle del registro'}">"${escHtmlFeed_(it.comentario)}"</div>`
       : '';
 
-    const yaTengoEsteProducto = usuarioYaTieneObra(it);
-    const btnWatchlistTopRight = !yaTengoEsteProducto ? `
-      <button type="button" class="btn-today-pill" style="width:30px;min-width:30px;height:30px;padding:0;margin:0;flex-shrink:0;border-radius:2px;display:inline-flex;align-items:center;justify-content:center;background:var(--bg);border:1px solid var(--border);color:var(--accent);font-size:0.92rem;cursor:pointer;box-sizing:border-box;box-shadow:0 1px 3px rgba(0,0,0,0.06);transition:var(--tr);" onclick="agregarFeedItemAWatchlist(${idx}, this)" title="${l === 'en' ? 'Add to Watchlist' : 'Agregar a Watchlist'}">
-        <span>${getHeroIcon("bookmark", "", 14)}</span>
+    const itemParaWl = {
+      titulo: it.titulo,
+      tituloOriginal: it.titulo,
+      tituloIngles: it.subtitulo || '',
+      creador: it.creador || '',
+      anio: it.anio || '',
+      categoria: it.categoria,
+      subcategoria: it.subcategoria || '',
+      poster: it.poster || ''
+    };
+    const yaEnLista = typeof estaEnWatchlist === 'function' ? estaEnWatchlist(itemParaWl) : false;
+    const btnWlTitle = yaEnLista ? (l === 'en' ? 'Remove from Watchlist' : 'Quitar de Watchlist') : (l === 'en' ? 'Add to Watchlist' : 'Agregar a Watchlist');
+    const btnWatchlistRight = `
+      <button type="button" class="btn-discover-poster-icon btn-discover-wl-icon feed-right-wl-btn ${yaEnLista ? 'added' : ''}" onclick="event.stopPropagation(); agregarFeedItemAWatchlist(${idx}, this)" title="${btnWlTitle}" aria-label="${btnWlTitle}">
+        <svg viewBox="0 0 24 24" fill="${yaEnLista ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
       </button>
-    ` : '';
+    `;
 
-    const metaCol = (typeof obtenerMetaColorCategoria === 'function') ? obtenerMetaColorCategoria(it.categoria, it.subcategoria) : null;
-    const catBadgeClass = metaCol ? `cat-badge-${metaCol.key}` : '';
-    const catBadgeText = `${catIcon} ${subNom || catNom}${it.esRewatch ? ' · Rewatch' : ''}`;
+    const subCfgMatch = (typeof CONFIG !== 'undefined' && CONFIG[it.categoria]?.subcategorias)
+      ? CONFIG[it.categoria].subcategorias.find(s => s.id === it.subcategoria || s.nombre === it.subcategoria)
+      : null;
+    const subIconHtml = (subCfgMatch && subCfgMatch.emoji) ? subCfgMatch.emoji : catIcon;
 
     return `
       <div class="amigo-feed-row">
@@ -1072,21 +1090,20 @@ function renderizarFeedAmigos() {
         </div>
 
         <div class="feed-card-body">
-          <div class="feed-card-poster-wrap">
+          <div class="feed-card-poster-wrap" data-act="${actPayload}" onclick="abrirModalDetalleActividadAmigo(this)" title="${l === 'en' ? 'View record details' : 'Ver detalle del registro'}">
             ${posterHtml}
+            <span class="home-en-progreso-subcat-icon-overlay" title="${escHtmlFeed_(subNom || catNom)}">${subIconHtml}</span>
           </div>
           <div class="feed-card-info">
-            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px;">
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                <span class="feed-cat-badge ${catBadgeClass}">${catBadgeText}</span>
-                ${secondBadge}
-              </div>
-              ${btnWatchlistTopRight}
-            </div>
-            <div class="feed-card-title">${escHtmlFeed_(it.titulo)}</div>
-            ${it.subtitulo && it.subtitulo !== it.titulo ? `<div style="font-size:0.78rem;color:var(--muted);font-style:italic;margin-top:-2px;margin-bottom:3px;">${escHtmlFeed_(it.subtitulo)}</div>` : ''}
-            ${metaTxt ? `<div class="feed-card-meta" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:0.79rem;color:var(--muted);margin-bottom:6px;">${metaTxt}</div>` : ''}
+            <div class="feed-card-title">${escHtmlFeed_(it.titulo)}${it.esRewatch ? ` <span class="feed-rewatch-tag">↺</span>` : ''}</div>
+            ${it.subtitulo && it.subtitulo !== it.titulo ? `<div class="feed-card-subtitle">${escHtmlFeed_(it.subtitulo)}</div>` : ''}
+            ${creatorYearTxt ? `<div class="feed-card-meta">${creatorYearTxt}</div>` : ''}
+            ${ratingTimeHtml}
             ${reviewHtml}
+          </div>
+          <div class="feed-card-right-actions">
+            ${btnWatchlistRight}
+            ${likeBtnHtml}
           </div>
         </div>
       </div>
@@ -1094,9 +1111,9 @@ function renderizarFeedAmigos() {
   }).join('');
 }
 function agregarFeedItemAWatchlist(idx, btnEl) {
-  const todos = (estado.amigosFeedCache || []).filter(it => !esItemCancionMusica(it) && !String(it.id || '').startsWith('sp_rec_') && it.subcategoria !== 'Canciones' && (typeof esActividadAmigoReciente === 'function' ? esActividadAmigoReciente(it) : true));
+  const todos = (estado.amigosFeedCache || []).filter(it => !esItemCancionMusica(it) && !String(it.id || '').startsWith('sp_rec_') && it.subcategoria !== 'Canciones' && (typeof esActividadAmigoReciente === 'function' ? esActividadAmigoReciente(it, 60) : true));
   const filtro = estado.amigosFeedFiltro || 'todas';
-  const items = todos.filter(it => filtro === 'todas' || it.categoria === filtro);
+  const items = todos.filter(it => filtro === 'todas' || it.categoria === filtro).slice(0, 50);
   const it = items[idx];
   if (!it) return;
   const itemConCat = {
@@ -1109,13 +1126,6 @@ function agregarFeedItemAWatchlist(idx, btnEl) {
     subcategoria: it.subcategoria || (it.categoria === 'Peliculas' ? 'Película' : (it.categoria === 'Series' ? 'Serie' : (it.categoria === 'Musica' ? 'Álbum' : (it.categoria === 'Juegos' ? 'Videojuego' : 'Libro')))),
     poster: it.poster || ''
   };
-  if (btnEl) {
-    btnEl.classList.add('added');
-    btnEl.innerHTML = `<span>${getHeroIcon('check', '', 14)}</span>`;
-    btnEl.style.color = '#10b981';
-    btnEl.style.borderColor = 'rgba(16,185,129,0.4)';
-    btnEl.disabled = true;
-  }
   agregarAWatchlistDirecto(itemConCat, btnEl);
 }
 window.cargarFeedActividadAmigos = cargarFeedActividadAmigos;
