@@ -1041,7 +1041,7 @@ function formatearCreadorConRol(cat, sub, creador) {
     return `${getHeroIcon('musical-note', '', 12)} ${tLang('Artista:', 'Artist:')} ${creador}`;
   }
   if (cLow === 'lecturas') {
-    if (sLow.includes('comic') || sLow.includes('cómic')) return `${getHeroIcon('bolt', '', 12)} ${creador}`;
+    if (sLow.includes('comic') || sLow.includes('cómic')) return `${getHeroIcon('comic-boom', '', 12)} ${creador}`;
     if (sLow.includes('manga')) return `${getHeroIcon('manga', '', 12)} Mangaka: ${creador}`;
     return `${getHeroIcon('book-open', '', 12)} ${tLang('Autor:', 'Author:')} ${creador}`;
   }
@@ -1250,7 +1250,7 @@ function formatearMotivoHeroicon(motivo) {
   else if (mLower.includes('docu') || mLower.includes('reciente')) iconName = 'video-camera';
   else if (mLower.includes('álbum') || mLower.includes('disco')) iconName = 'disc';
   else if (mLower.includes('artista')) iconName = 'microphone';
-  else if (mLower.includes('comic') || mLower.includes('cómic')) iconName = 'bolt';
+  else if (mLower.includes('comic') || mLower.includes('cómic')) iconName = 'comic-boom';
   else if (mLower.includes('manga')) iconName = 'manga';
   else if (mLower.includes('libro')) iconName = 'book-open';
   else if (mLower.includes('juego')) iconName = 'gamepad';

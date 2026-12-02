@@ -186,8 +186,8 @@ const HEROICONS = {
   'film': '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z"/></svg>',
   'clapperboard': '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.25 4.5H3.75A2.25 2.25 0 0 0 1.5 6.75v10.5a2.25 2.25 0 0 0 2.25 2.25h16.5a2.25 2.25 0 0 0 2.25-2.25V6.75a2.25 2.25 0 0 0-2.25-2.25Z"/><path d="m3.75 4.5 4.5 4.5M10.5 4.5l4.5 4.5M17.25 4.5l4.5 4.5M1.5 9h21"/></svg>',
   'tv': '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20.25h12m-7.5-3v3m3-3v3m-10.125-3h17.25c.621 0 1.125-.504 1.125-1.125V4.875c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125Z"/></svg>',
-  'docuseries': '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20.25h12m-7.5-3v3m3-3v3m-10.125-3h17.25c.621 0 1.125-.504 1.125-1.125V4.875c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125Z"/><path d="m12.5 8.25 3.5-2v7.5l-3.5-2M7.5 7.5h5v5h-5z"/></svg>',
-  'short-film': '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4M10.5 9.75l4 2.25-4 2.25v-4.5Z"/></svg>',
+  'docuseries': '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="16" height="12" rx="2.2"/><path d="M6.5 4h11a2.5 2.5 0 0 1 2.5 2.5v9"/><path d="m8.75 10.5 4.25 2.5-4.25 2.5v-5Z"/></svg>',
+  'short-film': '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.25" r="7.5"/><path d="M9.5 2.75h5M12 2.75v3M17.25 7.5l1.5-1.5M10.25 10.5l4.25 2.75-4.25 2.75v-5.5Z"/></svg>',
   'tv-check': '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20.25h12m-7.5-3v3m3-3v3m-10.125-3h17.25c.621 0 1.125-.504 1.125-1.125V4.875c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125Z"/><path d="m8.5 10.5 2.5 2.5 5-5"/></svg>',
   'rectangle-stack': '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6.878V6a2.25 2.25 0 0 1 2.25-2.25h7.5A2.25 2.25 0 0 1 18 6v.878m-12 0c.235-.083.487-.128.75-.128h10.5c.263 0 .515.045.75.128m-12 0A2.25 2.25 0 0 0 4.5 9v.878m13.5-3A2.25 2.25 0 0 1 19.5 9v.878m-15 0a2.246 2.246 0 0 0 .75-.128m13.5 0c.235-.083.487-.128.75-.128m-15 0A2.25 2.25 0 0 0 3 12v6a2.25 2.25 0 0 0 2.25 2.25h13.5A2.25 2.25 0 0 0 21 18v-6a2.25 2.25 0 0 0-2.25-2.25m-15 0h15"/></svg>',
   'musical-note': '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>',
@@ -200,6 +200,7 @@ const HEROICONS = {
   'cog-6-tooth': '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 0 1 0 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 0 1 0-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281Z"/><path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>',
   'arrow-path': '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>',
   'bolt': '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg>',
+  'comic-boom': '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.25 14.3 7.1l5.2-1.85-2.3 4.9 4.55 2.85-4.95 2.1 1.65 5.15-5.05-2.15L12 22.5l-1.4-4.4-5.05 2.15 1.65-5.15-4.95-2.1 4.55-2.85-2.3-4.9 5.2 1.85L12 2.25Z"/></svg>',
   'trophy': '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 18.75h-9m9 0a3 3 0 0 1 3-3h1.5a1.5 1.5 0 0 0 1.5-1.5v-1.125c0-.828-.672-1.5-1.5-1.5H18m-1.5 7.125v1.5a1.5 1.5 0 0 1-1.5 1.5h-6a1.5 1.5 0 0 1-1.5-1.5v-1.5m0 0a3 3 0 0 1-3-3H4.5A1.5 1.5 0 0 1 3 13.125V12c0-.828.672-1.5 1.5-1.5H6m10.5 8.25H7.5m9-8.25V4.875A1.875 1.875 0 0 0 14.625 3H9.375A1.875 1.875 0 0 0 7.5 4.875V10.5a4.5 4.5 0 0 0 9 0Z"/></svg>',
   'clock': '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>',
   'chart-bar': '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"/></svg>',
@@ -255,7 +256,7 @@ const EMOJI_TO_HEROICON = {
   '⏳': 'clock', '🕒': 'clock', '⏱️': 'clock', '⏱': 'clock',
   '🏆': 'trophy', '👑': 'trophy', '💿': 'disc', '🎙️': 'microphone', '🎙': 'microphone',
   '🎤': 'microphone', '🎸': 'ticket', '🎪': 'ticket', '🎧': 'musical-note', '🕹️': 'gamepad', '🕹': 'gamepad',
-  '💥': 'bolt', '⚡': 'bolt', '⛩️': 'manga', '⛩': 'manga',
+  '💥': 'comic-boom', '⚡': 'bolt', '⛩️': 'manga', '⛩': 'manga',
   '🏠': 'home', '⭐': 'star', '★': 'star', '☆': 'star', '🌟': 'star',
   '👥': 'users', '👤': 'user', '🤝': 'users',
   '📌': 'bookmark', '✨': 'sparkles', '🎉': 'sparkles', '🎯': 'sparkles',
@@ -310,9 +311,9 @@ const CONFIG = {
     colorVar: 'var(--cat-color-peliculas)',
     subs: [
       { id: 'Películas', nombre: 'Películas', emoji: getHeroIcon('clapperboard'), colorKey: 'peliculas', rangoFechas: false, admiteRewatch: true },
-      { id: 'Cortometrajes', nombre: 'Cortometrajes', emoji: getHeroIcon('short-film'), colorKey: 'peliculas', rangoFechas: false, admiteRewatch: true },
+      { id: 'Cortometrajes', nombre: 'Cortometrajes', emoji: getHeroIcon('short-film'), colorKey: 'cortos', rangoFechas: false, admiteRewatch: true },
       { id: 'Watchlist', nombre: 'Watchlist: Películas', emoji: getHeroIcon('bookmark'), colorKey: 'peliculas', esWatchlist: true, targetSub: 'Películas', rangoFechas: false },
-      { id: 'Watchlist: Cortometrajes', nombre: 'Watchlist: Cortometrajes', emoji: getHeroIcon('bookmark'), colorKey: 'peliculas', esWatchlist: true, targetSub: 'Cortometrajes', rangoFechas: false }
+      { id: 'Watchlist: Cortometrajes', nombre: 'Watchlist: Cortometrajes', emoji: getHeroIcon('bookmark'), colorKey: 'cortos', esWatchlist: true, targetSub: 'Cortometrajes', rangoFechas: false }
     ]
   },
   Documentales: {
@@ -322,9 +323,9 @@ const CONFIG = {
     colorVar: 'var(--cat-color-documentales)',
     subs: [
       { id: 'Documentales', nombre: 'Documentales', emoji: getHeroIcon('video-camera'), colorKey: 'documentales', rangoFechas: false, admiteRewatch: false },
-      { id: 'Series Documentales', nombre: 'Docuseries', emoji: getHeroIcon('docuseries'), colorKey: 'documentales', rangoFechas: true, admiteRewatch: false },
+      { id: 'Series Documentales', nombre: 'Docuseries', emoji: getHeroIcon('docuseries'), colorKey: 'docuseries', rangoFechas: true, admiteRewatch: false },
       { id: 'Watchlist: Documentales', nombre: 'Watchlist: Documentales', emoji: getHeroIcon('bookmark'), colorKey: 'documentales', esWatchlist: true, targetSub: 'Documentales', rangoFechas: false },
-      { id: 'Watchlist: Docuseries', nombre: 'Watchlist: Docuseries', emoji: getHeroIcon('bookmark'), colorKey: 'documentales', esWatchlist: true, targetSub: 'Series Documentales', rangoFechas: false }
+      { id: 'Watchlist: Docuseries', nombre: 'Watchlist: Docuseries', emoji: getHeroIcon('bookmark'), colorKey: 'docuseries', esWatchlist: true, targetSub: 'Series Documentales', rangoFechas: false }
     ]
   },
   Series: {
@@ -368,7 +369,7 @@ const CONFIG = {
     colorVar: 'var(--cat-color-lecturas)',
     subs: [
       { id: 'Libros', nombre: 'Libros', emoji: getHeroIcon('book-open'), colorKey: 'libros', rangoFechas: true, admiteRewatch: true },
-      { id: 'Cómics', nombre: 'Cómics', emoji: getHeroIcon('bolt'), colorKey: 'comics', rangoFechas: true, admiteRewatch: true },
+      { id: 'Cómics', nombre: 'Cómics', emoji: getHeroIcon('comic-boom'), colorKey: 'comics', rangoFechas: true, admiteRewatch: true },
       { id: 'Mangas', nombre: 'Mangas', emoji: getHeroIcon('manga'), colorKey: 'mangas', rangoFechas: true, admiteRewatch: true },
       { id: 'To Read: Libros', nombre: 'To Read: Libros', emoji: getHeroIcon('bookmark'), colorKey: 'libros', esWatchlist: true, targetSub: 'Libros', rangoFechas: false },
       { id: 'To Read: Cómics', nombre: 'To Read: Cómics', emoji: getHeroIcon('bookmark'), colorKey: 'comics', esWatchlist: true, targetSub: 'Cómics', rangoFechas: false },
@@ -430,8 +431,20 @@ function obtenerMetaColorCategoria(categoria, subcategoria) {
       hexLight: '#7c7263'
     };
   }
+  // 4a. Docuseries (Verde salvia claro #9bc9aa)
+  if (s.includes('docuserie') || (s.includes('serie') && s.includes('doc')) || c.includes('docuserie')) {
+    return {
+      key: 'docuseries',
+      nombre: 'Docuseries',
+      colorVar: 'var(--cat-color-docuseries)',
+      bgVar: 'var(--cat-bg-docuseries)',
+      borderVar: 'var(--cat-border-docuseries)',
+      hexDark: '#9bc9aa',
+      hexLight: '#6fa882'
+    };
+  }
   // 4b. Documentales (Verde salvia editorial #6fa882)
-  if (c.includes('documental') || s.includes('documental') || s.includes('docuserie') || c.includes('documentary')) {
+  if (c.includes('documental') || s.includes('documental') || c.includes('documentary')) {
     return {
       key: 'documentales',
       nombre: 'Documentales',
@@ -442,8 +455,20 @@ function obtenerMetaColorCategoria(categoria, subcategoria) {
       hexLight: '#477d59'
     };
   }
+  // 5a. Cortometrajes / Cortos (Malva claro #d8afc0)
+  if (s.includes('corto') || s.includes('short') || c.includes('corto')) {
+    return {
+      key: 'cortos',
+      nombre: 'Cortometrajes',
+      colorVar: 'var(--cat-color-cortos)',
+      bgVar: 'var(--cat-bg-cortos)',
+      borderVar: 'var(--cat-border-cortos)',
+      hexDark: '#d8afc0',
+      hexLight: '#b8869b'
+    };
+  }
   // 5. Películas (Ciruela suave / Malva #b8869b)
-  if (c.includes('pelicula') || c.includes('movie') || c.includes('film') || s.includes('cortometraje')) {
+  if (c.includes('pelicula') || c.includes('movie') || c.includes('film')) {
     return {
       key: 'peliculas',
       nombre: 'Películas',
