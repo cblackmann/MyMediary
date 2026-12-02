@@ -69,10 +69,12 @@
 [data-theme] .profile-hero-card.has-custom-cover.cover-cinefilo,
 [data-theme] .amigo-wide-card.has-custom-cover.cover-cinefilo {
   background-color: #0b0d12 !important;
-  background-image: linear-gradient(rgba(8, 10, 14, 0.44), rgba(8, 10, 14, 0.74)), url('../assets/covers/cinefilo.jpg') !important;
+  background-image: linear-gradient(rgba(8, 10, 14, 0.56), rgba(8, 10, 14, 0.56)), url('../assets/covers/cinefilo.jpg') !important;
   background-size: cover !important;
   background-position: center !important;
   background-repeat: no-repeat !important;
+  background-origin: border-box !important;
+  background-clip: border-box !important;
   border: 1.5px solid rgba(255, 255, 255, 0.25) !important;
   box-shadow: 0 10px 32px rgba(0, 0, 0, 0.5) !important;
 }
@@ -90,10 +92,12 @@
 [data-theme] .profile-hero-card.has-custom-cover.cover-melomano,
 [data-theme] .amigo-wide-card.has-custom-cover.cover-melomano {
   background-color: #0c0d10 !important;
-  background-image: linear-gradient(rgba(8, 10, 14, 0.42), rgba(8, 10, 14, 0.74)), url('../assets/covers/melomano.jpg') !important;
+  background-image: linear-gradient(rgba(8, 10, 14, 0.56), rgba(8, 10, 14, 0.56)), url('../assets/covers/melomano.jpg') !important;
   background-size: cover !important;
   background-position: center !important;
   background-repeat: no-repeat !important;
+  background-origin: border-box !important;
+  background-clip: border-box !important;
   border: 1.5px solid rgba(255, 255, 255, 0.24) !important;
   box-shadow: 0 10px 32px rgba(0, 0, 0, 0.5) !important;
 }
@@ -111,10 +115,12 @@
 [data-theme] .profile-hero-card.has-custom-cover.cover-gamer,
 [data-theme] .amigo-wide-card.has-custom-cover.cover-gamer {
   background-color: #100824 !important;
-  background-image: linear-gradient(rgba(10, 8, 24, 0.42), rgba(10, 8, 24, 0.72)), url('../assets/covers/gamer.jpg') !important;
+  background-image: linear-gradient(rgba(10, 8, 24, 0.54), rgba(10, 8, 24, 0.54)), url('../assets/covers/gamer.jpg') !important;
   background-size: cover !important;
   background-position: center !important;
   background-repeat: no-repeat !important;
+  background-origin: border-box !important;
+  background-clip: border-box !important;
   border: 1.5px solid rgba(56, 189, 248, 0.48) !important;
   box-shadow: 0 10px 32px rgba(17, 24, 54, 0.55) !important;
 }
@@ -132,10 +138,12 @@
 [data-theme] .profile-hero-card.has-custom-cover.cover-lector,
 [data-theme] .amigo-wide-card.has-custom-cover.cover-lector {
   background-color: #2b1d0e !important;
-  background-image: linear-gradient(rgba(22, 14, 6, 0.48), rgba(22, 14, 6, 0.78)), url('../assets/covers/lector.jpg') !important;
+  background-image: linear-gradient(rgba(22, 14, 6, 0.6), rgba(22, 14, 6, 0.6)), url('../assets/covers/lector.jpg') !important;
   background-size: cover !important;
   background-position: center !important;
   background-repeat: no-repeat !important;
+  background-origin: border-box !important;
+  background-clip: border-box !important;
   border: 1.5px solid rgba(217, 155, 67, 0.45) !important;
   box-shadow: 0 10px 32px rgba(28, 18, 8, 0.5) !important;
 }
@@ -153,10 +161,12 @@
 [data-theme] .profile-hero-card.has-custom-cover.cover-superheroe,
 [data-theme] .amigo-wide-card.has-custom-cover.cover-superheroe {
   background-color: #14161a !important;
-  background-image: linear-gradient(rgba(12, 14, 18, 0.52), rgba(12, 14, 18, 0.78)), url('../assets/covers/superheroe.jpg') !important;
+  background-image: linear-gradient(rgba(12, 14, 18, 0.62), rgba(12, 14, 18, 0.62)), url('../assets/covers/superheroe.jpg') !important;
   background-size: cover !important;
   background-position: center !important;
   background-repeat: no-repeat !important;
+  background-origin: border-box !important;
+  background-clip: border-box !important;
   border: 1.5px solid rgba(255, 255, 255, 0.32) !important;
   box-shadow: 0 10px 32px rgba(0, 0, 0, 0.48) !important;
 }
@@ -174,10 +184,12 @@
 [data-theme] .profile-hero-card.has-custom-cover.cover-otaku,
 [data-theme] .amigo-wide-card.has-custom-cover.cover-otaku {
   background-color: #132226 !important;
-  background-image: linear-gradient(rgba(12, 24, 28, 0.48), rgba(12, 24, 28, 0.76)), url('../assets/covers/otaku.jpg') !important;
+  background-image: linear-gradient(rgba(12, 24, 28, 0.6), rgba(12, 24, 28, 0.6)), url('../assets/covers/otaku.jpg') !important;
   background-size: cover !important;
   background-position: center !important;
   background-repeat: no-repeat !important;
+  background-origin: border-box !important;
+  background-clip: border-box !important;
   border: 1.5px solid rgba(110, 200, 195, 0.45) !important;
   box-shadow: 0 10px 32px rgba(12, 24, 28, 0.48) !important;
 }
@@ -212,12 +224,7 @@
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45) !important;
 }
 .profile-hero-card.has-custom-cover::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: rgba(10, 14, 23, 0.38) !important;
-  pointer-events: none;
-  z-index: 1;
+  display: none;
 }
 .profile-hero-card.has-custom-cover .profile-nick-display,
 .profile-hero-card.has-custom-cover #amigo-modal-nick {
@@ -334,9 +341,59 @@
 /* MODAL SELECTOR DE PORTADA */
 .profile-covers-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 12px;
-  margin-top: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+.cover-option-tile {
+  min-height: 105px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  position: relative;
+  border: 2px solid transparent;
+  cursor: pointer;
+  color: #ffffff;
+  padding: 12px;
+  text-align: center;
+  transition: var(--tr);
+  overflow: hidden;
+  background-color: #0b0e14;
+}
+.cover-option-tile:hover {
+  border-color: rgba(255, 255, 255, 0.45);
+  transform: translateY(-1px);
+}
+.cover-option-tile.active,
+[data-theme] .cover-option-tile.active {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 14px rgba(var(--accent-rgb, 56, 189, 248), 0.4) !important;
+}
+.cover-tile-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65));
+}
+.cover-tile-name {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #ffffff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+}
+.cover-tile-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  color: #10b981;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.75));
 }
 .cover-option-card {
   border: 2px solid var(--border);

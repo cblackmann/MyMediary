@@ -344,59 +344,6 @@ function cerrarModalElegirPortada() {
   if (m) m.style.display = 'none';
 }
 
-function procesarSubidaPortadaCustom(inputEl) {
-  if (!inputEl || !inputEl.files || !inputEl.files[0]) return;
-  const archivo = inputEl.files[0];
-  if (!archivo.type || !archivo.type.startsWith('image/')) {
-    mostrarToastPersonalizado(userPrefs.lang === 'en' ? 'Please select an image file' : 'Por favor selecciona un archivo de imagen');
-    inputEl.value = '';
-    return;
-  }
-
-  const lector = new FileReader();
-  lector.onload = function(e) {
-    const img = new Image();
-    img.onload = function() {
-      try {
-        const maxAncho = 1200;
-        const maxAlto = 675;
-        let w = img.width;
-        let h = img.height;
-        if (w > maxAncho || h > maxAlto) {
-          const ratio = Math.min(maxAncho / w, maxAlto / h);
-          w = Math.round(w * ratio);
-          h = Math.round(h * ratio);
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, w, h);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-        seleccionarPortadaPerfil(dataUrl);
-      } catch (err) {
-        console.error('Error al redimensionar portada personalizada:', err);
-        seleccionarPortadaPerfil(e.target.result);
-      }
-      inputEl.value = '';
-    };
-    img.onerror = function() {
-      mostrarToastPersonalizado(userPrefs.lang === 'en' ? 'Could not read image file' : 'No se pudo leer el archivo de imagen');
-      inputEl.value = '';
-    };
-    img.src = e.target.result;
-  };
-  lector.onerror = function() {
-    mostrarToastPersonalizado(userPrefs.lang === 'en' ? 'Could not read image file' : 'No se pudo leer el archivo de imagen');
-    inputEl.value = '';
-  };
-  lector.readAsDataURL(archivo);
-}
-
-function quitarPortadaPersonalizada() {
-  seleccionarPortadaPerfil('predeterminada');
-}
-
 function renderizarOpcionesPortadas() {
   const c = document.getElementById('profile-covers-options-list');
   if (!c) return;
@@ -405,15 +352,11 @@ function renderizarOpcionesPortadas() {
   const presetsHtml = PORTADAS_DISPONIBLES.map(p => {
     const isAct = p.id === actual;
     return `
-      <div class="cover-option-card ${isAct ? 'active selected' : ''}" onclick="seleccionarPortadaPerfil('${p.id}')">
-        <div class="cover-preview-stage ${p.previewClass}" style="background-image:linear-gradient(rgba(8,10,14,0.22), rgba(8,10,14,0.52)), url('${p.imagen}'); background-size:cover; background-position:center; min-height:92px;">
-          <div style="color:#ffffff; filter:drop-shadow(0 2px 6px rgba(0,0,0,0.85));">${p.icono}</div>
-          ${isAct ? `<div class="cover-selected-badge">${tLang('✓ Activa', '✓ Active')}</div>` : ''}
-        </div>
-        <div class="cover-meta-wrap">
-          <strong class="cover-name-txt">${tLang(p.nombre, p.nombreEn)}</strong>
-        </div>
-      </div>
+      <button type="button" class="cover-option-tile ${p.previewClass} ${isAct ? 'active' : ''}" onclick="seleccionarPortadaPerfil('${p.id}')">
+        <span class="cover-tile-icon">${p.icono}</span>
+        <span class="cover-tile-name">${tLang(p.nombre, p.nombreEn)}</span>
+        ${isAct ? `<span class="cover-tile-check">${getHeroIcon('check', '', 16)}</span>` : ''}
+      </button>
     `;
   }).join('');
 
@@ -1888,8 +1831,6 @@ window.obtenerPortadaActual = obtenerPortadaActual;
 window.aplicarPortadaEnHeroCard = aplicarPortadaEnHeroCard;
 window.abrirModalElegirPortada = abrirModalElegirPortada;
 window.cerrarModalElegirPortada = cerrarModalElegirPortada;
-window.procesarSubidaPortadaCustom = procesarSubidaPortadaCustom;
-window.quitarPortadaPersonalizada = quitarPortadaPersonalizada;
 window.renderizarOpcionesPortadas = renderizarOpcionesPortadas;
 window.seleccionarPortadaPerfil = seleccionarPortadaPerfil;
 

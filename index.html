@@ -163,7 +163,7 @@
   <link rel="stylesheet" href="./vendor/flatpickr/flatpickr.dark.min.css">
   <link rel="stylesheet" href="./styles/base.css?v=384">
   <link rel="stylesheet" href="./styles/integrations.css?v=369">
-  <link rel="stylesheet" href="./styles/features.css?v=404">
+  <link rel="stylesheet" href="./styles/features.css?v=405">
   <link rel="stylesheet" href="./styles/modern-ui.css?v=391">
   <link rel="stylesheet" href="./styles/minimalist.css?v=369">
   <link rel="stylesheet" href="./styles/responsive.css?v=365">
@@ -1195,56 +1195,47 @@
 <!-- MODAL EDITAR PERFIL (FOTO Y NICKNAME) -->
 <div id="modal-editar-perfil" class="modal-overlay" style="display:none;" onclick="if(event.target===this) cerrarModalEditarPerfil()">
   <div class="modal-box" style="max-width:480px;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <h3 style="margin:0;" data-i18n="edit_profile_title"><svg style="width:18px;height:18px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></svg> Personalizar Perfil</h3>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--border);">
+      <h3 style="margin:0; display:flex; align-items:center; gap:8px;" data-i18n="edit_profile_title"><svg style="width:18px;height:18px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></svg> Personalizar Perfil</h3>
       <button type="button" class="btn-close-form" onclick="cerrarModalEditarPerfil()" style="position:static;"><svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6l12 12"/></svg></button>
     </div>
-    <div class="form-group">
-      <label data-i18n="edit_profile_nick_lbl">Nickname / Nombre visible:</label>
+    <div class="form-group" style="padding-bottom:12px; border-bottom:1px solid var(--border);">
+      <label data-i18n="edit_profile_nick_lbl">Nickname</label>
       <input type="text" id="input-perfil-nickname" class="form-input" placeholder="Ej: CJ / Cinéfilo2026" data-i18n-placeholder="ph_profile_nick">
     </div>
-    <div class="form-group">
-      <label data-i18n="edit_profile_bio_lbl">Lema o Biografía corta:</label>
+    <div class="form-group" style="padding-bottom:12px; border-bottom:1px solid var(--border);">
+      <label data-i18n="edit_profile_bio_lbl">Biografía</label>
       <input type="text" id="input-perfil-bio" class="form-input" placeholder="Ej: Coleccionando historias en Mediary" data-i18n-placeholder="ph_profile_bio">
     </div>
-    <div class="form-group">
-      <label data-i18n="edit_profile_avatar_lbl">Elige un avatar de animal rápido:</label>
+    <div class="form-group" style="padding-bottom:12px; border-bottom:1px solid var(--border);">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;">
+        <label style="margin:0;" data-i18n="edit_profile_avatar_lbl">Avatar</label>
+        <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.8rem; font-weight:600; color:var(--accent); cursor:pointer; margin:0;">
+          <svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/></svg>
+          <span data-i18n="edit_profile_upload_cta">Subir foto</span>
+          <input type="file" id="input-perfil-avatar-file" accept="image/*" style="display:none;" onchange="procesarSubidaFotoPerfil(event)">
+        </label>
+      </div>
       <div class="avatar-presets-grid" id="avatar-presets-box"></div>
-    </div>
-    <div class="form-group">
-      <label data-i18n="edit_profile_custom_lbl">O sube una imagen personalizada:</label>
-      <label class="btn-upload-avatar-cta">
-        <span><svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z"/></svg></span>
-        <span data-i18n="edit_profile_upload_cta">Subir Imagen desde tu dispositivo</span>
-        <input type="file" id="input-perfil-avatar-file" accept="image/*" style="display:none;" onchange="procesarSubidaFotoPerfil(event)">
-      </label>
-      <div id="crop-confirmed-preview" style="display:none; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; padding:10px 14px; background:var(--bg); border:1px solid var(--accent); border-radius:4px;">
-        <div style="display:flex; align-items:center; gap:12px;">
-          <img id="crop-confirmed-img" src="" alt="Avatar" style="width:48px; height:48px; border-radius:50%; object-fit:cover; border:2px solid var(--accent); flex-shrink:0;">
-          <div>
-            <div style="font-size:0.84rem; color:var(--text); font-weight:700;" data-i18n="edit_profile_selected_title">Foto 1:1 seleccionada</div>
-            <div style="font-size:0.75rem; color:var(--muted);" data-i18n="edit_profile_selected_hint">Recortada y lista para guardar</div>
-          </div>
+      <div id="crop-confirmed-preview" style="display:none; align-items:center; justify-content:space-between; gap:12px; margin-top:10px; padding:6px 0;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <img id="crop-confirmed-img" src="" alt="Avatar" style="width:44px; height:44px; border-radius:50%; object-fit:cover; border:2px solid var(--accent); flex-shrink:0;">
+          <div style="font-size:0.84rem; color:var(--text); font-weight:600;" data-i18n="edit_profile_selected_title">Foto seleccionada</div>
         </div>
-        <div style="display:flex; gap:6px;">
-          <button type="button" class="btn-today-pill" style="font-size:0.75rem; padding:4px 10px;" onclick="document.getElementById('input-perfil-avatar-file').click()" data-i18n="btn_change_photo">Cambiar</button>
-          <button type="button" class="btn-modal-cancel" style="font-size:0.75rem; padding:4px 8px; border-color:rgba(239,68,68,0.4); color:#f87171;" onclick="quitarFotoPersonalizada()" data-i18n="btn_remove_photo">Quitar</button>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <button type="button" onclick="document.getElementById('input-perfil-avatar-file').click()" title="Cambiar" style="background:transparent; border:none; padding:4px; color:var(--accent); cursor:pointer; display:inline-flex;"><svg style="width:18px;height:18px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z"/></svg></button>
+          <button type="button" onclick="quitarFotoPersonalizada()" title="Quitar" style="background:transparent; border:none; padding:4px; color:#f87171; cursor:pointer; display:inline-flex;"><svg style="width:18px;height:18px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6l12 12"/></svg></button>
         </div>
       </div>
     </div>
-    <div class="form-group" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
-      <label data-i18n="profile_cover_lbl"><svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z"/></svg> Portada temática de perfil:</label>
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--bg); border:1px solid var(--border); border-radius:4px; padding:10px 14px; flex-wrap:wrap;">
-        <div>
-          <div style="font-size:0.86rem; color:var(--text); font-weight:700;" data-i18n="profile_cover_name">Fondo temático</div>
-          <div style="font-size:0.75rem; color:var(--muted);" data-i18n="profile_cover_sub">Cinéfilo, Melómano, Gamer, Lector, Superhéroe u Otaku</div>
-        </div>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" class="btn-today-pill" style="font-size:0.78rem; padding:6px 12px; margin:0;" onclick="cerrarModalEditarPerfil(); abrirModalElegirPortada();" data-i18n="profile_cover_btn_change"><svg style="width:15px;height:15px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z"/></svg> Cambiar Portada</button>
-        </div>
-      </div>
-    </div>
-    <div class="modal-actions">
+    <button type="button" onclick="cerrarModalEditarPerfil(); abrirModalElegirPortada();" style="width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px; background:transparent; border:none; border-bottom:1px solid var(--border); padding:13px 2px; color:var(--text); cursor:pointer; text-align:left;">
+      <span style="display:inline-flex; align-items:center; gap:10px; font-size:0.9rem; font-weight:600;">
+        <svg style="width:18px;height:18px;color:var(--accent);" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.098 19.902a3.75 3.75 0 0 0 5.304 0l6.401-6.402M6.75 21A3.75 3.75 0 0 1 3 17.25V4.125C3 3.504 3.504 3 4.125 3h5.25c.621 0 1.125.504 1.125 1.125v4.072M6.75 21a3.75 3.75 0 0 0 3.75-3.75V8.197M6.75 21h13.125c.621 0 1.125-.504 1.125-1.125v-5.25c0-.621-.504-1.125-1.125-1.125h-4.072M10.5 8.197l2.88-2.88c.438-.439 1.15-.439 1.59 0l3.712 3.713c.44.44.44 1.152 0 1.59l-2.879 2.88M6.75 17.25h.008v.008H6.75v-.008Z"/></svg>
+        <span data-i18n="profile_cover_name">Fondo temático</span>
+      </span>
+      <svg style="width:16px;height:16px;color:var(--muted);" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+    </button>
+    <div class="modal-actions" style="margin-top:16px;">
       <button type="button" class="btn-modal-cancel" onclick="cerrarModalEditarPerfil()" data-i18n="btn_cancel">Cancelar</button>
       <button type="button" class="btn-modal-save" onclick="guardarCambiosPerfilUsuario()" data-i18n="btn_save_profile">Guardar Perfil</button>
     </div>
@@ -1291,13 +1282,12 @@
 <!-- MODAL SELECCIONAR PORTADA DE PERFIL -->
 <div id="modal-elegir-portada" class="modal-overlay" style="display:none;" onclick="if(event.target===this) cerrarModalElegirPortada()">
   <div class="modal-box" style="max-width:540px; max-height:90vh; overflow-y:auto;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--border);">
       <h3 style="margin:0; display:flex; align-items:center; gap:8px;">
-        <span><svg style="width:18px;height:18px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z"/></svg></span> <span data-i18n="profile_cover_modal_title">Portada de tu Perfil</span>
+        <span><svg style="width:18px;height:18px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z"/></svg></span> <span data-i18n="profile_cover_modal_title">Fondo temático</span>
       </h3>
       <button type="button" class="btn-close-form" onclick="cerrarModalElegirPortada()" style="position:static;"><svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6l12 12"/></svg></button>
     </div>
-    <p style="font-size:0.83rem; color:var(--muted); margin-bottom:14px; line-height:1.4;" data-i18n="profile_cover_modal_desc">Elige un fondo temático para la tarjeta superior de tu perfil. Se guardará en tu cuenta y tus amigos también podrán admirarlo.</p>
 
     <div class="profile-covers-grid" id="profile-covers-options-list">
       <!-- Opciones dinámicas: Cinéfilo, Melómano, Gamer, Lector, Superhéroe, Otaku -->
@@ -3238,7 +3228,7 @@
   <script defer src="./js/core/pwa.js?v=332"></script>
   <script defer src="./js/core/supabase-api.js?v=402"></script>
   <script defer src="./js/features/auth.js"></script>
-  <script defer src="./js/features/profile.js?v=404"></script>
+  <script defer src="./js/features/profile.js?v=405"></script>
   <script defer src="./js/features/friends.js?v=404"></script>
   <script defer src="./js/features/notifications.js?v=289"></script>
   <script defer src="./js/features/roulette.js?v=326"></script>
