@@ -431,12 +431,13 @@ return { exito: true }; } catch (e) { return { exito: false, error: e.toString()
       if (fInorm !== (r.fecha_inicio || 'Sin fecha')) patch.fecha_inicio = fInorm;
       if (fFnorm !== (r.fecha_fin || 'Sin fecha')) patch.fecha_fin = fFnorm;
 
-      // B. Subcategorías que solo llevan 1 fecha (Películas, Cortometrajes, Documentales, Discos, Artistas/Grupos)
+      // B. Subcategorías que solo llevan 1 fecha (Películas, Cortometrajes, Documentales, Discos, Conciertos)
       const subLow = String(r.subcategoria || '').toLowerCase();
+      const esArtistaMusica = subLow === 'artistas/grupos' || subLow === 'artista' || subLow === 'artistas' || subLow.includes('artista');
       const esFechaUnica = (r.categoria === 'Peliculas' && !subLow.includes('serie')) ||
                            (r.categoria === 'Documentales' && !subLow.includes('serie') && !subLow.includes('docuserie')) ||
-                           (r.categoria === 'Musica') ||
-                           subLow === 'película' || subLow === 'películas' || subLow === 'cortometraje' || subLow === 'cortometrajes' || subLow === 'documental' || subLow === 'documentales' || subLow === 'discos' || subLow === 'artistas/grupos';
+                           (r.categoria === 'Musica' && !esArtistaMusica) ||
+                           subLow === 'película' || subLow === 'películas' || subLow === 'cortometraje' || subLow === 'cortometrajes' || subLow === 'documental' || subLow === 'documentales' || subLow === 'discos' || subLow === 'disco' || subLow === 'conciertos' || subLow === 'concierto';
       if (esFechaUnica) {
         if (fInorm === 'Sin fecha' && fFnorm !== 'Sin fecha') {
           patch.fecha_inicio = fFnorm;
