@@ -588,7 +588,7 @@ window.MEDIARY_I18N_ES = {
   "cal_legend_releases": "Estrenos",
   "cal_select_day": "Selecciona un día",
   "ph_cal_search_release": "Buscar estreno...",
-  "ph_search_realtime": "Buscar título en tiempo real...",
+  "ph_search_realtime": "Buscar título para agregar...",
   "title_close_module": "Cerrar módulo",
   "ph_concert_tour": "Ej: The Eras Tour / Lollapalooza Chile",
   "ph_concert_artist": "Escribe el nombre del artista...",

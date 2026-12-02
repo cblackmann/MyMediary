@@ -1001,7 +1001,7 @@ function seleccionarCatNuevaLecturaRapida(sub) {
   const texto = (isEn ? mapEn[sub] : mapEs[sub]) || (isEn ? 'Search reading' : 'Buscar lectura');
   if (lbl) lbl.textContent = texto + ':';
   if (inp) {
-    inp.placeholder = isEn ? 'Search title in real time...' : 'Buscar título en tiempo real...';
+    inp.placeholder = isEn ? 'Search title to add...' : 'Buscar título para agregar...';
     if (inp.value.trim().length >= 2) {
       buscarNuevaLecturaRapida(inp.value);
     }

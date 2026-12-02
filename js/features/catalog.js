@@ -2443,10 +2443,10 @@ function renderizarDiscoverVista(forzar = false) {
             <button type="button" class="btn-discover-poster-icon btn-discover-wl-icon ${yaEnLista ? 'added' : ''}" title="${btnWlTitle}" aria-label="${btnWlTitle}">
               <svg viewBox="0 0 24 24" fill="${yaEnLista ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
             </button>
-            <button type="button" class="btn-discover-poster-icon btn-discover-quick-icon" title="${btnQuickTitle}" aria-label="${btnQuickTitle}">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
-            </button>
           </div>
+          <button type="button" class="btn-discover-poster-icon btn-discover-quick-icon" title="${btnQuickTitle}" aria-label="${btnQuickTitle}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
+          </button>
         </div>
         <div class="discover-body">
           <div>

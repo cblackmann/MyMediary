@@ -1920,7 +1920,7 @@ if (boxProg) {
     } else if (c === 'Musica' && (s === 'Artistas/Grupos' || s === 'Artistas')) {
       inSearch.placeholder = l === 'en' ? 'Search artist or band...' : 'Buscar artista o grupo...';
     } else {
-      inSearch.placeholder = l === 'en' ? 'Search title in real time...' : 'Buscar título en tiempo real...';
+      inSearch.placeholder = l === 'en' ? 'Search title to add...' : 'Buscar título para agregar...';
     }
   }
   actualizarBotonLecturaHoyLibros();

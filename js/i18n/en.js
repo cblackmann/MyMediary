@@ -588,7 +588,7 @@ window.MEDIARY_I18N_EN = {
   "cal_legend_releases": "Releases",
   "cal_select_day": "Select a day",
   "ph_cal_search_release": "Search release...",
-  "ph_search_realtime": "Search title in real-time...",
+  "ph_search_realtime": "Search title to add...",
   "title_close_module": "Close module",
   "ph_concert_tour": "e.g. The Eras Tour / Coachella",
   "ph_concert_artist": "Type artist name...",
