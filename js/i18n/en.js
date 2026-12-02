@@ -3,7 +3,7 @@ window.MEDIARY_I18N_EN = {
   "nav_inicio": "Home",
   "nav_dashboard_listas": "Lists",
   "btn_quick_add_hero": "Quick Add",
-  "home_friends_title": "Friends' Recent Activity",
+  "home_friends_title": "Friends Activity",
   "home_friends_sub": "What your friends have logged in the last 7 days.",
   "btn_view_all_community": "View full community ",
   "lists_dashboard_title": "Master Lists Index",

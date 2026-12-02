@@ -2917,6 +2917,23 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
   color: var(--muted);
 }
 
+.btn-like-resena,
+.btn-like-resena:hover,
+.btn-like-resena.liked,
+[data-theme$="-light"] .btn-like-resena,
+[data-theme$="-light"] .btn-like-resena:hover,
+[data-theme$="-light"] .btn-like-resena.liked,
+.amigo-feed-row .feed-right-like-btn,
+.amigo-feed-row .feed-right-like-btn:hover,
+.amigo-feed-row .feed-right-like-btn.liked,
+[data-theme$="-light"] .amigo-feed-row .feed-right-like-btn,
+[data-theme$="-light"] .amigo-feed-row .feed-right-like-btn:hover,
+[data-theme$="-light"] .amigo-feed-row .feed-right-like-btn.liked {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
 .btn-like-resena.liked .like-heart-icon svg,
 .feed-right-like-btn.liked .like-heart-icon svg,
 svg.active-liked {
@@ -2925,11 +2942,37 @@ svg.active-liked {
   color: #ef4444 !important;
 }
 
+.home-friend-feed-scroll .amigo-feed-row.home-friend-card {
+  flex: 0 0 330px;
+  min-width: 330px;
+  max-width: 340px;
+  border-bottom: none;
+  border-right: 1px solid var(--border);
+  padding: 6px 16px 6px 2px;
+  scroll-snap-align: start;
+}
+
+.home-friend-feed-scroll .amigo-feed-row.home-friend-card:last-child {
+  border-right: none;
+}
+
+.amigo-reg-item-card.amigo-reg-highlight {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  background: var(--accent-subtle) !important;
+  transition: outline-color 0.4s ease, background 0.4s ease;
+}
+
 @media (max-width: 600px) {
   .amigo-feed-row .feed-card-poster-wrap {
     width: 74px;
     min-width: 74px;
     height: 110px;
+  }
+  .home-friend-feed-scroll .amigo-feed-row.home-friend-card {
+    flex: 0 0 88vw;
+    min-width: 88vw;
+    max-width: 88vw;
   }
 }
 

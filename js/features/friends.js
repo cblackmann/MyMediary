@@ -997,6 +997,151 @@ function obtenerIconoSubcatFeed_(it, catIcon) {
   return catIcon;
 }
 
+function abrirRegistroAmigoEnVisor(email, nickname, cat, sub, regId, titulo) {
+  window._amigoRegScrollTargetId = regId ? String(regId) : '';
+  window._amigoRegScrollTargetTitulo = titulo ? String(titulo) : '';
+  if (typeof abrirVistaRegistrosAmigo === 'function') {
+    abrirVistaRegistrosAmigo(email, nickname, cat || 'todas', sub || 'todas', true);
+  } else if (typeof abrirModalRegistrosAmigo === 'function') {
+    abrirModalRegistrosAmigo(email, nickname, cat || 'todas');
+  }
+}
+window.abrirRegistroAmigoEnVisor = abrirRegistroAmigoEnVisor;
+
+function renderizarTarjetaFeedAmigo_(it, opts = {}) {
+  const l = (typeof userPrefs !== 'undefined' && userPrefs.lang) || 'es';
+  const isHome = !!opts.isHome;
+  const catIcons = { Peliculas: getHeroIcon('film'), Documentales: getHeroIcon('video-camera'), Series: getHeroIcon('tv'), Musica: getHeroIcon('musical-note'), Juegos: getHeroIcon('gamepad'), Lecturas: getHeroIcon('book-open') };
+
+  const frase = generarFraseActividadAmigo(it, l);
+  const enProg = esEnProgresoTexto(it.fechaFin);
+  const fechaMostrar = (!enProg && it.fechaFin && it.fechaFin !== 'Sin fecha')
+    ? it.fechaFin
+    : ((it.fechaInicio && it.fechaInicio !== 'Sin fecha') ? it.fechaInicio : it.createdAt);
+  const timeStr = formatearTiempoRelativoFeed(fechaMostrar, l);
+  const avatarHtml = it.amigoAvatar && (it.amigoAvatar.startsWith('http') || it.amigoAvatar.startsWith('data:'))
+    ? `<img loading="lazy" decoding="async" src="${escHtmlFeed_(it.amigoAvatar)}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;">`
+    : `<span>${escHtmlFeed_(it.amigoAvatar || '🦊')}</span>`;
+  const catNom = I18N[l]?.cats?.[it.categoria] || it.categoria || '';
+  const subNom = I18N[l]?.subs?.[it.subcategoria] || it.subcategoria || '';
+  const catIcon = catIcons[it.categoria] || getHeroIcon('sparkles', '', 16);
+
+  const posterHtml = it.poster
+    ? `<img src="${escHtmlFeed_(it.poster)}" loading="lazy" alt="${escHtmlFeed_(it.titulo)}" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='grid';"><div class="feed-poster-placeholder" style="width:100%;height:100%;display:none;place-items:center;font-size:1.6rem;background:var(--bg);">${catIcon}</div>`
+    : `<div class="feed-poster-placeholder" style="width:100%;height:100%;display:grid;place-items:center;font-size:1.6rem;background:var(--bg);">${catIcon}</div>`;
+
+  const califNum = Number(it.calificacion) || 0;
+  const horasLimpia = (typeof limpiarTextoHoras === 'function') ? limpiarTextoHoras(it.horas) : '';
+  const creatorYearParts = [];
+  if (it.creador && String(it.creador).trim()) creatorYearParts.push(escHtmlFeed_(it.creador));
+  if (it.anio && String(it.anio).trim()) creatorYearParts.push(escHtmlFeed_(it.anio));
+  const creatorYearTxt = creatorYearParts.join(', ');
+
+  let ratingTimeHtml = '';
+  if (enProg) {
+    ratingTimeHtml = `<div class="feed-card-rating-row"><span class="feed-status-inprog-text"><span class="feed-status-inprog-dot"></span><span>${obtenerTextoEnProgreso(it.categoria, it.subcategoria)}</span></span>${horasLimpia ? `<span class="feed-card-hours">${getHeroIcon('clock', '', 12)} ${horasLimpia}</span>` : ''}</div>`;
+  } else if (califNum > 0 || horasLimpia) {
+    ratingTimeHtml = `
+      <div class="feed-card-rating-row">
+        ${califNum > 0 ? `<span class="feed-card-stars">${renderEstrellasVisuales(califNum)}</span>` : ''}
+        ${horasLimpia ? `<span class="feed-card-hours">${getHeroIcon('clock', '', 12)} ${horasLimpia}</span>` : ''}
+      </div>
+    `;
+  }
+
+  const isLiked = esResenaLikeada(it.id);
+  const likeCount = obtenerConteoLikesResena(it.id, it.userEmail, it.likes);
+  const likeBtnHtml = `
+    <button type="button" class="btn-like-resena feed-right-like-btn ${isLiked ? 'liked' : ''}" data-like-id="${it.id}" onclick="event.stopPropagation(); toggleLikeResenaAmigo('${it.id}', '${escHtmlFeed_(it.userEmail)}', this)" title="${isLiked ? (l === 'en' ? 'Unlike review' : 'Ya no me gusta') : (l === 'en' ? 'Like review' : 'Me gusta la reseña')}">
+      <span class="like-heart-icon">${isLiked ? getHeroIcon('heart', 'active-liked', 18) : getHeroIcon('heart', '', 18)}</span>
+      <span class="like-counter">${likeCount > 1 ? likeCount : ''}</span>
+    </button>
+  `;
+
+  const visorParamsEnc = encodeURIComponent(JSON.stringify({
+    email: it.userEmail || '',
+    nickname: it.amigoNickname || it.amigoNick || '',
+    cat: it.categoria || 'todas',
+    sub: it.subcategoria || 'todas',
+    regId: it.id || '',
+    titulo: it.titulo || ''
+  }));
+  const onOpenVisor = `event.stopPropagation(); (function(d){ abrirRegistroAmigoEnVisor(d.email, d.nickname, d.cat, d.sub, d.regId, d.titulo); })(JSON.parse(decodeURIComponent('${visorParamsEnc}')))`;
+
+  const reviewHtml = (it.comentario && it.comentario.trim() !== '')
+    ? `<div class="feed-review-integrated" onclick="${onOpenVisor}" title="${l === 'en' ? 'View full reviews' : 'Ver reseña completa'}">"${escHtmlFeed_(it.comentario)}"</div>`
+    : '';
+
+  const itemPayload = encodeURIComponent(JSON.stringify({
+    titulo: it.titulo,
+    tituloOriginal: it.titulo,
+    tituloIngles: it.subtitulo || '',
+    creador: it.creador || '',
+    anio: it.anio || '',
+    categoria: it.categoria,
+    subcategoria: it.subcategoria || '',
+    poster: it.poster || ''
+  }));
+  const itemParaWl = {
+    titulo: it.titulo,
+    tituloOriginal: it.titulo,
+    tituloIngles: it.subtitulo || '',
+    creador: it.creador || '',
+    anio: it.anio || '',
+    categoria: it.categoria,
+    subcategoria: it.subcategoria || '',
+    poster: it.poster || ''
+  };
+  const yaEnLista = typeof estaEnWatchlist === 'function' ? estaEnWatchlist(itemParaWl) : false;
+  const btnWlTitle = yaEnLista ? (l === 'en' ? 'Remove from Watchlist' : 'Quitar de Watchlist') : (l === 'en' ? 'Add to Watchlist' : 'Agregar a Watchlist');
+  const btnWatchlistRight = `
+    <button type="button" class="btn-discover-poster-icon btn-discover-wl-icon feed-right-wl-btn ${yaEnLista ? 'added' : ''}" onclick="event.stopPropagation(); agregarAWatchlistDirecto(JSON.parse(decodeURIComponent('${itemPayload}')), this)" title="${btnWlTitle}" aria-label="${btnWlTitle}">
+      <svg viewBox="0 0 24 24" fill="${yaEnLista ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
+    </button>
+  `;
+
+  const subIconHtml = obtenerIconoSubcatFeed_(it, catIcon);
+  const rwIconHtml = it.esRewatch
+    ? `<span class="feed-rewatch-icon" title="${typeof t === 'function' ? t('badge_rewatch') : 'Rewatch'}">${getHeroIcon('rewatch', '', 14)}</span>`
+    : '';
+
+  return `
+    <div class="amigo-feed-row ${isHome ? 'home-friend-card' : ''}">
+      <div class="feed-card-header">
+        <div class="feed-card-user-info">
+          <div class="feed-user-avatar friend-avatar-wrap" data-avatar-zoom="${it.amigoAvatar || '🦊'}" data-avatar-name="${escHtmlFeed_(it.amigoNickname)}" onclick="event.stopPropagation(); verPerfilDeAmigo('${it.userEmail}')" title="${l === 'en' ? 'View Profile' : 'Ver Perfil'}">
+            ${avatarHtml}
+          </div>
+          <div style="min-width:0;flex:1;">
+            <div class="feed-card-phrase">${frase}</div>
+            <div class="feed-card-time">
+              <span>${getHeroIcon('clock', '', 11)} ${timeStr}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="feed-card-body">
+        <div class="feed-card-poster-wrap" onclick="${onOpenVisor}" title="${l === 'en' ? 'View full reviews' : 'Ver reseña completa'}">
+          ${posterHtml}
+          <span class="home-en-progreso-subcat-icon-overlay" title="${escHtmlFeed_(subNom || catNom)}">${subIconHtml}</span>
+        </div>
+        <div class="feed-card-info">
+          <div class="feed-card-title">${escHtmlFeed_(it.titulo)}${rwIconHtml}</div>
+          ${it.subtitulo && it.subtitulo !== it.titulo ? `<div class="feed-card-subtitle">${escHtmlFeed_(it.subtitulo)}</div>` : ''}
+          ${creatorYearTxt ? `<div class="feed-card-meta">${creatorYearTxt}</div>` : ''}
+          ${ratingTimeHtml}
+          ${reviewHtml}
+        </div>
+        <div class="feed-card-right-actions">
+          ${btnWatchlistRight}
+          ${likeBtnHtml}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function renderizarFeedAmigos() {
   const contenedor = document.getElementById('lista-feed-amigos');
   if (!contenedor) return;
@@ -1028,136 +1173,7 @@ function renderizarFeedAmigos() {
     return;
   }
 
-  const catIcons = { Peliculas: getHeroIcon('film'), Documentales: getHeroIcon('video-camera'), Series: getHeroIcon('tv'), Musica: getHeroIcon('musical-note'), Juegos: getHeroIcon('gamepad'), Lecturas: getHeroIcon('book-open') };
-
-  contenedor.innerHTML = items.map((it, idx) => {
-    const frase = generarFraseActividadAmigo(it, l);
-    const enProg = esEnProgresoTexto(it.fechaFin);
-    const fechaMostrar = (!enProg && it.fechaFin && it.fechaFin !== 'Sin fecha')
-      ? it.fechaFin
-      : ((it.fechaInicio && it.fechaInicio !== 'Sin fecha') ? it.fechaInicio : it.createdAt);
-    const timeStr = formatearTiempoRelativoFeed(fechaMostrar, l);
-    const avatarHtml = it.amigoAvatar && (it.amigoAvatar.startsWith('http') || it.amigoAvatar.startsWith('data:'))
-      ? `<img loading="lazy" decoding="async" src="${it.amigoAvatar}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;">`
-      : `<span>${it.amigoAvatar || '🦊'}</span>`;
-    const catNom = I18N[l]?.cats?.[it.categoria] || it.categoria || '';
-    const subNom = I18N[l]?.subs?.[it.subcategoria] || it.subcategoria || '';
-    const catIcon = catIcons[it.categoria] || getHeroIcon('sparkles', '', 16);
-
-    const posterHtml = it.poster
-      ? `<img src="${escHtmlFeed_(it.poster)}" loading="lazy" alt="${escHtmlFeed_(it.titulo)}" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='grid';"><div class="feed-poster-placeholder" style="width:100%;height:100%;display:none;place-items:center;font-size:1.6rem;background:var(--bg);">${catIcon}</div>`
-      : `<div class="feed-poster-placeholder" style="width:100%;height:100%;display:grid;place-items:center;font-size:1.6rem;background:var(--bg);">${catIcon}</div>`;
-
-    const califNum = Number(it.calificacion) || 0;
-    const horasLimpia = (typeof limpiarTextoHoras === 'function') ? limpiarTextoHoras(it.horas) : '';
-    const creatorYearParts = [];
-    if (it.creador && String(it.creador).trim()) creatorYearParts.push(escHtmlFeed_(it.creador));
-    if (it.anio && String(it.anio).trim()) creatorYearParts.push(escHtmlFeed_(it.anio));
-    const creatorYearTxt = creatorYearParts.join(', ');
-
-    let ratingTimeHtml = '';
-    if (enProg) {
-      ratingTimeHtml = `<div class="feed-card-rating-row"><span class="feed-status-inprog-text"><span class="feed-status-inprog-dot"></span><span>${obtenerTextoEnProgreso(it.categoria, it.subcategoria)}</span></span>${horasLimpia ? `<span class="feed-card-hours">${getHeroIcon('clock', '', 12)} ${horasLimpia}</span>` : ''}</div>`;
-    } else if (califNum > 0 || horasLimpia) {
-      ratingTimeHtml = `
-        <div class="feed-card-rating-row">
-          ${califNum > 0 ? `<span class="feed-card-stars">${renderEstrellasVisuales(califNum)}</span>` : ''}
-          ${horasLimpia ? `<span class="feed-card-hours">${getHeroIcon('clock', '', 12)} ${horasLimpia}</span>` : ''}
-        </div>
-      `;
-    }
-
-    const isLiked = esResenaLikeada(it.id);
-    const likeCount = obtenerConteoLikesResena(it.id, it.userEmail, it.likes);
-    const likeBtnHtml = `
-      <button type="button" class="btn-like-resena feed-right-like-btn ${isLiked ? 'liked' : ''}" data-like-id="${it.id}" onclick="event.stopPropagation(); toggleLikeResenaAmigo('${it.id}', '${escHtmlFeed_(it.userEmail)}', this)" title="${isLiked ? (l === 'en' ? 'Unlike review' : 'Ya no me gusta') : (l === 'en' ? 'Like review' : 'Me gusta la reseña')}">
-        <span class="like-heart-icon">${isLiked ? getHeroIcon('heart', 'active-liked', 18) : getHeroIcon('heart', '', 18)}</span>
-        <span class="like-counter">${likeCount > 1 ? likeCount : ''}</span>
-      </button>
-    `;
-
-    const actPayload = encodeURIComponent(JSON.stringify({
-      amigo: it.amigoNickname || it.amigoNick || (it.userEmail ? it.userEmail.split('@')[0] : 'Amigo'),
-      amigoAvatar: it.amigoAvatar || '🦊',
-      amigoEmail: it.userEmail || '',
-      tipo: it.tipo || ((it.fechaFin && !esEnProgresoTexto(it.fechaFin)) || it.calificacion ? 'visto' : 'pendiente'),
-      cat: it.categoria || 'Peliculas',
-      sub: it.subcategoria || '',
-      titulo: it.titulo || '',
-      subtitulo: it.subtitulo || '',
-      creador: it.creador || '',
-      anio: it.anio || '',
-      poster: it.poster || '',
-      calificacion: it.calificacion || '',
-      comentario: it.comentario || '',
-      fechaInicio: it.fechaInicio || '',
-      fechaFin: it.fechaFin || '',
-      horas: it.horas || ''
-    }));
-
-    const reviewHtml = (it.comentario && it.comentario.trim() !== '')
-      ? `<div class="feed-review-integrated" data-act="${actPayload}" onclick="event.stopPropagation(); abrirModalDetalleActividadAmigo(this)" title="${l === 'en' ? 'View record details' : 'Ver detalle del registro'}">"${escHtmlFeed_(it.comentario)}"</div>`
-      : '';
-
-    const itemParaWl = {
-      titulo: it.titulo,
-      tituloOriginal: it.titulo,
-      tituloIngles: it.subtitulo || '',
-      creador: it.creador || '',
-      anio: it.anio || '',
-      categoria: it.categoria,
-      subcategoria: it.subcategoria || '',
-      poster: it.poster || ''
-    };
-    const yaEnLista = typeof estaEnWatchlist === 'function' ? estaEnWatchlist(itemParaWl) : false;
-    const btnWlTitle = yaEnLista ? (l === 'en' ? 'Remove from Watchlist' : 'Quitar de Watchlist') : (l === 'en' ? 'Add to Watchlist' : 'Agregar a Watchlist');
-    const btnWatchlistRight = `
-      <button type="button" class="btn-discover-poster-icon btn-discover-wl-icon feed-right-wl-btn ${yaEnLista ? 'added' : ''}" onclick="event.stopPropagation(); agregarFeedItemAWatchlist(${idx}, this)" title="${btnWlTitle}" aria-label="${btnWlTitle}">
-        <svg viewBox="0 0 24 24" fill="${yaEnLista ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
-      </button>
-    `;
-
-    const subIconHtml = obtenerIconoSubcatFeed_(it, catIcon);
-    const rwIconHtml = it.esRewatch
-      ? `<span class="feed-rewatch-icon" title="${typeof t === 'function' ? t('badge_rewatch') : 'Rewatch'}">${getHeroIcon('rewatch', '', 14)}</span>`
-      : '';
-
-    return `
-      <div class="amigo-feed-row">
-        <div class="feed-card-header">
-          <div class="feed-card-user-info">
-            <div class="feed-user-avatar friend-avatar-wrap" data-avatar-zoom="${it.amigoAvatar || '🦊'}" data-avatar-name="${escHtmlFeed_(it.amigoNickname)}" onclick="verPerfilDeAmigo('${it.userEmail}')" title="${l === 'en' ? 'View Profile' : 'Ver Perfil'}">
-              ${avatarHtml}
-            </div>
-            <div style="min-width:0;flex:1;">
-              <div class="feed-card-phrase">${frase}</div>
-              <div class="feed-card-time">
-                <span>${getHeroIcon('clock', '', 11)} ${timeStr}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="feed-card-body">
-          <div class="feed-card-poster-wrap" data-act="${actPayload}" onclick="abrirModalDetalleActividadAmigo(this)" title="${l === 'en' ? 'View record details' : 'Ver detalle del registro'}">
-            ${posterHtml}
-            <span class="home-en-progreso-subcat-icon-overlay" title="${escHtmlFeed_(subNom || catNom)}">${subIconHtml}</span>
-          </div>
-          <div class="feed-card-info">
-            <div class="feed-card-title">${escHtmlFeed_(it.titulo)}${rwIconHtml}</div>
-            ${it.subtitulo && it.subtitulo !== it.titulo ? `<div class="feed-card-subtitle">${escHtmlFeed_(it.subtitulo)}</div>` : ''}
-            ${creatorYearTxt ? `<div class="feed-card-meta">${creatorYearTxt}</div>` : ''}
-            ${ratingTimeHtml}
-            ${reviewHtml}
-          </div>
-          <div class="feed-card-right-actions">
-            ${btnWatchlistRight}
-            ${likeBtnHtml}
-          </div>
-        </div>
-      </div>
-    `;
-  }).join('');
+  contenedor.innerHTML = items.map(it => renderizarTarjetaFeedAmigo_(it, { isHome: false })).join('');
 }
 function agregarFeedItemAWatchlist(idx, btnEl) {
   const todos = (estado.amigosFeedCache || [])
@@ -2472,7 +2488,9 @@ function renderizarFeedAmigosResumidoInicio() {
   }
 
   // Las canciones escuchadas NO deben salir en las tarjetas de agregados, pero SÍ los discos
-  const feedAgregados = feed.filter(it => !esItemCancionMusica(it) && !String(it.id || '').startsWith('sp_rec_') && it.subcategoria !== 'Canciones' && (typeof esActividadAmigoReciente === 'function' ? esActividadAmigoReciente(it) : true));
+  const feedAgregados = feed
+    .filter(it => !esItemCancionMusica(it) && !String(it.id || '').startsWith('sp_rec_') && it.subcategoria !== 'Canciones' && (typeof esActividadAmigoReciente === 'function' ? esActividadAmigoReciente(it) : true))
+    .sort((a, b) => obtenerTimestampActividadAmigoFeed_(b) - obtenerTimestampActividadAmigoFeed_(a));
 
   if (!feedAgregados.length) {
     contenedor.innerHTML = `
@@ -2493,140 +2511,9 @@ function renderizarFeedAmigosResumidoInicio() {
   }
 
   const itemsSemana = feedAgregados.slice(0, 15);
-
-  const catIcons = { Peliculas: getHeroIcon('film'), Documentales: getHeroIcon('video-camera'), Series: getHeroIcon('tv'), Musica: getHeroIcon('musical-note'), Juegos: getHeroIcon('gamepad'), Lecturas: getHeroIcon('book-open') };
-
   let html = `<div class="home-friend-feed-scroll">`;
   itemsSemana.forEach(it => {
-    const frase = generarFraseActividadAmigo(it, l);
-    const timeStr = formatearTiempoRelativoFeed(it.createdAt || it.fechaFin || it.fechaInicio, l);
-    const enProg = esEnProgresoTexto(it.fechaFin);
-    const avatarHtml = (it.amigoAvatar && (it.amigoAvatar.startsWith('http') || it.amigoAvatar.startsWith('data:')))
-      ? `<img loading="lazy" decoding="async" src="${escHtmlFeed_(it.amigoAvatar)}" style="width:100%;height:100%;object-fit:cover;">`
-      : `<span>${escHtmlFeed_(it.amigoAvatar || '🦊')}</span>`;
-    const catNom = I18N[l]?.cats?.[it.categoria] || it.categoria || '';
-    const subNom = I18N[l]?.subs?.[it.subcategoria] || it.subcategoria || '';
-    const catIcon = catIcons[it.categoria] || getHeroIcon('sparkles', '', 16);
-
-    const posterHtml = it.poster
-      ? `<img src="${escHtmlFeed_(it.poster)}" loading="lazy" alt="${escHtmlFeed_(it.titulo)}" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='grid';"><div class="feed-poster-placeholder" style="width:100%;height:100%;display:none;place-items:center;font-size:1.6rem;background:var(--bg);">${catIcon}</div>`
-      : `<div class="feed-poster-placeholder" style="width:100%;height:100%;display:grid;place-items:center;font-size:1.6rem;background:var(--bg);">${catIcon}</div>`;
-
-    const califNum = Number(it.calificacion) || 0;
-    let secondBadge = '';
-    if (enProg) {
-      secondBadge = `<span class="feed-status-inprog"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:0.9;"></span><span>${obtenerTextoEnProgreso(it.categoria, it.subcategoria)}</span></span>`;
-    } else if (califNum > 0) {
-      secondBadge = `
-        <div style="display:inline-flex;align-items:center;background:var(--bg);border:1px solid var(--border);padding:2px 7px;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,0.06);font-size:0.75rem;">
-          ${renderEstrellasVisuales(califNum)}
-        </div>
-      `;
-    }
-
-    const horasLimpia = (typeof limpiarTextoHoras === 'function') ? limpiarTextoHoras(it.horas) : '';
-    const metaPartes = [];
-    if (it.creador && String(it.creador).trim()) metaPartes.push(escHtmlFeed_(it.creador));
-    if (it.anio && String(it.anio).trim()) metaPartes.push(`(${escHtmlFeed_(it.anio)})`);
-    if (horasLimpia) metaPartes.push(`${getHeroIcon('clock', '', 11)} ${horasLimpia}`);
-    const metaTxt = metaPartes.join(' · ');
-
-    const isLiked = esResenaLikeada(it.id);
-    const likeCount = obtenerConteoLikesResena(it.id, it.userEmail, it.likes);
-    const likeBtnHtml = `
-      <button type="button" class="btn-like-resena ${isLiked ? 'liked' : ''}" data-like-id="${it.id}" onclick="event.stopPropagation(); toggleLikeResenaAmigo('${it.id}', '${escHtmlFeed_(it.userEmail)}', this)" style="background:transparent;border:none;padding:0 4px;font-size:1.15rem;cursor:pointer;display:inline-flex;align-items:center;gap:4px;line-height:1;" title="${isLiked ? (l === 'en' ? 'Unlike review' : 'Ya no me gusta') : (l === 'en' ? 'Like review' : 'Me gusta la reseña')}">
-        <span class="like-heart-icon">${isLiked ? getHeroIcon('heart', 'active-liked', 16) : getHeroIcon('heart', '', 16)}</span>
-        <span class="like-counter" style="font-size:0.75rem;font-weight:700;color:var(--muted);">${likeCount > 0 ? likeCount : ''}</span>
-      </button>
-    `;
-
-    const actPayload = encodeURIComponent(JSON.stringify({
-      amigo: it.amigoNickname || it.amigoNick || (it.userEmail ? it.userEmail.split('@')[0] : 'Amigo'),
-      amigoAvatar: it.amigoAvatar || '🦊',
-      amigoEmail: it.userEmail || '',
-      tipo: it.tipo || ((it.fechaFin && !esEnProgresoTexto(it.fechaFin)) || it.calificacion ? 'visto' : 'pendiente'),
-      cat: it.categoria || 'Peliculas',
-      sub: it.subcategoria || '',
-      titulo: it.titulo || '',
-      subtitulo: it.subtitulo || '',
-      creador: it.creador || '',
-      anio: it.anio || '',
-      poster: it.poster || '',
-      calificacion: it.calificacion || '',
-      comentario: it.comentario || '',
-      fechaInicio: it.fechaInicio || '',
-      fechaFin: it.fechaFin || '',
-      horas: it.horas || ''
-    }));
-
-    const reviewHtml = (it.comentario && it.comentario.trim() !== '')
-      ? `
-        <div class="feed-review-box" data-act="${actPayload}" onclick="event.stopPropagation(); abrirModalDetalleActividadAmigo(this)" style="cursor:pointer;" title="${l === 'en' ? 'View record details' : 'Ver detalle del registro'}">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:6px;">
-            <div class="feed-review-title" style="font-size:0.75rem;font-weight:600;color:var(--accent);display:flex;align-items:center;gap:5px;"><span>${getHeroIcon('chat-bubble-bottom-center-text', '', 13)}</span> <span>${l === 'en' ? 'Comment' : 'Comentario'}</span></div>
-            ${likeBtnHtml}
-          </div>
-          <div class="feed-review-text">"${escHtmlFeed_(it.comentario)}"</div>
-        </div>
-      `
-      : '';
-
-    const yaTengoEsteProducto = usuarioYaTieneObra(it);
-    const itemPayload = encodeURIComponent(JSON.stringify({
-      titulo: it.titulo,
-      tituloOriginal: it.titulo,
-      creador: it.creador,
-      anio: it.anio,
-      categoria: it.categoria,
-      subcategoria: it.subcategoria,
-      poster: it.poster
-    }));
-    const btnWatchlistTopRight = !yaTengoEsteProducto ? `
-      <button type="button" class="btn-today-pill" style="width:30px;min-width:30px;height:30px;padding:0;margin:0;flex-shrink:0;border-radius:2px;display:inline-flex;align-items:center;justify-content:center;background:var(--bg);border:1px solid var(--border);color:var(--accent);font-size:0.92rem;cursor:pointer;box-sizing:border-box;box-shadow:0 1px 3px rgba(0,0,0,0.06);transition:var(--tr);" onclick="event.stopPropagation(); agregarFeedItemDirectoDesdeHome(this, '${itemPayload}')" title="${l === 'en' ? 'Add to Watchlist' : 'Agregar a Watchlist'}">
-        <span>${getHeroIcon("bookmark", "", 14)}</span>
-      </button>
-    ` : '';
-
-    const metaCol = (typeof obtenerMetaColorCategoria === 'function') ? obtenerMetaColorCategoria(it.categoria, it.subcategoria) : null;
-    const catBadgeClass = metaCol ? `cat-badge-${metaCol.key}` : '';
-    const catBadgeText = `${catIcon} ${subNom || catNom}${it.esRewatch ? ' · Rewatch' : ''}`;
-
-    html += `
-      <div class="amigo-feed-card home-friend-card" onclick="abrirModalRegistrosAmigo('${escHtmlFeed_(it.userEmail)}', '${escHtmlFeed_(it.amigoNickname)}', '${escHtmlFeed_(it.categoria)}')">
-        <div class="feed-card-header">
-          <div class="feed-card-user-info">
-            <div class="feed-user-avatar friend-avatar-wrap" data-avatar-zoom="${it.amigoAvatar || '🦊'}" data-avatar-name="${escHtmlFeed_(it.amigoNickname)}" onclick="event.stopPropagation(); verPerfilDeAmigo('${it.userEmail}')" title="${l === 'en' ? 'View Profile' : 'Ver Perfil'}">
-              ${avatarHtml}
-            </div>
-            <div style="min-width:0;flex:1;">
-              <div class="feed-card-phrase">${frase}</div>
-              <div class="feed-card-time">
-                <span>${getHeroIcon('clock', '', 11)} ${timeStr}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="feed-card-body">
-          <div class="feed-card-poster-wrap">
-            ${posterHtml}
-          </div>
-          <div class="feed-card-info">
-            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px;">
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                <span class="feed-cat-badge ${catBadgeClass}">${catBadgeText}</span>
-                ${secondBadge}
-              </div>
-              ${btnWatchlistTopRight}
-            </div>
-            <div class="feed-card-title">${escHtmlFeed_(it.titulo)}</div>
-            ${it.subtitulo && it.subtitulo !== it.titulo ? `<div style="font-size:0.78rem;color:var(--muted);font-style:italic;margin-top:-2px;margin-bottom:3px;">${escHtmlFeed_(it.subtitulo)}</div>` : ''}
-            ${metaTxt ? `<div class="feed-card-meta" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:0.79rem;color:var(--muted);margin-bottom:6px;">${metaTxt}</div>` : ''}
-            ${reviewHtml}
-          </div>
-        </div>
-      </div>
-    `;
+    html += renderizarTarjetaFeedAmigo_(it, { isHome: true });
   });
   html += `</div>`;
   contenedor.innerHTML = html;
@@ -3678,7 +3565,7 @@ function filtrarRegistrosAmigoModal() {
         const likeBtnHtml = `
           <button type="button" class="btn-like-resena ${isLiked ? 'liked' : ''}" data-like-id="${r.id}" onclick="event.stopPropagation(); toggleLikeResenaAmigo('${r.id}', '${amigoRegsEmailActual}', this)" style="background:transparent; border:none; padding:0 4px; font-size:1.1rem; cursor:pointer; display:inline-flex; align-items:center; gap:4px; line-height:1;" title="${isLiked ? (l === 'en' ? 'Unlike review' : 'Ya no me gusta') : (l === 'en' ? 'Like review' : 'Me gusta la reseña')}">
             <span class="like-heart-icon">${isLiked ? getHeroIcon('heart', 'active-liked', 16) : getHeroIcon('heart', '', 16)}</span>
-            ${likeCount > 0 ? `<span class="like-counter" style="font-size:0.75rem; font-weight:700; color:var(--muted);">${likeCount}</span>` : ''}
+            <span class="like-counter" style="font-size:0.75rem; font-weight:700; color:var(--muted);">${likeCount > 1 ? likeCount : ''}</span>
           </button>
         `;
         const meta = `(${r.creador || ''}${r.anio ? ', ' + r.anio : ''})`;
@@ -3710,7 +3597,7 @@ function filtrarRegistrosAmigoModal() {
         const rIdSafe = String(r.id || '').replace(/'/g, "\\'");
 
         fullHtml += `
-          <div class="mobile-history-card amigo-reg-item-card" style="margin-bottom:0; box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+          <div class="mobile-history-card amigo-reg-item-card" id="amigo-reg-card-${escHtmlFeed_(r.id)}" data-reg-id="${escHtmlFeed_(r.id)}" data-reg-titulo="${escHtmlFeed_(String(r.titulo || '').toLowerCase())}" style="margin-bottom:0; box-shadow:0 1px 4px rgba(0,0,0,0.06);">
             <div class="m-card-top">
               <img class="m-card-thumb" src="${poster}" loading="lazy" style="cursor:pointer;" onclick="abrirFichaTecnica('${rIdSafe}')" title="${l === 'en' ? 'View details' : 'Ver ficha técnica'}" alt="${escHtmlFeed_(r.titulo)}" onerror="this.onerror=null;this.src='data:image/svg+xml,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'50\\' height=\\'72\\' fill=\\'%23334155\\'><rect width=\\'100%\\' height=\\'100%\\'/></svg>'">
               <div class="m-card-info" style="padding-right:0;">
@@ -3747,6 +3634,24 @@ function filtrarRegistrosAmigoModal() {
   });
 
   grid.innerHTML = fullHtml;
+  const targetId = window._amigoRegScrollTargetId;
+  const targetTit = window._amigoRegScrollTargetTitulo;
+  if (targetId || targetTit) {
+    window._amigoRegScrollTargetId = '';
+    window._amigoRegScrollTargetTitulo = '';
+    let targetEl = targetId ? document.getElementById(`amigo-reg-card-${targetId}`) : null;
+    if (!targetEl && targetTit) {
+      const titLow = String(targetTit).toLowerCase();
+      targetEl = Array.from(grid.querySelectorAll('.amigo-reg-item-card')).find(el => el.dataset.regTitulo === titLow) || null;
+    }
+    if (targetEl) {
+      setTimeout(() => {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        targetEl.classList.add('amigo-reg-highlight');
+        setTimeout(() => targetEl.classList.remove('amigo-reg-highlight'), 2400);
+      }, 120);
+    }
+  }
 }
 function volverDesdeRegistrosAmigo() {
   if (window.history && window.history.length > 1 && typeof appNavHistory !== 'undefined' && appNavHistory.length > 1) {
