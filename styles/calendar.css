@@ -4535,6 +4535,33 @@ html #home-subcats-summary-pills .home-indice-btn {
   min-width: 0 !important;
   max-width: 96px !important;
   padding: 4px 2px !important;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: pan-y;
+}
+
+html #home-subcats-summary-pills.is-reordering,
+html #home-subcats-summary-pills.is-reordering .home-indice-btn {
+  touch-action: none !important;
+}
+
+html #home-subcats-summary-pills .home-indice-btn.is-drag-placeholder {
+  opacity: 0.22 !important;
+  transform: scale(0.92) !important;
+}
+
+.home-indice-drag-ghost {
+  position: fixed !important;
+  z-index: 99999 !important;
+  pointer-events: none !important;
+  margin: 0 !important;
+  transform: scale(1.08) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38), 0 0 0 1.5px var(--accent) !important;
+  background: var(--card) !important;
+  border-radius: 10px !important;
+  opacity: 0.96 !important;
+  transition: none !important;
 }
 
 

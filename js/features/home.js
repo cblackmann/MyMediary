@@ -1723,6 +1723,99 @@ function obtenerSubcategoriasLecturasOrdenadas(incluirOcultas = false) {
 }
 window.obtenerSubcategoriasLecturasOrdenadas = obtenerSubcategoriasLecturasOrdenadas;
 
+const ACCESO_RAPIDO_DEFECTO = [
+  'Peliculas::Películas',
+  'Peliculas::Cortometrajes',
+  'Documentales::Documentales',
+  'Documentales::Series Documentales',
+  'Series::Temporadas',
+  'Musica::Discos',
+  'Juegos::Videojuegos',
+  'Lecturas::Libros',
+  'Lecturas::Cómics',
+  'Lecturas::Mangas'
+];
+
+function obtenerOrdenAccesoRapido() {
+  const saved = (typeof userPrefs !== 'undefined' && userPrefs && Array.isArray(userPrefs.accesoRapidoOrden))
+    ? userPrefs.accesoRapidoOrden
+    : [];
+  if (saved.length) {
+    const valid = saved.filter(k => ACCESO_RAPIDO_DEFECTO.includes(k));
+    ACCESO_RAPIDO_DEFECTO.forEach(k => {
+      if (!valid.includes(k)) valid.push(k);
+    });
+    return valid;
+  }
+  const cats = obtenerCategoriasOrdenadas(true);
+  const subsLect = obtenerSubcategoriasLecturasOrdenadas(true);
+  return [...ACCESO_RAPIDO_DEFECTO].sort((a, b) => {
+    const [catA, subA] = a.split('::');
+    const [catB, subB] = b.split('::');
+    const cDiff = cats.indexOf(catA) - cats.indexOf(catB);
+    if (cDiff !== 0) return cDiff;
+    if (catA === 'Lecturas' && catB === 'Lecturas') {
+      return subsLect.indexOf(subA) - subsLect.indexOf(subB);
+    }
+    return ACCESO_RAPIDO_DEFECTO.indexOf(a) - ACCESO_RAPIDO_DEFECTO.indexOf(b);
+  });
+}
+window.obtenerOrdenAccesoRapido = obtenerOrdenAccesoRapido;
+
+function sincronizarOrdenDesdeAccesoRapido(nuevoOrdenKeys) {
+  if (!Array.isArray(nuevoOrdenKeys) || !nuevoOrdenKeys.length) return;
+  if (typeof userPrefs === 'undefined' || !userPrefs) userPrefs = {};
+  const valid = nuevoOrdenKeys.filter(k => ACCESO_RAPIDO_DEFECTO.includes(k));
+  ACCESO_RAPIDO_DEFECTO.forEach(k => {
+    if (!valid.includes(k)) valid.push(k);
+  });
+  userPrefs.accesoRapidoOrden = valid;
+
+  const catsPrev = obtenerCategoriasOrdenadas(true);
+  const catsNew = [];
+  valid.forEach(k => {
+    const cat = k.split('::')[0];
+    if (cat && !catsNew.includes(cat)) catsNew.push(cat);
+  });
+  catsPrev.forEach(c => {
+    if (!catsNew.includes(c)) catsNew.push(c);
+  });
+  userPrefs.categoriasOrden = catsNew;
+
+  const lectPrev = obtenerSubcategoriasLecturasOrdenadas(true);
+  const lectNew = [];
+  valid.forEach(k => {
+    const [cat, sub] = k.split('::');
+    if (cat === 'Lecturas' && sub && !lectNew.includes(sub)) lectNew.push(sub);
+  });
+  lectPrev.forEach(s => {
+    if (!lectNew.includes(s)) lectNew.push(s);
+  });
+  userPrefs.lecturasSubsOrden = lectNew;
+
+  if (typeof guardarPreferenciasLocales === 'function') {
+    guardarPreferenciasLocales();
+  }
+}
+window.sincronizarOrdenDesdeAccesoRapido = sincronizarOrdenDesdeAccesoRapido;
+
+function sincronizarAccesoRapidoDesdeCategorias() {
+  if (typeof userPrefs === 'undefined' || !userPrefs) userPrefs = {};
+  const cats = obtenerCategoriasOrdenadas(true);
+  const subsLect = obtenerSubcategoriasLecturasOrdenadas(true);
+  const prevAcc = obtenerOrdenAccesoRapido();
+  userPrefs.accesoRapidoOrden = [...prevAcc].sort((a, b) => {
+    const [catA, subA] = a.split('::');
+    const [catB, subB] = b.split('::');
+    const cDiff = cats.indexOf(catA) - cats.indexOf(catB);
+    if (cDiff !== 0) return cDiff;
+    if (catA === 'Lecturas' && catB === 'Lecturas') {
+      return subsLect.indexOf(subA) - subsLect.indexOf(subB);
+    }
+    return prevAcc.indexOf(a) - prevAcc.indexOf(b);
+  });
+}
+
 function esObraTerminada(r) {
   if (!r) return false;
   const fFin = r.fechaFin || r.fecha_fin;
@@ -2026,6 +2119,7 @@ function guardarNuevoOrdenDesdeDOM() {
   if (nuevoOrden.length) {
     if (typeof userPrefs === 'undefined' || !userPrefs) userPrefs = {};
     userPrefs.categoriasOrden = nuevoOrden;
+    sincronizarAccesoRapidoDesdeCategorias();
     guardarPreferenciasLocales();
   }
 }
@@ -2038,6 +2132,7 @@ function guardarNuevoOrdenSubcategoriasLecturasDesdeDOM() {
   if (nuevoOrden.length) {
     if (typeof userPrefs === 'undefined' || !userPrefs) userPrefs = {};
     userPrefs.lecturasSubsOrden = nuevoOrden;
+    sincronizarAccesoRapidoDesdeCategorias();
     guardarPreferenciasLocales();
   }
 }
@@ -2052,6 +2147,7 @@ function moverCategoriaPaso(cat, paso) {
   todas.splice(nuevoIdx, 0, cat);
   if (typeof userPrefs === 'undefined' || !userPrefs) userPrefs = {};
   userPrefs.categoriasOrden = todas;
+  sincronizarAccesoRapidoDesdeCategorias();
   guardarPreferenciasLocales();
   renderizarPanelReordenarListas();
 }
@@ -2090,6 +2186,7 @@ function moverSubcategoriaLecturasPaso(subId, paso) {
   todas.splice(nuevoIdx, 0, subId);
   if (typeof userPrefs === 'undefined' || !userPrefs) userPrefs = {};
   userPrefs.lecturasSubsOrden = todas;
+  sincronizarAccesoRapidoDesdeCategorias();
   guardarPreferenciasLocales();
   renderizarPanelReordenarListas();
 }
@@ -2147,13 +2244,11 @@ function renderizarOpcionesAgregadoRapido() {
     return true;
   });
 
+  const ordenAcceso = obtenerOrdenAccesoRapido();
   opsFiltradas.sort((a, b) => {
-    const catDiff = catsVisibles.indexOf(a.cat) - catsVisibles.indexOf(b.cat);
-    if (catDiff !== 0) return catDiff;
-    if (a.cat === 'Lecturas' && b.cat === 'Lecturas') {
-      return subsLecturasVisibles.indexOf(a.sub) - subsLecturasVisibles.indexOf(b.sub);
-    }
-    return 0;
+    const ia = ordenAcceso.indexOf(`${a.cat}::${a.sub}`);
+    const ib = ordenAcceso.indexOf(`${b.cat}::${b.sub}`);
+    return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
   });
 
   grid.innerHTML = opsFiltradas.map(op => {
@@ -2164,6 +2259,157 @@ function renderizarOpcionesAgregadoRapido() {
 }
 window.renderizarOpcionesAgregadoRapido = renderizarOpcionesAgregadoRapido;
 
+function iniciarLongPressDragAccesoRapido(cont) {
+  if (!cont || cont.dataset.dragInit === '1') return;
+  cont.dataset.dragInit = '1';
+
+  let activePointerId = null;
+  let pressBtn = null;
+  let startX = 0;
+  let startY = 0;
+  let longPressTimer = null;
+  let dragging = false;
+  let ghost = null;
+  let offsetX = 0;
+  let offsetY = 0;
+  let justDraggedUntil = 0;
+
+  const removeListeners = () => {
+    window.removeEventListener('pointermove', onPointerMove, { passive: false });
+    window.removeEventListener('pointerup', onPointerUp);
+    window.removeEventListener('pointercancel', onPointerUp);
+  };
+
+  const cleanupPress = () => {
+    if (longPressTimer) {
+      clearTimeout(longPressTimer);
+      longPressTimer = null;
+    }
+    if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
+    ghost = null;
+    if (pressBtn) pressBtn.classList.remove('is-drag-placeholder');
+    cont.classList.remove('is-reordering');
+    window._accesoRapidoDragging = false;
+    activePointerId = null;
+    pressBtn = null;
+    dragging = false;
+    removeListeners();
+  };
+
+  const activarDrag = () => {
+    if (!pressBtn) return;
+    dragging = true;
+    window._accesoRapidoDragging = true;
+    cont.classList.add('is-reordering');
+    const rect = pressBtn.getBoundingClientRect();
+    offsetX = startX - rect.left;
+    offsetY = startY - rect.top;
+
+    ghost = pressBtn.cloneNode(true);
+    ghost.classList.add('home-indice-drag-ghost');
+    ghost.style.width = `${rect.width}px`;
+    ghost.style.height = `${rect.height}px`;
+    ghost.style.left = `${rect.left}px`;
+    ghost.style.top = `${rect.top}px`;
+    document.body.appendChild(ghost);
+
+    pressBtn.classList.add('is-drag-placeholder');
+    if (navigator.vibrate) {
+      try { navigator.vibrate(18); } catch (_) {}
+    }
+  };
+
+  const onPointerMove = (e) => {
+    if (e.pointerId !== activePointerId) return;
+    if (!dragging) {
+      if (Math.hypot(e.clientX - startX, e.clientY - startY) > 8) {
+        cleanupPress();
+      }
+      return;
+    }
+    e.preventDefault();
+    if (ghost) {
+      ghost.style.left = `${e.clientX - offsetX}px`;
+      ghost.style.top = `${e.clientY - offsetY}px`;
+    }
+    const btns = Array.from(cont.querySelectorAll('.home-indice-btn'));
+    let targetBtn = btns.find(b => {
+      const r = b.getBoundingClientRect();
+      return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    });
+    if (!targetBtn) {
+      let bestDist = 56;
+      btns.forEach(b => {
+        const r = b.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        const d = Math.hypot(e.clientX - cx, e.clientY - cy);
+        if (d < bestDist) {
+          bestDist = d;
+          targetBtn = b;
+        }
+      });
+    }
+    if (targetBtn && targetBtn !== pressBtn) {
+      const idxTarget = btns.indexOf(targetBtn);
+      const idxDrag = btns.indexOf(pressBtn);
+      if (idxTarget < idxDrag) {
+        cont.insertBefore(pressBtn, targetBtn);
+      } else {
+        cont.insertBefore(pressBtn, targetBtn.nextSibling);
+      }
+    }
+  };
+
+  const onPointerUp = (e) => {
+    if (e.pointerId !== activePointerId) return;
+    if (dragging) {
+      justDraggedUntil = Date.now() + 350;
+      const nuevoOrdenKeys = Array.from(cont.querySelectorAll('.home-indice-btn'))
+        .map(b => b.dataset.key)
+        .filter(Boolean);
+      cleanupPress();
+      if (nuevoOrdenKeys.length) {
+        sincronizarOrdenDesdeAccesoRapido(nuevoOrdenKeys);
+        renderizarSubcategoriasResumenInicio();
+        if (typeof renderizarStats === 'function') renderizarStats();
+        if (typeof renderizarBotonesCategoriasStatsPerfil === 'function') renderizarBotonesCategoriasStatsPerfil();
+        if (typeof renderizarOpcionesAgregadoRapido === 'function') renderizarOpcionesAgregadoRapido();
+      }
+    } else {
+      cleanupPress();
+    }
+  };
+
+  cont.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const btn = e.target.closest('.home-indice-btn');
+    if (!btn || !cont.contains(btn)) return;
+    cleanupPress();
+    activePointerId = e.pointerId;
+    pressBtn = btn;
+    startX = e.clientX;
+    startY = e.clientY;
+    window.addEventListener('pointermove', onPointerMove, { passive: false });
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+    longPressTimer = setTimeout(activarDrag, 350);
+  });
+
+  cont.addEventListener('contextmenu', (e) => {
+    if (dragging || Date.now() < justDraggedUntil) {
+      e.preventDefault();
+    }
+  });
+
+  cont.addEventListener('click', (e) => {
+    if (Date.now() < justDraggedUntil) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+}
+
 function renderizarSubcategoriasResumenInicio() {
   const cont = document.getElementById('home-subcats-summary-pills');
   if (!cont) return;
@@ -2172,6 +2418,7 @@ function renderizarSubcategoriasResumenInicio() {
   const subsLecturasVisibles = (typeof obtenerSubcategoriasLecturasOrdenadas === 'function')
     ? obtenerSubcategoriasLecturasOrdenadas(false)
     : ['Libros', 'Cómics', 'Mangas'];
+  const ordenAcceso = obtenerOrdenAccesoRapido();
 
   const listaSubcats = [
     { cat: 'Peliculas', sub: 'Películas', emoji: getHeroIcon('clapperboard'), label: (l === 'en' ? 'Movies' : 'Películas') },
@@ -2202,12 +2449,9 @@ function renderizarSubcategoriasResumenInicio() {
     if (s.cat === 'Lecturas' && !subsLecturasVisibles.includes(s.sub)) return false;
     return true;
   }).sort((a, b) => {
-    const catDiff = catsVisibles.indexOf(a.cat) - catsVisibles.indexOf(b.cat);
-    if (catDiff !== 0) return catDiff;
-    if (a.cat === 'Lecturas' && b.cat === 'Lecturas') {
-      return subsLecturasVisibles.indexOf(a.sub) - subsLecturasVisibles.indexOf(b.sub);
-    }
-    return 0;
+    const ia = ordenAcceso.indexOf(`${a.cat}::${a.sub}`);
+    const ib = ordenAcceso.indexOf(`${b.cat}::${b.sub}`);
+    return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
   });
 
   const accesoFiltrado = filtrarYOrdenar(listaAccesoRapido);
@@ -2216,14 +2460,16 @@ function renderizarSubcategoriasResumenInicio() {
   const htmlPills = accesoFiltrado.map(s => {
     const metaCol = (typeof obtenerMetaColorCategoria === 'function') ? obtenerMetaColorCategoria(s.cat, s.sub) : null;
     const catClass = metaCol ? `home-indice-${metaCol.key}` : '';
+    const key = `${s.cat}::${s.sub}`;
     return `
-      <button type="button" class="home-indice-btn ${catClass}" onclick="cambiarCat('${s.cat}', '${s.sub}')" title="${s.label}">
+      <button type="button" class="home-indice-btn ${catClass}" data-cat="${s.cat}" data-sub="${s.sub}" data-key="${key}" onclick="cambiarCat('${s.cat}', '${s.sub}')" title="${s.label}">
         <span class="home-indice-icon emoji-dyn">${s.emoji}</span>
         <span class="home-indice-name">${s.label}</span>
       </button>
     `;
   }).join('');
   cont.innerHTML = htmlPills;
+  iniciarLongPressDragAccesoRapido(cont);
 
   const contDisc = document.getElementById('discover-subcats-summary-pills');
   if (contDisc) {

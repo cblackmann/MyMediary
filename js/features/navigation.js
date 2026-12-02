@@ -822,8 +822,9 @@ function inicializarNavegacionHorizontalTabs() {
 
   window.addEventListener('touchend', (e) => {
     if (!e.changedTouches || e.changedTouches.length !== 1) return;
+    if (window._accesoRapidoDragging) return;
     if (typeof estado !== 'undefined' && (estado?.categoria === 'discover-swipe' || estado?.categoria === 'discover-colecciones' || estado?.categoria === 'discover-coleccion')) return;
-    if (touchStartTarget && touchStartTarget.closest && touchStartTarget.closest('.toast-popup, #vista-discover-swipe')) return;
+    if (touchStartTarget && touchStartTarget.closest && touchStartTarget.closest('.toast-popup, #vista-discover-swipe, #home-subcats-summary-pills.is-reordering')) return;
     if (hayModalAbierto()) return;
     const curIdx = obtenerIndicePestanaActual();
     if (curIdx === -1) return;
@@ -1676,6 +1677,13 @@ if (c === 'Lecturas' && typeof obtenerSubcategoriasLecturasOrdenadas === 'functi
     estado.subcategoria = subItemsNav[0].id;
     guardarEstadoNavegacionActual(c, estado.subcategoria);
   }
+} else if ((c === 'Peliculas' || c === 'Documentales') && typeof obtenerOrdenAccesoRapido === 'function') {
+  const ordAcc = obtenerOrdenAccesoRapido();
+  subItemsNav.sort((a, b) => {
+    const ia = ordAcc.indexOf(`${c}::${a.id}`);
+    const ib = ordAcc.indexOf(`${c}::${b.id}`);
+    return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+  });
 }
 function cambiarSubcategoriaLista(subId, dirHint) {
   const prevSub = estado.subcategoria;

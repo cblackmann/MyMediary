@@ -1,5 +1,5 @@
 /* Mediary — js/core/state.js */
-let userPrefs = { font: "'Instrument Sans', sans-serif", fontSize: "75%", theme: "slate-dark", themeFamily: "slate", themeMode: "system", appTheme: "default", uiStyle: "modern", lang: "es", categoriasOrden: ['Peliculas', 'Documentales', 'Series', 'Musica', 'Juegos', 'Lecturas'], categoriasOcultas: []
+let userPrefs = { font: "'Instrument Sans', sans-serif", fontSize: "75%", theme: "slate-dark", themeFamily: "slate", themeMode: "system", appTheme: "default", uiStyle: "modern", lang: "es", categoriasOrden: ['Peliculas', 'Documentales', 'Series', 'Musica', 'Juegos', 'Lecturas'], categoriasOcultas: [], lecturasSubsOrden: ['Libros', 'Cómics', 'Mangas'], lecturasSubsOcultas: [], accesoRapidoOrden: []
 }; let perfilUsuario = { nickname: 'Cinéfilo & Lector', bio: 'Coleccionando historias en Mediary', avatar: '🦊', emailGoogle: '', logueadoGoogle: false, favoritos: {}, favoritosOcultos: {}
 }; const AVATARES_PRESET = ['🦊', '🐱', '🐶', '🐼', '🦁', '🐯', '🐨', '🐸', '🦉', '🐻', '🐵', '🐰']; const TODAS_CATS_DISCOVER = ['peliculas', 'documentales', 'series', 'docuseries', 'musica', 'juegos', 'libros', 'comics', 'mangas'];
 const WATCHLIST_ESTRUCTURA = [
@@ -353,6 +353,9 @@ function empaquetarPreferenciasYAppsEnPerfil_(opciones = {}) {
     showEmojis: userPrefs.showEmojis !== false,
     categoriasOrden: Array.isArray(userPrefs.categoriasOrden) ? userPrefs.categoriasOrden : [],
     categoriasOcultas: Array.isArray(userPrefs.categoriasOcultas) ? userPrefs.categoriasOcultas : [],
+    lecturasSubsOrden: Array.isArray(userPrefs.lecturasSubsOrden) ? userPrefs.lecturasSubsOrden : [],
+    lecturasSubsOcultas: Array.isArray(userPrefs.lecturasSubsOcultas) ? userPrefs.lecturasSubsOcultas : [],
+    accesoRapidoOrden: Array.isArray(userPrefs.accesoRapidoOrden) ? userPrefs.accesoRapidoOrden : [],
     notificaciones: userPrefs.notificaciones || {},
     customFontChosen: localStorage.getItem('mediary_user_custom_font') === 'true',
     customFontSizeChosen: localStorage.getItem('mediary_user_custom_font_size') === 'true',
@@ -531,7 +534,10 @@ function restaurarPreferenciasYAppsDesdeNube(prefs, opciones = {}) {
         (configUI.lang && configUI.lang !== userPrefs.lang) ||
         (typeof configUI.showEmojis === 'boolean' && configUI.showEmojis !== userPrefs.showEmojis) ||
         (Array.isArray(configUI.categoriasOrden) && JSON.stringify(configUI.categoriasOrden) !== JSON.stringify(userPrefs.categoriasOrden)) ||
-        (Array.isArray(configUI.categoriasOcultas) && JSON.stringify(configUI.categoriasOcultas) !== JSON.stringify(userPrefs.categoriasOcultas))
+        (Array.isArray(configUI.categoriasOcultas) && JSON.stringify(configUI.categoriasOcultas) !== JSON.stringify(userPrefs.categoriasOcultas)) ||
+        (Array.isArray(configUI.lecturasSubsOrden) && JSON.stringify(configUI.lecturasSubsOrden) !== JSON.stringify(userPrefs.lecturasSubsOrden)) ||
+        (Array.isArray(configUI.lecturasSubsOcultas) && JSON.stringify(configUI.lecturasSubsOcultas) !== JSON.stringify(userPrefs.lecturasSubsOcultas)) ||
+        (Array.isArray(configUI.accesoRapidoOrden) && JSON.stringify(configUI.accesoRapidoOrden) !== JSON.stringify(userPrefs.accesoRapidoOrden))
       );
 
       if (configUI.themeFamily) userPrefs.themeFamily = configUI.themeFamily;
@@ -572,6 +578,15 @@ function restaurarPreferenciasYAppsDesdeNube(prefs, opciones = {}) {
       }
       if (Array.isArray(configUI.categoriasOcultas)) {
         userPrefs.categoriasOcultas = configUI.categoriasOcultas;
+      }
+      if (Array.isArray(configUI.lecturasSubsOrden) && configUI.lecturasSubsOrden.length) {
+        userPrefs.lecturasSubsOrden = configUI.lecturasSubsOrden;
+      }
+      if (Array.isArray(configUI.lecturasSubsOcultas)) {
+        userPrefs.lecturasSubsOcultas = configUI.lecturasSubsOcultas;
+      }
+      if (Array.isArray(configUI.accesoRapidoOrden)) {
+        userPrefs.accesoRapidoOrden = configUI.accesoRapidoOrden;
       }
       if (configUI.notificaciones && typeof configUI.notificaciones === 'object') {
         userPrefs.notificaciones = Object.assign(userPrefs.notificaciones || {}, configUI.notificaciones);

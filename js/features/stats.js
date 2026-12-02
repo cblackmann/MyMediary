@@ -627,7 +627,7 @@ function renderizarBotonesCategoriasStatsPerfil() {
   const cont = document.getElementById('perfil-stats-cats-index');
   if (!cont) return;
   const l = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang) || 'es';
-  const cats = [
+  let cats = [
     { cat: 'Peliculas', label: (l === 'en' ? 'Movies' : 'Películas'), icon: getHeroIcon('film') },
     { cat: 'Documentales', label: (l === 'en' ? 'Documentaries' : 'Documentales'), icon: getHeroIcon('video-camera') },
     { cat: 'Series', label: (l === 'en' ? 'Series' : 'Series'), icon: getHeroIcon('tv') },
@@ -636,8 +636,15 @@ function renderizarBotonesCategoriasStatsPerfil() {
     { cat: 'Lecturas', label: (l === 'en' ? 'Books' : 'Lecturas'), icon: getHeroIcon('book-open') }
   ];
 
-  if (!estadoStatsPerfil.categoria || estadoStatsPerfil.categoria === 'General') {
-    estadoStatsPerfil.categoria = 'Peliculas';
+  if (typeof obtenerCategoriasOrdenadas === 'function') {
+    const ordCats = obtenerCategoriasOrdenadas(false);
+    cats = cats
+      .filter(c => ordCats.includes(c.cat))
+      .sort((a, b) => ordCats.indexOf(a.cat) - ordCats.indexOf(b.cat));
+  }
+
+  if (!estadoStatsPerfil.categoria || estadoStatsPerfil.categoria === 'General' || !cats.some(c => c.cat === estadoStatsPerfil.categoria)) {
+    estadoStatsPerfil.categoria = cats[0]?.cat || 'Peliculas';
   }
 
   cont.innerHTML = cats.map(c => {

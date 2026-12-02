@@ -169,7 +169,7 @@
   <link rel="stylesheet" href="./styles/responsive.css?v=365">
   <link rel="stylesheet" href="./styles/themes.css?v=371">
   <link rel="stylesheet" href="./styles/profile-stats.css?v=384">
-  <link rel="stylesheet" href="./styles/calendar.css?v=384">
+  <link rel="stylesheet" href="./styles/calendar.css?v=386">
 </head>
 <body>
 <header class="app-header-integrated">
@@ -325,6 +325,9 @@
         </div>
         <!-- Acciones derechas de listas -->
         <div style="display:inline-flex; align-items:center; gap:6px;">
+          <button type="button" id="btn-listas-watchlists-corner" class="btn-watchlist-special btn-watchlist-icon-only btn-listas-wl-flat" onclick="abrirMenuWatchlistGlobal()" title="Ver mis watchlists y pendientes" aria-label="Ver mis watchlists y pendientes" data-i18n-title="lists_wl_btn_title" data-i18n-aria-label="lists_wl_btn_title">
+            <span class="subtotal-pill-icon" style="color:#f59e0b;"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg></span>
+          </button>
           <button type="button" class="btn-listas-reorder" id="btn-toggle-reordenar-listas" onclick="toggleModoReordenarListas()" title="Organizar y reordenar categorías" aria-label="Organizar y reordenar categorías" data-i18n-title="lists_reorder_title" data-i18n-aria-label="lists_reorder_title">
             <svg id="icon-reordenar-listas-idle" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <line x1="4" y1="6" x2="20" y2="6"></line>
@@ -334,9 +337,6 @@
             <svg id="icon-reordenar-listas-active" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
               <polyline points="20 6 9 17 4 12"></polyline>
             </svg>
-          </button>
-          <button type="button" id="btn-listas-watchlists-corner" class="btn-watchlist-special btn-watchlist-icon-only btn-listas-wl-flat" onclick="abrirMenuWatchlistGlobal()" title="Ver mis watchlists y pendientes" aria-label="Ver mis watchlists y pendientes" data-i18n-title="lists_wl_btn_title" data-i18n-aria-label="lists_wl_btn_title">
-            <span class="subtotal-pill-icon" style="color:#f59e0b;"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg></span>
           </button>
         </div>
       </div>
@@ -3234,7 +3234,7 @@
   <script defer src="./js/core/config.js?v=384"></script>
   <script defer src="./js/i18n/es.js?v=385"></script>
   <script defer src="./js/i18n/en.js?v=385"></script>
-  <script defer src="./js/core/state.js?v=384"></script>
+  <script defer src="./js/core/state.js?v=386"></script>
   <script defer src="./js/i18n/i18n.js?v=369"></script>
   <script defer src="./js/core/pwa.js?v=332"></script>
   <script defer src="./js/core/supabase-api.js?v=366"></script>
@@ -3243,14 +3243,14 @@
   <script defer src="./js/features/friends.js?v=371"></script>
   <script defer src="./js/features/notifications.js?v=289"></script>
   <script defer src="./js/features/roulette.js?v=326"></script>
-  <script defer src="./js/features/home.js?v=385"></script>
-  <script defer src="./js/features/stats.js?v=369"></script>
+  <script defer src="./js/features/home.js?v=386"></script>
+  <script defer src="./js/features/stats.js?v=386"></script>
   <script defer src="./js/features/settings.js?v=369"></script>
   <script defer src="./js/integrations/spotify.js?v=381"></script>
   <script defer src="./js/integrations/steam.js"></script>
   <script defer src="./js/integrations/lastfm.js"></script>
   <script defer src="./js/integrations/playstation.js?v=368"></script>
-  <script defer src="./js/features/navigation.js?v=385"></script>
+  <script defer src="./js/features/navigation.js?v=386"></script>
   <script defer src="./js/features/catalog.js?v=385"></script>
   <script defer src="./js/features/discover-extra.js?v=385"></script>
   <script defer src="./js/features/calendar.js?v=368"></script>
