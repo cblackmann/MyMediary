@@ -2598,6 +2598,10 @@ function renderizarListaAmigos(amigos) {
       coverStyle = hasCustomCover ? '' : 'background:var(--card); border:1px solid var(--border);';
     }
 
+    const songFav = a.cancionFavorita || null;
+    const songPreview = (songFav && songFav.previewUrl) ? String(songFav.previewUrl).replace(/'/g, "\\'") : '';
+    const songTitleEsc = songFav && songFav.titulo ? escHtmlFeed_(`${songFav.titulo}${songFav.artista ? ' — ' + songFav.artista : ''}`) : (l === 'en' ? 'Play favorite song preview' : 'Reproducir canción favorita');
+
     return `
       <div class="amigo-wide-card amigo-card-modern ${coverClass}" style="${coverStyle}">
         <div class="amigo-card-top">
@@ -2608,6 +2612,12 @@ function renderizarListaAmigos(amigos) {
             <div class="amigo-card-meta">
               <div class="amigo-card-nick" onclick="verPerfilDeAmigo('${emailEscaped}')" title="${l === 'en' ? 'View profile' : 'Ver perfil'}">${a.nickname}</div>
               <div class="amigo-card-bio">${a.bio || (l === 'en' ? 'Collecting stories on Mediary' : 'Coleccionando historias en Mediary')}</div>
+              ${songPreview ? `
+                <button type="button" class="btn-preview-listen amigo-card-song-play-btn" onclick="event.stopPropagation(); toggleReproducirMuestraCancion('${songPreview}', this)" title="${songTitleEsc}" aria-label="${songTitleEsc}">
+                  <svg class="icon-play-state h-icon" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><path d="M8 5v14l11-7z"/></svg>
+                  <span class="amigo-song-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+                </button>
+              ` : ''}
             </div>
           </div>
 
