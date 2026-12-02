@@ -3261,7 +3261,8 @@ function renderizarTabsCategoriasAmigo() {
     const catNom = (I18N[l]?.cats?.[c.id] || c.label) + (hasCache ? ` (${c.count})` : '');
     btn.title = catNom;
     btn.setAttribute('aria-label', catNom);
-    btn.innerHTML = `<span class="emoji-dyn">${c.emoji}</span>`;
+    const catLabelSolo = I18N[l]?.cats?.[c.id] || c.label;
+    btn.innerHTML = `<span class="emoji-dyn">${c.emoji}</span><span class="wl-cat-label">${catLabelSolo}</span>`;
     btn.onclick = () => cambiarFiltroCatAmigo(c.id, btn);
     tabs.appendChild(btn);
   });

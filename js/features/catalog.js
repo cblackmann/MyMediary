@@ -793,7 +793,7 @@ function renderizarVistaWatchlistsDedicada() {
     const catNom = I18N[l]?.cats?.[c.cat] || c.nombre;
     btn.title = catNom;
     btn.setAttribute('aria-label', catNom);
-    btn.innerHTML = `<span class="emoji-dyn">${c.emoji}</span>`;
+    btn.innerHTML = `<span class="emoji-dyn">${c.emoji}</span><span class="wl-cat-label">${catNom}</span>`;
     btn.onclick = () => seleccionarCategoriaWl(c.cat);
     catBar.appendChild(btn);
   });

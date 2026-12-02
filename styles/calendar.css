@@ -4139,94 +4139,104 @@ h1, h2, h3, h4,
    ÍNDICE DE CATEGORÍAS FLOTANTE Y COMPACTO EN TODA LA APP
    (Inicio, Watchlists, Explorar, Visor de amigos, Perfil)
    ============================================================ */
-.home-indice-carousel {
-  gap: 4px !important;
-  padding: 2px 2px 8px !important;
+html .home-indice-carousel {
+  gap: 12px !important;
+  padding: 4px 2px 10px !important;
 }
 
-.home-indice-btn {
+html .home-indice-btn {
   position: relative;
-  flex: 0 0 64px !important;
-  min-width: 64px !important;
+  flex: 0 0 auto !important;
+  min-width: 58px !important;
   width: auto !important;
   height: auto !important;
-  padding: 6px 4px 8px !important;
-  gap: 5px !important;
+  padding: 6px 6px 9px !important;
+  gap: 6px !important;
   background: transparent !important;
+  background-color: transparent !important;
   border: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
 }
 
-.home-indice-btn:hover {
+html .home-indice-btn:hover {
   background: transparent !important;
+  background-color: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
   transform: translateY(-2px);
 }
 
-.home-indice-icon {
+html .home-indice-icon {
   font-size: 1.65rem !important;
   line-height: 1 !important;
   transition: transform 0.16s ease, color 0.16s ease;
 }
 
-.home-indice-icon svg,
-.home-indice-icon svg.h-icon {
+html .home-indice-icon svg,
+html .home-indice-icon svg.h-icon {
   width: 26px !important;
   height: 26px !important;
 }
 
-.home-indice-btn:hover .home-indice-icon {
+html .home-indice-btn:hover .home-indice-icon {
   transform: scale(1.08);
 }
 
-.home-indice-name {
-  font-size: 0.68rem !important;
+html .home-indice-name {
+  font-size: 0.7rem !important;
   font-weight: 500 !important;
   color: var(--muted) !important;
   transition: color 0.16s ease;
 }
 
-.home-indice-btn:hover .home-indice-name {
+html .home-indice-btn:hover .home-indice-name {
   color: var(--text) !important;
 }
 
-/* Estado activo claro sin tarjeta (Explorar, Perfil) */
-#discover-subcats-summary-pills .home-indice-btn,
-#perfil-stats-cats-pills .home-indice-btn {
+/* En todos los índices (excepto Inicio), el título solo es visible en la categoría seleccionada */
+html #discover-subcats-summary-pills .home-indice-btn,
+html #perfil-stats-cats-pills .home-indice-btn {
+  min-width: 44px !important;
   opacity: 0.62;
   transition: opacity 0.16s ease, transform 0.16s ease;
 }
 
-#discover-subcats-summary-pills .home-indice-btn:hover,
-#perfil-stats-cats-pills .home-indice-btn:hover {
-  opacity: 0.92;
+html #discover-subcats-summary-pills .home-indice-btn .home-indice-name,
+html #perfil-stats-cats-pills .home-indice-btn .home-indice-name {
+  display: none !important;
 }
 
-#discover-subcats-summary-pills .home-indice-btn.active,
-#perfil-stats-cats-pills .home-indice-btn.active,
-.home-indice-btn.perfil-stats-cat-btn.active,
-.home-indice-btn.perfil-stats-cat-btn[data-cat].active {
-  opacity: 1 !important;
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-
-#discover-subcats-summary-pills .home-indice-btn.active .home-indice-icon,
-#perfil-stats-cats-pills .home-indice-btn.active .home-indice-icon {
-  transform: scale(1.1);
-}
-
-#discover-subcats-summary-pills .home-indice-btn.active .home-indice-name,
-#perfil-stats-cats-pills .home-indice-btn.active .home-indice-name {
+html #discover-subcats-summary-pills .home-indice-btn.active .home-indice-name,
+html #perfil-stats-cats-pills .home-indice-btn.active .home-indice-name {
+  display: block !important;
   color: var(--text) !important;
   font-weight: 600 !important;
 }
 
-#discover-subcats-summary-pills .home-indice-btn.active::after,
-#perfil-stats-cats-pills .home-indice-btn.active::after {
+html #discover-subcats-summary-pills .home-indice-btn:hover,
+html #perfil-stats-cats-pills .home-indice-btn:hover {
+  opacity: 0.92;
+}
+
+html #discover-subcats-summary-pills .home-indice-btn.active,
+html #perfil-stats-cats-pills .home-indice-btn.active,
+html .home-indice-btn.perfil-stats-cat-btn.active,
+html .home-indice-btn.perfil-stats-cat-btn[data-cat].active {
+  opacity: 1 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html #discover-subcats-summary-pills .home-indice-btn.active .home-indice-icon,
+html #perfil-stats-cats-pills .home-indice-btn.active .home-indice-icon {
+  transform: scale(1.1);
+}
+
+html #discover-subcats-summary-pills .home-indice-btn.active::after,
+html #perfil-stats-cats-pills .home-indice-btn.active::after {
   content: "";
   position: absolute;
   bottom: 1px;
@@ -4239,102 +4249,121 @@ h1, h2, h3, h4,
   color: var(--accent);
 }
 
-.home-indice-btn.perfil-stats-cat-btn[data-cat="Peliculas"].active::after { background: var(--cat-color-peliculas); }
-.home-indice-btn.perfil-stats-cat-btn[data-cat="Documentales"].active::after { background: var(--cat-color-documentales); }
-.home-indice-btn.perfil-stats-cat-btn[data-cat="Series"].active::after { background: var(--cat-color-series); }
-.home-indice-btn.perfil-stats-cat-btn[data-cat="Musica"].active::after { background: var(--cat-color-musica); }
-.home-indice-btn.perfil-stats-cat-btn[data-cat="Juegos"].active::after { background: var(--cat-color-juegos); }
-.home-indice-btn.perfil-stats-cat-btn[data-cat="Lecturas"].active::after { background: var(--cat-color-lecturas); }
+html .home-indice-btn.perfil-stats-cat-btn[data-cat="Peliculas"].active::after { background: var(--cat-color-peliculas); }
+html .home-indice-btn.perfil-stats-cat-btn[data-cat="Documentales"].active::after { background: var(--cat-color-documentales); }
+html .home-indice-btn.perfil-stats-cat-btn[data-cat="Series"].active::after { background: var(--cat-color-series); }
+html .home-indice-btn.perfil-stats-cat-btn[data-cat="Musica"].active::after { background: var(--cat-color-musica); }
+html .home-indice-btn.perfil-stats-cat-btn[data-cat="Juegos"].active::after { background: var(--cat-color-juegos); }
+html .home-indice-btn.perfil-stats-cat-btn[data-cat="Lecturas"].active::after { background: var(--cat-color-lecturas); }
 
-/* Watchlists y Visor de Amigos: íconos flotantes compactos sin tarjeta */
-.all-watchlists-bar {
-  gap: 4px !important;
-  padding: 2px 2px 8px !important;
+/* Watchlists y Visor de Amigos: íconos flotantes sin recuadro + título solo en activa */
+html .all-watchlists-bar {
+  gap: 12px !important;
+  padding: 4px 2px 10px !important;
 }
 
-.all-watchlists-bar .wl-cat-pill {
+html .all-watchlists-bar .wl-cat-pill {
   position: relative;
-  flex: 0 0 44px !important;
-  min-width: 44px !important;
-  width: 44px !important;
-  height: 44px !important;
+  flex: 0 0 auto !important;
+  flex-direction: column !important;
+  min-width: 40px !important;
+  width: auto !important;
+  height: auto !important;
   background: transparent !important;
+  background-color: transparent !important;
   border: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   color: var(--muted) !important;
   opacity: 0.65;
-  padding-bottom: 4px !important;
+  padding: 6px 4px 9px !important;
+  gap: 5px !important;
 }
 
-.all-watchlists-bar .wl-cat-pill svg {
-  width: 23px !important;
-  height: 23px !important;
+html .all-watchlists-bar .wl-cat-pill .wl-cat-label {
+  display: none !important;
+  font-size: 0.68rem !important;
+  font-weight: 600 !important;
+  color: var(--text) !important;
+  line-height: 1.1 !important;
+  white-space: nowrap !important;
 }
 
-.all-watchlists-bar .wl-cat-pill:hover {
+html .all-watchlists-bar .wl-cat-pill.active .wl-cat-label {
+  display: block !important;
+}
+
+html .all-watchlists-bar .wl-cat-pill svg {
+  width: 24px !important;
+  height: 24px !important;
+}
+
+html .all-watchlists-bar .wl-cat-pill:hover {
   opacity: 0.95;
   background: transparent !important;
+  background-color: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
   color: var(--text) !important;
 }
 
-.all-watchlists-bar .wl-cat-pill.active,
-.all-watchlists-bar .wl-cat-pill[data-cat].active {
+html .all-watchlists-bar .wl-cat-pill.active,
+html .all-watchlists-bar .wl-cat-pill[data-cat].active {
   opacity: 1 !important;
   background: transparent !important;
+  background-color: transparent !important;
   border: none !important;
   box-shadow: none !important;
-  transform: scale(1.1) !important;
+  transform: scale(1.06) !important;
 }
 
-.all-watchlists-bar .wl-cat-pill.active::after {
+html .all-watchlists-bar .wl-cat-pill.active::after {
   content: "";
   position: absolute;
-  bottom: 2px;
+  bottom: 1px;
   left: 50%;
   transform: translateX(-50%);
-  width: 18px;
+  width: 20px;
   height: 2.5px;
   border-radius: 999px;
   background: currentColor;
 }
 
-/* Subcategorías más compactas en Watchlists y Visor de amigos */
+/* Subcategorías con espaciado equilibrado en Watchlists y Visor de amigos */
 #vista-registros-amigo #amigo-regs-subcat-tabs.subtabs-flat-bar,
 #vista-watchlists #wl-subtabs-bar.subtabs-flat-bar {
-  gap: 2px !important;
+  gap: 6px !important;
 }
 
 #vista-registros-amigo #amigo-regs-subcat-tabs.subtabs-flat-bar .subtab-btn,
 #vista-watchlists #wl-subtabs-bar.subtabs-flat-bar .subtab-btn {
-  padding: 7px 10px !important;
+  padding: 7px 11px !important;
   font-size: 0.8rem !important;
 }
 
 @media (max-width: 768px) {
-  .home-indice-carousel {
-    gap: 2px !important;
+  html .home-indice-carousel {
+    gap: 10px !important;
   }
-  .home-indice-btn {
-    flex: 0 0 60px !important;
-    min-width: 60px !important;
-    padding: 5px 3px 7px !important;
+  html .home-indice-btn {
+    min-width: 54px !important;
+    padding: 5px 4px 8px !important;
   }
-  .all-watchlists-bar {
-    gap: 2px !important;
-    padding: 2px 2px 6px !important;
+  html #discover-subcats-summary-pills .home-indice-btn,
+  html #perfil-stats-cats-pills .home-indice-btn {
+    min-width: 40px !important;
   }
-  .all-watchlists-bar .wl-cat-pill {
-    flex: 0 0 42px !important;
-    min-width: 42px !important;
-    width: 42px !important;
-    height: 42px !important;
+  html .all-watchlists-bar {
+    gap: 10px !important;
+    padding: 4px 2px 8px !important;
   }
-  .all-watchlists-bar .wl-cat-pill svg {
-    width: 22px !important;
-    height: 22px !important;
+  html .all-watchlists-bar .wl-cat-pill {
+    min-width: 38px !important;
+    padding: 5px 4px 8px !important;
+  }
+  html .all-watchlists-bar .wl-cat-pill svg {
+    width: 23px !important;
+    height: 23px !important;
   }
 }
 
