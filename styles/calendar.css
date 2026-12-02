@@ -2413,7 +2413,7 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
 .cfg-menu-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
 }
 
 .cfg-menu-item-btn {
@@ -2421,19 +2421,23 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 12px 14px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  padding: 13px 4px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
   color: var(--text);
   text-align: left;
   cursor: pointer;
-  transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+.cfg-menu-item-btn:last-child {
+  border-bottom: none;
 }
 
 .cfg-menu-item-btn:hover {
   background: var(--accent-subtle);
-  border-color: var(--accent-border);
 }
 
 .cfg-menu-item-btn:active {
@@ -2441,11 +2445,11 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
 }
 
 .cfg-menu-item-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 6px;
-  background: var(--card);
-  border: 1px solid var(--border);
+  width: 24px;
+  height: 24px;
+  border-radius: 0;
+  background: transparent;
+  border: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2454,8 +2458,8 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
 }
 
 .cfg-menu-item-icon .h-icon {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
 .cfg-menu-item-text {
