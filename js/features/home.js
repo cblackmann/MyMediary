@@ -2184,13 +2184,24 @@ function renderizarSubcategoriasResumenInicio() {
     { cat: 'Lecturas', sub: 'Mangas', emoji: getHeroIcon('manga'), label: (l === 'en' ? 'Manga' : 'Mangas') }
   ];
 
-  const subcatsFiltradas = listaSubcats.filter(s => {
+  const listaAccesoRapido = [
+    { cat: 'Peliculas', sub: 'Películas', emoji: getHeroIcon('clapperboard'), label: (l === 'en' ? 'Movies' : 'Películas') },
+    { cat: 'Peliculas', sub: 'Cortometrajes', emoji: getHeroIcon('short-film'), label: (l === 'en' ? 'Shorts' : 'Cortos') },
+    { cat: 'Documentales', sub: 'Documentales', emoji: getHeroIcon('video-camera'), label: (l === 'en' ? 'Docs' : 'Documentales') },
+    { cat: 'Documentales', sub: 'Series Documentales', emoji: getHeroIcon('docuseries'), label: 'Docuseries' },
+    { cat: 'Series', sub: 'Temporadas', emoji: getHeroIcon('tv'), label: 'Series' },
+    { cat: 'Musica', sub: 'Discos', emoji: getHeroIcon('musical-note'), label: (l === 'en' ? 'Music' : 'Música') },
+    { cat: 'Juegos', sub: 'Videojuegos', emoji: getHeroIcon('gamepad'), label: (l === 'en' ? 'Games' : 'Juegos') },
+    { cat: 'Lecturas', sub: 'Libros', emoji: getHeroIcon('book-open'), label: (l === 'en' ? 'Books' : 'Libros') },
+    { cat: 'Lecturas', sub: 'Cómics', emoji: getHeroIcon('bolt'), label: (l === 'en' ? 'Comics' : 'Cómics') },
+    { cat: 'Lecturas', sub: 'Mangas', emoji: getHeroIcon('manga'), label: (l === 'en' ? 'Manga' : 'Mangas') }
+  ];
+
+  const filtrarYOrdenar = (arr) => arr.filter(s => {
     if (!catsVisibles.includes(s.cat)) return false;
     if (s.cat === 'Lecturas' && !subsLecturasVisibles.includes(s.sub)) return false;
     return true;
-  });
-
-  subcatsFiltradas.sort((a, b) => {
+  }).sort((a, b) => {
     const catDiff = catsVisibles.indexOf(a.cat) - catsVisibles.indexOf(b.cat);
     if (catDiff !== 0) return catDiff;
     if (a.cat === 'Lecturas' && b.cat === 'Lecturas') {
@@ -2199,7 +2210,10 @@ function renderizarSubcategoriasResumenInicio() {
     return 0;
   });
 
-  const htmlPills = subcatsFiltradas.map(s => {
+  const accesoFiltrado = filtrarYOrdenar(listaAccesoRapido);
+  const subcatsFiltradas = filtrarYOrdenar(listaSubcats);
+
+  const htmlPills = accesoFiltrado.map(s => {
     const metaCol = (typeof obtenerMetaColorCategoria === 'function') ? obtenerMetaColorCategoria(s.cat, s.sub) : null;
     const catClass = metaCol ? `home-indice-${metaCol.key}` : '';
     return `

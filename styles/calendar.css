@@ -4504,6 +4504,30 @@ body::after {
   background: linear-gradient(to top, var(--bg) 0%, transparent 100%);
 }
 
+/* ============================================================
+   ACCESO RÁPIDO EN INICIO: DOBLE FILA CENTRADA (5 Y 5)
+   ============================================================ */
+html #home-subcats-summary-pills.home-indice-carousel {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  justify-items: center !important;
+  align-items: start !important;
+  column-gap: 6px !important;
+  row-gap: 22px !important;
+  overflow-x: visible !important;
+  padding: 4px 0 6px !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+html #home-subcats-summary-pills .home-indice-btn {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 96px !important;
+  padding: 4px 2px !important;
+}
+
+
 
 
 

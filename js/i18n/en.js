@@ -512,7 +512,7 @@ window.MEDIARY_I18N_EN = {
   "cat_musica": "Music",
   "cat_lecturas": "Readings",
   "home_en_progreso_title": "In Progress",
-  "home_index_title": "Index",
+  "home_index_title": "Quick Access",
   "home_en_progreso_empty": "You have no titles in progress right now.",
   "btn_la_termine": "I finished it!",
   "lbl_en_progreso_inicio": "Started:",
