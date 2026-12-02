@@ -363,9 +363,14 @@
           <div class="home-clean-title" id="discover-main-section-title" style="margin:0;">
             Películas en Tendencia y Populares
           </div>
-          <button type="button" class="btn-discover-refresh-flat" id="btn-discover-refresh" onclick="recargarDiscoverManual()" title="Explorar nuevos" aria-label="Explorar nuevos" data-i18n-title="btn_discover_explore" data-i18n-aria-label="btn_discover_explore">
-            <svg style="width:19px;height:19px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
-          </button>
+          <div style="display:inline-flex; align-items:center; gap:6px; flex-shrink:0;">
+            <button type="button" class="btn-discover-refresh-flat" id="btn-discover-refresh" onclick="recargarDiscoverManual()" title="Explorar nuevos" aria-label="Explorar nuevos" data-i18n-title="btn_discover_explore" data-i18n-aria-label="btn_discover_explore">
+              <svg style="width:19px;height:19px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+            </button>
+            <button type="button" id="btn-discover-watchlists-corner" class="btn-watchlist-special btn-watchlist-icon-only btn-listas-wl-flat" onclick="abrirWatchlistDesdeDiscover()" title="Ver watchlist de esta categoría" aria-label="Ver watchlist de esta categoría" data-i18n-title="lists_wl_btn_title" data-i18n-aria-label="lists_wl_btn_title">
+              <span class="subtotal-pill-icon" style="color:#f59e0b;"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg></span>
+            </button>
+          </div>
         </div>
         <div id="contenedor-discover-secciones">
           <div style="text-align:center; padding:40px; color:var(--muted);" data-i18n="discover_loading">Cargando recomendaciones recientes...</div>
@@ -3231,7 +3236,7 @@
 
   <script defer src="./vendor/flatpickr/flatpickr.min.js"></script>
   <script defer src="./vendor/flatpickr/flatpickr.es.js"></script>
-  <script defer src="./js/core/config.js?v=388"></script>
+  <script defer src="./js/core/config.js?v=389"></script>
   <script defer src="./js/i18n/es.js?v=385"></script>
   <script defer src="./js/i18n/en.js?v=385"></script>
   <script defer src="./js/core/state.js?v=388"></script>
@@ -3251,7 +3256,7 @@
   <script defer src="./js/integrations/lastfm.js"></script>
   <script defer src="./js/integrations/playstation.js?v=368"></script>
   <script defer src="./js/features/navigation.js?v=386"></script>
-  <script defer src="./js/features/catalog.js?v=388"></script>
+  <script defer src="./js/features/catalog.js?v=389"></script>
   <script defer src="./js/features/discover-extra.js?v=388"></script>
   <script defer src="./js/features/calendar.js?v=368"></script>
   <script defer src="./js/main.js?v=330"></script>

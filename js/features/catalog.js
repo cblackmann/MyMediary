@@ -558,6 +558,8 @@ function abrirMenuWatchlistGlobal(pushNav = true, catInicial = null, subInicial 
   const catPrevia = estado.categoria;
   if (catPrevia === 'listas') {
     estado.vistaPreviaWatchlists = 'listas';
+  } else if (catPrevia === 'discover') {
+    estado.vistaPreviaWatchlists = 'discover';
   } else if (CONFIG[catPrevia] && catPrevia !== 'watchlists' && catPrevia !== 'inicio') {
     estado.vistaPreviaWatchlists = 'categoria';
     estado.categoriaPreviaWatchlist = catPrevia;
@@ -603,6 +605,12 @@ function abrirMenuWatchlistGlobal(pushNav = true, catInicial = null, subInicial 
   renderizarVistaWatchlistsDedicada();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+function abrirWatchlistDesdeDiscover() {
+  const cat = estado.discoverIndiceCat || 'Peliculas';
+  const sub = estado.discoverIndiceSub || 'Películas';
+  abrirMenuWatchlistGlobal(true, cat, sub);
+}
+window.abrirWatchlistDesdeDiscover = abrirWatchlistDesdeDiscover;
 function volverDesdeWatchlists() {
   if (window.history && window.history.length > 1 && typeof appNavHistory !== 'undefined' && appNavHistory.length > 1) {
     history.back();
@@ -613,17 +621,22 @@ function volverDesdeWatchlists() {
   let elDestino = document.getElementById('vista-inicio');
   if (destino === 'listas') {
     elDestino = document.getElementById('vista-listas-extendida');
+  } else if (destino === 'discover') {
+    elDestino = document.getElementById('vista-discover');
   } else if (destino === 'categoria') {
     elDestino = document.getElementById('vista-categoria');
   }
 
   const fnVolver = () => {
     if (typeof actualizarVisibilidadMenuInferior === 'function') {
-      actualizarVisibilidadMenuInferior(destino === 'inicio');
+      actualizarVisibilidadMenuInferior(destino === 'inicio' || destino === 'discover');
     }
     if (destino === 'listas') {
       if (typeof abrirVistaDashboardListas === 'function') abrirVistaDashboardListas(false);
       if (typeof actualizarBarraNavegacionMovil === 'function') actualizarBarraNavegacionMovil('m-btn-listas-ext');
+    } else if (destino === 'discover') {
+      if (typeof abrirVistaDiscover === 'function') abrirVistaDiscover(false);
+      if (typeof actualizarBarraNavegacionMovil === 'function') actualizarBarraNavegacionMovil('m-btn-discover');
     } else if (destino === 'categoria') {
       const catAtras = estado.categoriaPreviaWatchlist || 'Peliculas';
       if (typeof cambiarCat === 'function') cambiarCat(catAtras, null, false);
