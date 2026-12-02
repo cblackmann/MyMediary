@@ -870,7 +870,7 @@ function renderizarDetalleDiaSeleccionado() {
       <div class="cal-empty-state">
         <p style="margin:0 0 10px 0;">${isEn ? 'No records or releases saved for this day.' : 'No hay registros ni estrenos guardados para este día.'}</p>
         <button type="button" class="btn-agregar-estreno" onclick="abrirModalAgregarEstrenoConFecha('${diaKey}')">
-          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
           <span>${isEn ? '+ Schedule Release for this day' : '+ Agendar Estreno para este día'}</span>
         </button>
       </div>
@@ -1049,7 +1049,7 @@ function renderizarListaEstrenos() {
       <div class="cal-empty-state" style="padding:40px 16px;">
         <p style="margin:0 0 12px 0; font-size:0.92rem;">${isEn ? 'No upcoming releases match this category or search.' : 'No hay próximos estrenos en esta categoría o búsqueda.'}</p>
         <button type="button" class="btn-agregar-estreno" onclick="abrirModalAgregarEstreno()">
-          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
           <span>${isEn ? '+ Add Upcoming Release' : '+ Añadir Próximo Estreno'}</span>
         </button>
       </div>

@@ -156,13 +156,13 @@
 </script>
   <link rel="stylesheet" href="./vendor/flatpickr/flatpickr.min.css">
   <link rel="stylesheet" href="./vendor/flatpickr/flatpickr.dark.min.css">
-  <link rel="stylesheet" href="./styles/base.css?v=339">
+  <link rel="stylesheet" href="./styles/base.css?v=368">
   <link rel="stylesheet" href="./styles/integrations.css">
-  <link rel="stylesheet" href="./styles/features.css?v=366">
+  <link rel="stylesheet" href="./styles/features.css?v=368">
   <link rel="stylesheet" href="./styles/modern-ui.css">
-  <link rel="stylesheet" href="./styles/minimalist.css">
+  <link rel="stylesheet" href="./styles/minimalist.css?v=368">
   <link rel="stylesheet" href="./styles/responsive.css?v=365">
-  <link rel="stylesheet" href="./styles/themes.css?v=317">
+  <link rel="stylesheet" href="./styles/themes.css?v=368">
   <link rel="stylesheet" href="./styles/profile-stats.css?v=326">
   <link rel="stylesheet" href="./styles/calendar.css?v=367">
 </head>
@@ -257,7 +257,7 @@
           </div>
           <button type="button" class="btn-clean-link" onclick="abrirVistaAmigos()" style="background:transparent; border:none; color:var(--muted); font-size:0.78rem; font-weight:600; cursor:pointer; padding:0; display:inline-flex; align-items:center; gap:3px; transition:color 0.15s ease;">
             <span data-i18n="btn_view_all_community">Ver comunidad</span>
-            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
           </button>
         </div>
 
@@ -316,12 +316,12 @@
         <!-- Acciones derechas de listas -->
         <div style="display:inline-flex; align-items:center; gap:6px;">
           <button type="button" class="btn-listas-reorder" id="btn-toggle-reordenar-listas" onclick="toggleModoReordenarListas()" title="Organizar y reordenar categorías" aria-label="Organizar y reordenar categorías" data-i18n-title="lists_reorder_title" data-i18n-aria-label="lists_reorder_title">
-            <svg id="icon-reordenar-listas-idle" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg id="icon-reordenar-listas-idle" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <line x1="4" y1="6" x2="20" y2="6"></line>
               <line x1="4" y1="12" x2="20" y2="12"></line>
               <line x1="4" y1="18" x2="20" y2="18"></line>
             </svg>
-            <svg id="icon-reordenar-listas-active" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+            <svg id="icon-reordenar-listas-active" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
               <polyline points="20 6 9 17 4 12"></polyline>
             </svg>
           </button>
@@ -354,7 +354,7 @@
             <span data-i18n="nav_discover">Discover</span>
           </div>
           <button type="button" class="btn-discover-refresh-flat" id="btn-discover-refresh" onclick="recargarDiscoverManual()" title="Explorar nuevos" aria-label="Explorar nuevos" data-i18n-title="btn_discover_explore" data-i18n-aria-label="btn_discover_explore">
-            <svg style="width:19px;height:19px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+            <svg style="width:19px;height:19px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
           </button>
         </div>
         <div id="contenedor-discover-secciones">
@@ -436,7 +436,7 @@
       <!-- Barra superior con botón volver y título -->
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:10px; flex-wrap:wrap;">
         <button type="button" class="btn-cal-volver btn-mediary-back" onclick="volverDesdePerfilAmigo()" title="Volver a Amigos" data-i18n-title="friend_back_to_friends_title">
-          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
+          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
         </button>
         <div style="font-size:0.92rem; font-weight:800; color:var(--text); display:flex; align-items:center; gap:6px;">
           <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;color:var(--accent);"><path d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></svg>
@@ -558,7 +558,7 @@
         <div class="cat-subtabs-bar-wrap" id="amigo-subtabs-bar-wrap">
           <div class="cat-back-wrap cat-subtabs-back-fixed">
             <button type="button" class="btn-cal-volver btn-subtabs-back-listas" onclick="volverDesdeRegistrosAmigo()" title="Volver" data-i18n-title="wl_btn_back">
-              <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
+              <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
             </button>
           </div>
           <div class="subtabs subtabs-flat-bar" id="amigo-regs-subcat-tabs"></div>
@@ -691,7 +691,7 @@
     <div class="cat-subtabs-bar-wrap" id="wl-subtabs-bar-wrap">
       <div class="cat-back-wrap cat-subtabs-back-fixed">
         <button type="button" class="btn-wl-volver-flat btn-subtabs-back-listas" id="btn-wl-volver" onclick="volverDesdeWatchlists()" title="Volver" aria-label="Volver" data-i18n-title="wl_btn_back" data-i18n-aria-label="wl_btn_back">
-          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
+          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
         </button>
       </div>
       <div class="subtabs subtabs-flat-bar" id="wl-subtabs-bar"></div>
@@ -711,7 +711,7 @@
   <!-- BOTÓN FLOTANTE DE RULETA EN WATCHLISTS -->
   <div class="wl-floating-actions" id="wl-floating-actions">
     <button type="button" class="wl-fab-btn wl-fab-roulette" id="btn-recomendar-azar-wl" onclick="abrirMenuRuletaWl()" title="Ruleta de Elección" aria-label="Ruleta de Elección" data-i18n-title="roulette_simple_title" data-i18n-aria-label="roulette_simple_title">
-      <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:26px;height:26px;">
+      <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:26px;height:26px;">
         <path d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 0 0-3.7-3.7 48.678 48.678 0 0 0-7.324 0 4.006 4.006 0 0 0-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 0 0 3.7 3.7 48.656 48.656 0 0 0 7.324 0 4.006 4.006 0 0 0 3.7-3.7c.017-.22.032-.441.046-.662M4.5 12l3 3m-3-3-3 3"/>
       </svg>
     </button>
@@ -724,7 +724,7 @@
     <!-- 1. Barra superior unificada de Calendario (sin tarjetas) -->
     <div class="calendario-header-bar">
       <button type="button" class="btn-cal-volver-inicio btn-subtabs-back-listas" onclick="volverDesdeCalendario()" title="Volver a Inicio" aria-label="Volver a Inicio" data-i18n-title="cal_btn_back_home" data-i18n-aria-label="cal_btn_back_home">
-        <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/>
         </svg>
       </button>
@@ -742,7 +742,7 @@
 
       <!-- Botón plano agregar estreno (fijo a la derecha) -->
       <button type="button" class="btn-cal-add-flat" onclick="abrirModalAgregarEstreno()" title="Añadir próximo estreno" aria-label="Añadir próximo estreno" data-i18n-title="cal_add_release_title" data-i18n-aria-label="cal_add_release_title">
-        <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;">
+        <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;">
           <line x1="12" y1="5" x2="12" y2="19"></line>
           <line x1="5" y1="12" x2="19" y2="12"></line>
         </svg>
@@ -759,7 +759,7 @@
           <div class="cal-custom-dropdown" id="cal-dd-mes">
             <button type="button" class="cal-dd-trigger" id="cal-trigger-mes" onclick="event.stopPropagation(); toggleDropdownMesCalendario(event)" aria-haspopup="listbox" aria-expanded="false" title="Seleccionar mes" data-i18n-title="cal_select_month_title">
               <span id="cal-lbl-mes">Mes</span>
-              <svg class="h-icon cal-dd-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+              <svg class="h-icon cal-dd-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
             </button>
             <div class="cal-dd-menu" id="cal-menu-mes" role="listbox"></div>
           </div>
@@ -768,7 +768,7 @@
           <div class="cal-custom-dropdown" id="cal-dd-anio">
             <button type="button" class="cal-dd-trigger" id="cal-trigger-anio" onclick="event.stopPropagation(); toggleDropdownAnioCalendario(event)" aria-haspopup="listbox" aria-expanded="false" title="Seleccionar año" data-i18n-title="cal_select_year_title">
               <span id="cal-lbl-anio">Año</span>
-              <svg class="h-icon cal-dd-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+              <svg class="h-icon cal-dd-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
             </button>
             <div class="cal-dd-menu cal-dd-menu-years" id="cal-menu-anio" role="listbox"></div>
           </div>
@@ -846,7 +846,7 @@
           <!-- Renderizado dinámicamente -->
         </div>
         <button type="button" class="cal-calendars-icon-btn" onclick="abrirModalGestionarCalendarios()" title="Organizar y compartir calendarios" aria-label="Organizar y compartir calendarios">
-          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:19px;height:19px;"><path d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75"/></svg>
+          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:19px;height:19px;"><path d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75"/></svg>
         </button>
       </div>
       <div class="cal-estrenos-header-bar">
@@ -872,7 +872,7 @@
     <div class="watchlist-dedicated-wrap cat-subtabs-wl-fixed" id="watchlist-dedicated-box"></div>
   </div>
 </div>
-<div class="search-row" id="box-buscador-general"> <div class="search-box"> <input type="search" id="input-search" class="search-input" placeholder="Buscar título en tiempo real..." oninput="buscarEnVivo(this.value)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-i18n-placeholder="ph_search_realtime"> <div id="search-results" class="search-results"></div> </div> <button type="button" class="btn-toggle-filter btn-filter-icon-only btn-header-icon-flat" id="btn-filtro-rewatches" style="display:none;" onclick="toggleOcultarRewatches()"><span class="rw-btn-icons"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;"><path d="M18.6 7.4A8.2 8.2 0 1 1 13.2 3.9"/><path d="M10.8 2.1l2.8 1.8-2.1 2.6"/><path d="M10.2 8.9c0-.48.53-.77.94-.52l4.8 3.1c.38.24.38.8 0 1.04l-4.8 3.1c-.41.25-.94-.04-.94-.52V8.9Z" fill="currentColor" stroke="none"/></svg></span><span id="txt-filtro-rewatches" style="display:none;" data-i18n="btn_ocultar_rw">Ocultar Rewatches</span></button> <button type="button" class="btn-toggle-filter btn-filter-icon-only btn-header-icon-flat" id="btn-toggle-orden" onclick="toggleOrdenHistorial()" title="Cambiar orden" data-i18n-title="title_toggle_order"><span id="ico-orden-historial"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;"><path d="M3 4.5h14.25M3 9h9.75M3 13.5h9.75m4.5-4.5v10.5m0 0L13.5 15m3.75 4.5 3.75-4.5"/></svg></span><span id="txt-orden-historial" style="display:none;" data-i18n="order_oldest_first">Del primero al último</span></button> </div>
+<div class="search-row" id="box-buscador-general"> <div class="search-box"> <input type="search" id="input-search" class="search-input" placeholder="Buscar título en tiempo real..." oninput="buscarEnVivo(this.value)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-i18n-placeholder="ph_search_realtime"> <div id="search-results" class="search-results"></div> </div> <button type="button" class="btn-toggle-filter btn-filter-icon-only btn-header-icon-flat" id="btn-filtro-rewatches" style="display:none;" onclick="toggleOcultarRewatches()"><span class="rw-btn-icons"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;"><path d="M18.6 7.4A8.2 8.2 0 1 1 13.2 3.9"/><path d="M10.8 2.1l2.8 1.8-2.1 2.6"/><path d="M10.2 8.9c0-.48.53-.77.94-.52l4.8 3.1c.38.24.38.8 0 1.04l-4.8 3.1c-.41.25-.94-.04-.94-.52V8.9Z" fill="currentColor" stroke="none"/></svg></span><span id="txt-filtro-rewatches" style="display:none;" data-i18n="btn_ocultar_rw">Ocultar Rewatches</span></button> <button type="button" class="btn-toggle-filter btn-filter-icon-only btn-header-icon-flat" id="btn-toggle-orden" onclick="toggleOrdenHistorial()" title="Cambiar orden" data-i18n-title="title_toggle_order"><span id="ico-orden-historial"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;"><path d="M3 4.5h14.25M3 9h9.75M3 13.5h9.75m4.5-4.5v10.5m0 0L13.5 15m3.75 4.5 3.75-4.5"/></svg></span><span id="txt-orden-historial" style="display:none;" data-i18n="order_oldest_first">Del primero al último</span></button> </div>
 <div id="modulo-concierto-manual" class="concierto-box" style="display:none;"> <button type="button" class="btn-close-concierto" title="Cerrar módulo" onclick="cerrarModuloConcierto()" data-i18n-title="title_close_module"><svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6l12 12"/></svg></button> <h3 style="color:var(--accent); margin-bottom:12px; font-size:1.1rem;"><span class="emoji-dyn"><svg style="width:18px;height:18px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z"/></svg> </span><span data-i18n="concierto_title">Registrar Concierto / Festival</span></h3>
 <div class="form-group"> <label data-i18n="concierto_gira">Nombre de la gira o evento:</label> <input type="text" id="concierto-gira" class="form-input" placeholder="Ej: The Eras Tour / Lollapalooza Chile" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-i18n-placeholder="ph_concert_tour"> </div> <div class="form-group"> <label data-i18n="concierto_tipo_q">¿Fue concierto o festival?:</label> <div style="display:flex; gap:10px;"> <button type="button" class="btn-toggle-tipo active" id="btn-tipo-concierto" onclick="seleccionarTipoEvento('Concierto')"><span class="emoji-dyn"><svg style="width:18px;height:18px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 18.75a6 6 0 0 0 6-6v-1.5m-6 7.5a6 6 0 0 1-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 0 1-3-3V4.5a3 3 0 1 1 6 0v8.25a3 3 0 0 1-3 3Z"/></svg> </span><span data-i18n="concierto_btn_concierto">Concierto</span></button>
 <button type="button" class="btn-toggle-tipo" id="btn-tipo-festival" onclick="seleccionarTipoEvento('Festival')"><span class="emoji-dyn"><svg style="width:18px;height:18px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z"/></svg> </span><span data-i18n="concierto_btn_festival">Festival</span></button> </div> </div> <div class="form-group" style="position:relative;"> <label data-i18n="concierto_buscar_art">Buscar y agregar artistas que tocaron:</label> <input type="search" id="input-buscar-artista-concierto" class="form-input" placeholder="Escribe el nombre del artista..." oninput="buscarArtistaEnVivoConcierto(this.value)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-i18n-placeholder="ph_concert_artist">
@@ -884,7 +884,7 @@
     <!-- Col 1: Rewatch (a la izquierda en series para coherencia con todas las categorías) -->
     <div class="col-temp-rewatch" id="box-rewatch-series">
       <button type="button" class="btn-rewatch-toggle" onclick="toggleRewatchFormulario()">
-        <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;flex-shrink:0;"><path d="M18.6 7.4A8.2 8.2 0 1 1 13.2 3.9"/><path d="M10.8 2.1l2.8 1.8-2.1 2.6"/><path d="M10.2 8.9c0-.48.53-.77.94-.52l4.8 3.1c.38.24.38.8 0 1.04l-4.8 3.1c-.41.25-.94-.04-.94-.52V8.9Z" fill="currentColor" stroke="none"/></svg>
+        <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;flex-shrink:0;"><path d="M18.6 7.4A8.2 8.2 0 1 1 13.2 3.9"/><path d="M10.8 2.1l2.8 1.8-2.1 2.6"/><path d="M10.2 8.9c0-.48.53-.77.94-.52l4.8 3.1c.38.24.38.8 0 1.04l-4.8 3.1c-.41.25-.94-.04-.94-.52V8.9Z" fill="currentColor" stroke="none"/></svg>
         <span data-i18n="btn_rewatch">Rewatch</span>
       </button>
     </div>
@@ -905,7 +905,7 @@
 <!-- Standalone Rewatch para películas u otras obras sin temporadas -->
 <div class="form-group" id="grupo-rewatch-checkbox" style="display:none; margin:12px 0 16px;">
   <button type="button" class="btn-rewatch-toggle" onclick="toggleRewatchFormulario()">
-    <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;flex-shrink:0;"><path d="M18.6 7.4A8.2 8.2 0 1 1 13.2 3.9"/><path d="M10.8 2.1l2.8 1.8-2.1 2.6"/><path d="M10.2 8.9c0-.48.53-.77.94-.52l4.8 3.1c.38.24.38.8 0 1.04l-4.8 3.1c-.41.25-.94-.04-.94-.52V8.9Z" fill="currentColor" stroke="none"/></svg>
+    <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;flex-shrink:0;"><path d="M18.6 7.4A8.2 8.2 0 1 1 13.2 3.9"/><path d="M10.8 2.1l2.8 1.8-2.1 2.6"/><path d="M10.2 8.9c0-.48.53-.77.94-.52l4.8 3.1c.38.24.38.8 0 1.04l-4.8 3.1c-.41.25-.94-.04-.94-.52V8.9Z" fill="currentColor" stroke="none"/></svg>
     <span data-i18n="btn_rewatch">Rewatch</span>
   </button>
 </div>
@@ -926,7 +926,7 @@
         <button type="button" class="btn-fecha-custom" id="btn-trigger-fecha-inicio" onclick="abrirCalendarioMediary('inicio')">
           <svg class="h-icon icon-calendar-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg>
           <span class="btn-fecha-txt is-placeholder" id="txt-fecha-inicio" data-i18n="ph_select_date">Seleccionar fecha...</span>
-          <svg class="h-icon icon-chevron-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+          <svg class="h-icon icon-chevron-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
         </button>
         <input type="hidden" id="input-fecha-inicio" value="">
       </div>
@@ -949,7 +949,7 @@
         <button type="button" class="btn-fecha-custom" id="btn-trigger-fecha-fin" onclick="abrirCalendarioMediary('fin')">
           <svg class="h-icon icon-calendar-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg>
           <span class="btn-fecha-txt is-placeholder" id="txt-fecha-fin" data-i18n="ph_select_date">Seleccionar fecha...</span>
-          <svg class="h-icon icon-chevron-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+          <svg class="h-icon icon-chevron-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
         </button>
         <input type="hidden" id="input-fecha-fin" value="">
       </div>
@@ -968,7 +968,7 @@
     <input type="checkbox" id="chk-en-progreso" style="display:none;">
     <button type="button" id="btn-quick-en-progreso" class="btn-aun-viendo-simple" onclick="quickGuardarEnProgreso()">
       <span class="btn-aun-viendo-pulse"></span>
-      <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;"><path d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z"/></svg>
+      <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;"><path d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z"/></svg>
       <span id="texto-en-progreso" data-i18n="lbl_still_watching">Aún viendo</span>
     </button>
   </div>
@@ -997,13 +997,13 @@
 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"> <button type="button" class="btn-recommend" id="btn-ruleta-amigo-seccion" onclick="abrirModalRuletaPeliculas()" style="background:var(--accent-warm-subtle); border:1.5px solid var(--accent-warm-border); color:var(--accent-warm); font-weight:700;"> <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;margin-right:4px;"><path d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z"/></svg><span data-i18n="btn_roulette_friend">Ruleta con Amigo</span> </button> <button type="button" class="btn-recommend" id="btn-recomendar-azar" onclick="iniciarRecomendacionAzar()"> <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;margin-right:4px;"><path d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 0 0-3.7-3.7 48.678 48.678 0 0 0-7.324 0 4.006 4.006 0 0 0-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 0 0 3.7 3.7 48.656 48.656 0 0 0 7.324 0 4.006 4.006 0 0 0 3.7-3.7c.017-.22.032-.441.046-.662M4.5 12l3 3m-3-3-3 3"/></svg><span data-i18n="btn_recommend_shuffle">Recomiéndame</span> </button> </div> </div> <div class="watchlist-grid" id="grid-watchlist-items"></div> </div> <div id="categoria-discover-dedicado" class="cat-discover-section" style="display:none;"></div> </div> </div> <!-- BOTÓN FLOTANTE DE INICIO: AGREGADO RÁPIDO (FUERA DE #vista-inicio PARA POSITION FIXED INSTANTÁNEO) -->
 <div class="home-floating-actions" id="home-floating-actions">
   <button type="button" class="home-fab-btn home-fab-quick-add" id="home-fab-quick-add" onclick="abrirModalAgregadoRapido()" title="Agregado Rápido" aria-label="Agregado Rápido" data-i18n-title="btn_quick_add_hero" data-i18n-aria-label="btn_quick_add_hero">
-    <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5v15m7.5-7.5h-15"/></svg>
+    <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5v15m7.5-7.5h-15"/></svg>
   </button>
 </div>
 <!-- BOTÓN FLOTANTE DE DISCOVER: MODO SWIPE (FUERA DE #vista-discover PARA POSITION FIXED INSTANTÁNEO) -->
 <div class="home-floating-actions" id="discover-floating-actions" style="display:none;">
   <button type="button" class="home-fab-btn home-fab-quick-add" id="btn-discover-swipe-open" onclick="abrirModoSwipeDiscover()" title="Modo Swipe" aria-label="Modo Swipe" data-i18n-title="btn_discover_swipe" data-i18n-aria-label="btn_discover_swipe">
-    <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/></svg>
+    <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/></svg>
   </button>
 </div>
 <!-- MENÚ FLOTANTE MÓVIL CON 5 BOTONES (SOLO ÍCONOS) -->
@@ -1053,7 +1053,7 @@
         <div class="cfg-dropdown-wrap" id="estreno-cat-dd-wrap" style="width:100%;">
           <button type="button" class="cfg-dropdown-trigger" id="btn-estreno-cat-dropdown" onclick="toggleDropdownCatEstreno(event)" aria-haspopup="listbox" aria-expanded="false">
             <span id="estreno-cat-selected-label" data-i18n="nav_peliculas">Películas</span>
-            <svg class="h-icon cfg-dd-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+            <svg class="h-icon cfg-dd-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
           </button>
           <div class="cfg-dropdown-menu" id="menu-estreno-cat" role="listbox" style="display:none;" onclick="event.stopPropagation()">
             <button type="button" class="cfg-dropdown-item active" data-cat="Peliculas" onclick="seleccionarCatEstreno('Peliculas', this)"><span data-i18n="nav_peliculas">Películas</span><span class="cfg-dd-check">✓</span></button>
@@ -1073,7 +1073,7 @@
         <button type="button" class="btn-fecha-custom" id="btn-trigger-fecha-estreno" onclick="abrirCalendarioMediary('estreno')">
           <svg class="h-icon icon-calendar-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg>
           <span class="btn-fecha-txt is-placeholder" id="txt-fecha-estreno" data-i18n="ph_select_date">Seleccionar fecha...</span>
-          <svg class="h-icon icon-chevron-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+          <svg class="h-icon icon-chevron-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
         </button>
         <input type="hidden" id="input-fecha-estreno" value="">
       </div>
@@ -1130,13 +1130,13 @@
 
   <button type="button" class="btn-quick-watchlist-cta" id="btn-quick-add-watchlist" onclick="ejecutarAgregadoRapidoWatchlists()">
     <span class="btn-quick-wl-icon emoji-dyn">
-      <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;">
+      <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;">
         <path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/>
       </svg>
     </span>
     <span class="btn-quick-wl-title" data-i18n="qa_watchlist_title">Watchlists / Pendientes</span>
     <span class="btn-quick-wl-arrow">
-      <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;">
+      <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;">
         <path d="m8.25 4.5 7.5 7.5-7.5 7.5"/>
       </svg>
     </span>
@@ -1165,7 +1165,7 @@
     <div class="wl-roulette-choice-options">
       <button type="button" class="wl-roulette-opt-btn" id="btn-wl-opt-individual" onclick="ejecutarRuletaWl('individual')">
         <span class="wl-roulette-opt-icon emoji-dyn">
-          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/>
           </svg>
         </span>
@@ -1173,7 +1173,7 @@
       </button>
       <button type="button" class="wl-roulette-opt-btn" id="btn-wl-opt-amigos" onclick="ejecutarRuletaWl('amigos')">
         <span class="wl-roulette-opt-icon emoji-dyn">
-          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z"/>
           </svg>
         </span>
@@ -1505,7 +1505,7 @@
       </div>
 
       <div id="song-search-loading" style="display:none; text-align:center; padding:18px; color:#10b981; font-size:0.85rem;">
-        <svg style="width:16px;height:16px;animation:spin 1s linear infinite;display:inline-block;vertical-align:middle;margin-right:6px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10" stroke="#10b981"/></svg> <span data-i18n="song_searching_audio">Buscando canciones y muestras de audio...</span></div>
+        <svg style="width:16px;height:16px;animation:spin 1s linear infinite;display:inline-block;vertical-align:middle;margin-right:6px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10" stroke="#10b981"/></svg> <span data-i18n="song_searching_audio">Buscando canciones y muestras de audio...</span></div>
       <div id="song-search-results" style="display:flex; flex-direction:column; gap:8px;"></div>
     </div>
 
@@ -1608,7 +1608,7 @@
       <div style="display:flex; justify-content:space-between; align-items:center; width:100%; gap:10px;">
         <div style="display:flex; align-items:center; gap:8px; min-width:0;">
           <button type="button" id="btn-cfg-submenu-back" class="btn-cfg-back-flat" style="display:none;" onclick="volverMenuPrincipalConfig()" title="Volver" aria-label="Volver">
-            <svg style="width:18px;height:18px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
+            <svg style="width:18px;height:18px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
           </button>
           <h3 style="margin:0; display:flex; align-items:center; gap:8px; min-width:0;">
             <svg id="cfg-header-gear-icon" style="width:20px;height:20px;flex-shrink:0;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 0 1 0 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 0 1 0-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281Z"/><path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
@@ -1628,7 +1628,7 @@
         <div class="cfg-menu-item-text">
           <strong data-i18n="cfg_sub_account">Cuenta</strong>
         </div>
-        <svg class="cfg-menu-chevron h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+        <svg class="cfg-menu-chevron h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
       </button>
 
       <button type="button" class="cfg-menu-item-btn" onclick="navegarSubmenuConfig('privacidad')">
@@ -1638,7 +1638,7 @@
         <div class="cfg-menu-item-text">
           <strong data-i18n="cfg_sub_privacy">Privacidad</strong>
         </div>
-        <svg class="cfg-menu-chevron h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+        <svg class="cfg-menu-chevron h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
       </button>
 
       <button type="button" class="cfg-menu-item-btn" onclick="navegarSubmenuConfig('estilo')">
@@ -1648,7 +1648,7 @@
         <div class="cfg-menu-item-text">
           <strong data-i18n="cfg_sub_style">Estilo</strong>
         </div>
-        <svg class="cfg-menu-chevron h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+        <svg class="cfg-menu-chevron h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
       </button>
 
       <button type="button" class="cfg-menu-item-btn" onclick="navegarSubmenuConfig('notificaciones')">
@@ -1658,7 +1658,7 @@
         <div class="cfg-menu-item-text">
           <strong data-i18n="cfg_sub_notifications">Notificaciones</strong>
         </div>
-        <svg class="cfg-menu-chevron h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+        <svg class="cfg-menu-chevron h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
       </button>
 
       <button type="button" class="cfg-menu-item-btn" onclick="navegarSubmenuConfig('idioma')">
@@ -1668,7 +1668,7 @@
         <div class="cfg-menu-item-text">
           <strong data-i18n="cfg_sub_language">Idioma</strong>
         </div>
-        <svg class="cfg-menu-chevron h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+        <svg class="cfg-menu-chevron h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
       </button>
     </div>
 
@@ -1817,7 +1817,7 @@
         <div class="cfg-dropdown-wrap" id="cfg-font-dropdown-wrap" onclick="event.stopPropagation()">
           <button type="button" class="cfg-dropdown-trigger" id="btn-cfg-font-dropdown" onclick="toggleCfgDropdown('font', event)" aria-haspopup="listbox" aria-expanded="false">
             <span id="cfg-font-selected-label" style="font-family:'Lexend', sans-serif !important;">Lexend</span>
-            <svg class="cfg-dd-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            <svg class="cfg-dd-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
           </button>
           <div class="cfg-dropdown-menu" id="menu-cfg-font" role="listbox" style="display:none;">
             <button type="button" class="cfg-dropdown-item active" data-val="'Lexend', sans-serif" data-label="Lexend" onclick="seleccionarFontVisual(this.dataset.val)" style="font-family:'Lexend', sans-serif !important;"><span style="font-family:'Lexend', sans-serif !important;">Lexend</span><span class="cfg-dd-check">✓</span></button>
@@ -2000,7 +2000,7 @@
         <div class="cfg-dropdown-wrap" id="cfg-lang-dropdown-wrap" onclick="event.stopPropagation()">
           <button type="button" class="cfg-dropdown-trigger" id="btn-cfg-lang-dropdown" onclick="toggleCfgDropdown('lang', event)" aria-haspopup="listbox" aria-expanded="false">
             <span id="cfg-lang-selected-label">Español</span>
-            <svg class="cfg-dd-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            <svg class="cfg-dd-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
           </button>
           <div class="cfg-dropdown-menu" id="menu-cfg-lang" role="listbox" style="display:none;">
             <button type="button" class="cfg-dropdown-item active" data-lang="es" onclick="seleccionarIdiomaVisual('es')"><span>Español</span><span class="cfg-dd-check">✓</span></button>
@@ -2496,7 +2496,7 @@
 
     <div class="reading-time-actions">
       <button type="button" id="btn-confirmar-tiempo-lectura" class="btn-reading-time-confirm" onclick="confirmarTiempoLectura()">
-        <svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg>
+        <svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg>
         <span id="btn-confirmar-tiempo-txt" data-i18n="read_streak_confirm_default">Confirmar lectura (30 minutos)</span>
       </button>
       <div style="display:flex; gap:8px; width:100%;">
@@ -2530,7 +2530,7 @@
 
     <div style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
       <button type="button" class="btn-reading-time-confirm" onclick="abrirModalNuevaLecturaRapida()">
-        <svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5v15m7.5-7.5h-15"/></svg>
+        <svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5v15m7.5-7.5h-15"/></svg>
         <span>Agregar nueva lectura</span>
       </button>
       <button type="button" class="btn-reading-time-cancel" onclick="cerrarModalQueLeisteHoy(true)">
@@ -2565,7 +2565,7 @@
       <button type="button" class="btn-fecha-custom" id="btn-trigger-fecha-nueva-lectura" onclick="abrirCalendarioMediary('nueva-lectura')">
         <svg class="h-icon icon-calendar-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg>
         <span class="btn-fecha-txt" id="txt-fecha-nueva-lectura">Seleccionar fecha...</span>
-        <svg class="h-icon icon-chevron-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+        <svg class="h-icon icon-chevron-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
       </button>
       <input type="hidden" id="input-fecha-nueva-lectura" value="">
     </div>
@@ -2923,7 +2923,7 @@
           <button type="button" class="btn-fecha-custom" id="btn-trigger-fecha-spotify-disco" onclick="abrirCalendarioMediary('spotify-disco')">
             <svg class="h-icon icon-calendar-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg>
             <span class="btn-fecha-txt" id="txt-fecha-spotify-disco" data-i18n="ph_select_date">Seleccionar fecha...</span>
-            <svg class="h-icon icon-chevron-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+            <svg class="h-icon icon-chevron-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
           </button>
           <input type="hidden" id="input-fecha-spotify-disco" value="">
         </div>
@@ -3156,7 +3156,7 @@
             <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg>
           </span>
           <span id="txt-cal-mode">Fecha específica</span>
-          <svg class="h-icon" id="cal-mode-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;margin-left:2px;transition:transform 0.2s;"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+          <svg class="h-icon" id="cal-mode-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;margin-left:2px;transition:transform 0.2s;"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
         </button>
 
         <!-- Dropdown con opciones de tipo de fecha -->
@@ -3164,17 +3164,17 @@
           <button type="button" class="cal-mode-opt active" id="opt-cal-dia" onclick="seleccionarModoPickerCalendario('dia', event)">
             <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg>
             <span class="cal-mode-opt-txt" data-i18n="cal_mode_exact">Fecha específica</span>
-            <svg class="h-icon cal-mode-opt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;margin-left:auto;"><path d="m4.5 12.75 6 6 9-13.5"/></svg>
+            <svg class="h-icon cal-mode-opt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;margin-left:auto;"><path d="m4.5 12.75 6 6 9-13.5"/></svg>
           </button>
           <button type="button" class="cal-mode-opt" id="opt-cal-mes" onclick="seleccionarModoPickerCalendario('mes', event)">
             <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5M8.25 12h1.5m3 0h1.5m3 0h1.5m-9 3.75h1.5m3 0h1.5m3 0h1.5"/></svg>
             <span class="cal-mode-opt-txt" data-i18n="cal_mode_month">Mes y año</span>
-            <svg class="h-icon cal-mode-opt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;margin-left:auto;"><path d="m4.5 12.75 6 6 9-13.5"/></svg>
+            <svg class="h-icon cal-mode-opt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;margin-left:auto;"><path d="m4.5 12.75 6 6 9-13.5"/></svg>
           </button>
           <button type="button" class="cal-mode-opt" id="opt-cal-anio" onclick="seleccionarModoPickerCalendario('anio', event)">
             <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
             <span class="cal-mode-opt-txt" data-i18n="cal_mode_year">Solo año</span>
-            <svg class="h-icon cal-mode-opt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;margin-left:auto;"><path d="m4.5 12.75 6 6 9-13.5"/></svg>
+            <svg class="h-icon cal-mode-opt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;margin-left:auto;"><path d="m4.5 12.75 6 6 9-13.5"/></svg>
           </button>
         </div>
       </div>
@@ -3182,11 +3182,11 @@
       <!-- Esq sup der: Botón Hoy + Cerrar -->
       <div class="cal-header-right">
         <button type="button" class="btn-cal-hoy" id="btn-cal-hoy" onclick="seleccionarHoyPickerCalendario(event)">
-          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg>
+          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg>
           <span data-i18n="btn_today">Hoy</span>
         </button>
         <button type="button" class="btn-cal-close" onclick="cerrarCalendarioMediary(event)" title="Cerrar">
-          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="M6 18 18 6M6 6l12 12"/></svg>
+          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="M6 18 18 6M6 6l12 12"/></svg>
         </button>
       </div>
     </div>
@@ -3194,11 +3194,11 @@
     <!-- Barra de navegación de mes / año -->
     <div class="cal-nav-bar">
       <button type="button" class="cal-nav-btn" onclick="navegarPickerCalendario(-1)" title="Anterior">
-        <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
+        <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
       </button>
       <div class="cal-nav-title" id="cal-nav-title" onclick="toggleMenuModoPickerCalendario(event)" title="Seleccionar tipo de fecha (Fecha / Mes / Año)">Noviembre 2026</div>
       <button type="button" class="cal-nav-btn" onclick="navegarPickerCalendario(1)" title="Siguiente">
-        <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+        <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
       </button>
     </div>
 
@@ -3225,7 +3225,7 @@
 
   <script defer src="./vendor/flatpickr/flatpickr.min.js"></script>
   <script defer src="./vendor/flatpickr/flatpickr.es.js"></script>
-  <script defer src="./js/core/config.js?v=353"></script>
+  <script defer src="./js/core/config.js?v=368"></script>
   <script defer src="./js/i18n/es.js?v=326"></script>
   <script defer src="./js/i18n/en.js?v=326"></script>
   <script defer src="./js/core/state.js?v=326"></script>
@@ -3233,21 +3233,21 @@
   <script defer src="./js/core/pwa.js?v=332"></script>
   <script defer src="./js/core/supabase-api.js?v=366"></script>
   <script defer src="./js/features/auth.js"></script>
-  <script defer src="./js/features/profile.js?v=326"></script>
-  <script defer src="./js/features/friends.js?v=336"></script>
+  <script defer src="./js/features/profile.js?v=368"></script>
+  <script defer src="./js/features/friends.js?v=368"></script>
   <script defer src="./js/features/notifications.js?v=289"></script>
   <script defer src="./js/features/roulette.js?v=326"></script>
-  <script defer src="./js/features/home.js?v=365"></script>
+  <script defer src="./js/features/home.js?v=368"></script>
   <script defer src="./js/features/stats.js?v=326"></script>
   <script defer src="./js/features/settings.js?v=290"></script>
-  <script defer src="./js/integrations/spotify.js?v=343"></script>
+  <script defer src="./js/integrations/spotify.js?v=368"></script>
   <script defer src="./js/integrations/steam.js"></script>
   <script defer src="./js/integrations/lastfm.js"></script>
-  <script defer src="./js/integrations/playstation.js"></script>
-  <script defer src="./js/features/navigation.js?v=351"></script>
-  <script defer src="./js/features/catalog.js?v=367"></script>
-  <script defer src="./js/features/discover-extra.js?v=350"></script>
-  <script defer src="./js/features/calendar.js?v=354"></script>
+  <script defer src="./js/integrations/playstation.js?v=368"></script>
+  <script defer src="./js/features/navigation.js?v=368"></script>
+  <script defer src="./js/features/catalog.js?v=368"></script>
+  <script defer src="./js/features/discover-extra.js?v=368"></script>
+  <script defer src="./js/features/calendar.js?v=368"></script>
   <script defer src="./js/main.js?v=330"></script>
 </body>
 </html>

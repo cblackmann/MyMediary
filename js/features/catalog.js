@@ -874,10 +874,10 @@ function renderizarVistaWatchlistsDedicada() {
         <img class="watchlist-poster" loading="lazy" src="${it.poster || posterFallbackWl}" onerror="this.onerror=null;this.src='${posterFallbackWl}';" onclick="abrirFichaTecnica('${it.id}')" title="${tLang('Ver ficha técnica', 'View details')}">
         <div class="discover-poster-actions">
           <button type="button" class="btn-discover-poster-icon btn-discover-wl-icon added" title="${tLang('Quitar de Watchlist', 'Remove from Watchlist')}" aria-label="${tLang('Quitar de Watchlist', 'Remove from Watchlist')}" onclick="event.stopPropagation(); borrarItemWatchlist('${it.id}')">
-            <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
+            <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
           </button>
           <button type="button" class="btn-discover-poster-icon btn-discover-quick-icon" title="${tLang('Registro rápido', 'Quick log')}" aria-label="${tLang('Registro rápido', 'Quick log')}" onclick="event.stopPropagation(); consumirDesdeWatchlist('${it.id}')">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
           </button>
         </div>
       </div>
@@ -1455,12 +1455,12 @@ function renderEstrellasPromedioHtml(rating5) {
   const empty = Math.max(0, 5 - full - half);
   const starSvg = (fillType) => {
     if (fillType === 'full') {
-      return '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.2"><path d="M12 2.5l2.93 5.94 6.56.95-4.74 4.62 1.12 6.53L12 17.45l-5.87 3.09 1.12-6.53L2.51 9.39l6.56-.95L12 2.5z"/></svg>';
+      return '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.93 5.94 6.56.95-4.74 4.62 1.12 6.53L12 17.45l-5.87 3.09 1.12-6.53L2.51 9.39l6.56-.95L12 2.5z"/></svg>';
     }
     if (fillType === 'half') {
-      return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><defs><linearGradient id="halfStarGrad"><stop offset="50%" stop-color="currentColor"/><stop offset="50%" stop-color="transparent"/></linearGradient></defs><path fill="url(#halfStarGrad)" d="M12 2.5l2.93 5.94 6.56.95-4.74 4.62 1.12 6.53L12 17.45l-5.87 3.09 1.12-6.53L2.51 9.39l6.56-.95L12 2.5z"/></svg>';
+      return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="halfStarGrad"><stop offset="50%" stop-color="currentColor"/><stop offset="50%" stop-color="transparent"/></linearGradient></defs><path fill="url(#halfStarGrad)" d="M12 2.5l2.93 5.94 6.56.95-4.74 4.62 1.12 6.53L12 17.45l-5.87 3.09 1.12-6.53L2.51 9.39l6.56-.95L12 2.5z"/></svg>';
     }
-    return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" opacity="0.35"><path d="M12 2.5l2.93 5.94 6.56.95-4.74 4.62 1.12 6.53L12 17.45l-5.87 3.09 1.12-6.53L2.51 9.39l6.56-.95L12 2.5z"/></svg>';
+    return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" opacity="0.35" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.93 5.94 6.56.95-4.74 4.62 1.12 6.53L12 17.45l-5.87 3.09 1.12-6.53L2.51 9.39l6.56-.95L12 2.5z"/></svg>';
   };
   let stars = '';
   for (let i = 0; i < full; i++) stars += starSvg('full');
@@ -1674,8 +1674,8 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
             const estadoTxt = isVisto ? tLang('Registrado', 'Logged') : tLang('En Watchlist', 'In Watchlist');
             const badgeCls = isVisto ? 'is-logged' : 'is-wl';
             const iconSvg = isVisto
-              ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg>`
-              : `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>`;
+              ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg>`
+              : `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>`;
             return `
               <div class="prod-detail-wl-bubble" title="${esc(`${a.amigo} (${estadoTxt})`)}">
                 <div class="prod-detail-wl-bubble-img">${renderAvatarHtml(a.amigoAvatar, a.amigo)}</div>
@@ -1751,7 +1751,7 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
                     </div>
                   </div>
                   <button type="button" class="btn-prod-mini-log" data-season-log="${s.seasonNumber}" title="${tLang('Registrar temporada', 'Log season')}" aria-label="${tLang('Registrar temporada', 'Log season')}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
                   </button>
                 </div>
                 <div class="prod-detail-season-episodes" data-episodes-box="${s.seasonNumber}">
@@ -1806,10 +1806,10 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
                         <span>Spotify</span>
                       </a>
                       <button type="button" class="btn-prod-mini-log" data-album-log="${idx}" title="${tLang('Registrar disco', 'Log album')}" aria-label="${tLang('Registrar disco', 'Log album')}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
                       </button>
                       <button type="button" class="btn-prod-album-toggle" data-album-toggle="${idx}" title="${tLang('Ver reseñas', 'View reviews')}">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
                       </button>
                     </div>
                   </div>
@@ -1831,14 +1831,14 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
   vProd.innerHTML = `
     <div class="prod-detail-hero">
       <button type="button" class="prod-detail-back-btn" id="btn-prod-detail-back" title="${tLang('Volver', 'Back')}" aria-label="${tLang('Volver', 'Back')}">
-        <svg class="h-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
+        <svg class="h-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
       </button>
       <div class="prod-detail-hero-actions">
         <button type="button" class="btn-discover-poster-icon btn-discover-wl-icon ${enWl ? 'added' : ''}" id="prod-detail-btn-wl" title="${esc(btnWlTitle)}" aria-label="${esc(btnWlTitle)}">
-          <svg viewBox="0 0 24 24" fill="${enWl ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
+          <svg viewBox="0 0 24 24" fill="${enWl ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
         </button>
         <button type="button" class="btn-discover-poster-icon btn-discover-quick-icon ${misRegs.length ? 'logged' : ''}" id="prod-detail-btn-log" title="${esc(btnQuickTitle)}" aria-label="${esc(btnQuickTitle)}">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
         </button>
       </div>
       ${poster ? `<img id="prod-detail-backdrop" class="prod-detail-backdrop is-blurred-fallback" src="${esc(poster)}" alt="">` : `<div id="prod-detail-backdrop-empty" style="width:100%;height:100%;background:linear-gradient(135deg, var(--card), var(--bg));"></div>`}
@@ -1951,9 +1951,9 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
         <div class="prod-detail-collections-row">
           ${cols.map((col, idx) => `
             <button type="button" class="prod-detail-collection-btn" data-col-idx="${idx}">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(90 12 12)"><path d="M6 6.878V6a2.25 2.25 0 0 1 2.25-2.25h7.5A2.25 2.25 0 0 1 18 6v.878m-12 0c.235-.083.487-.128.75-.128h10.5c.263 0 .515.045.75.128m-12 0A2.25 2.25 0 0 0 4.5 9v.878m13.5-3A2.25 2.25 0 0 1 19.5 9v.878m-15 0a2.246 2.246 0 0 0 .75-.128m13.5 0c.235-.083.487-.128.75-.128m-15 0A2.25 2.25 0 0 0 3 12v6a2.25 2.25 0 0 0 2.25 2.25h13.5A2.25 2.25 0 0 0 21 18v-6a2.25 2.25 0 0 0-2.25-2.25m-15 0h15"/></g></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(90 12 12)"><path d="M6 6.878V6a2.25 2.25 0 0 1 2.25-2.25h7.5A2.25 2.25 0 0 1 18 6v.878m-12 0c.235-.083.487-.128.75-.128h10.5c.263 0 .515.045.75.128m-12 0A2.25 2.25 0 0 0 4.5 9v.878m13.5-3A2.25 2.25 0 0 1 19.5 9v.878m-15 0a2.246 2.246 0 0 0 .75-.128m13.5 0c.235-.083.487-.128.75-.128m-15 0A2.25 2.25 0 0 0 3 12v6a2.25 2.25 0 0 0 2.25 2.25h13.5A2.25 2.25 0 0 0 21 18v-6a2.25 2.25 0 0 0-2.25-2.25m-15 0h15"/></g></svg>
               <span>${esc(col.titulo)}</span>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
             </button>
           `).join('')}
         </div>
@@ -2084,7 +2084,7 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
                 <div class="cfg-dropdown-wrap prod-detail-wp-dd-wrap" id="prod-detail-wp-dd-wrap">
                   <button type="button" class="cfg-dropdown-trigger prod-detail-wp-dd-btn" id="btn-prod-wp-country" aria-haspopup="listbox" aria-expanded="false">
                     <span>${esc(countryLabel)}</span>
-                    <svg class="h-icon cfg-dd-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+                    <svg class="h-icon cfg-dd-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
                   </button>
                   <div class="cfg-dropdown-menu prod-detail-wp-dd-menu" id="menu-prod-wp-country" role="listbox" style="display:none;">
                     ${opts.map(([code, name]) => `<button type="button" class="cfg-dropdown-item ${code === countryCode ? 'active' : ''}" data-country="${esc(code)}"><span>${esc(name)}</span><span class="cfg-dd-check">✓</span></button>`).join('')}
@@ -2433,10 +2433,10 @@ function renderizarDiscoverVista(forzar = false) {
           <img class="discover-poster" loading="lazy" src="${it.poster || posterFallback}">
           <div class="discover-poster-actions">
             <button type="button" class="btn-discover-poster-icon btn-discover-wl-icon ${yaEnLista ? 'added' : ''}" title="${btnWlTitle}" aria-label="${btnWlTitle}">
-              <svg viewBox="0 0 24 24" fill="${yaEnLista ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
+              <svg viewBox="0 0 24 24" fill="${yaEnLista ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
             </button>
             <button type="button" class="btn-discover-poster-icon btn-discover-quick-icon" title="${btnQuickTitle}" aria-label="${btnQuickTitle}">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
             </button>
           </div>
         </div>
@@ -2732,10 +2732,10 @@ items.forEach(it => {
       <img class="watchlist-poster" loading="lazy" src="${it.poster || posterFallbackWl2}" onerror="this.onerror=null;this.src='${posterFallbackWl2}';" onclick="abrirFichaTecnica('${it.id}')" title="${tLang('Ver ficha técnica', 'View details')}">
       <div class="discover-poster-actions">
         <button type="button" class="btn-discover-poster-icon btn-discover-wl-icon added" title="${tLang('Quitar de Watchlist', 'Remove from Watchlist')}" aria-label="${tLang('Quitar de Watchlist', 'Remove from Watchlist')}" onclick="event.stopPropagation(); borrarItemWatchlist('${it.id}')">
-          <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
+          <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
         </button>
         <button type="button" class="btn-discover-poster-icon btn-discover-quick-icon" title="${tLang('Registro rápido', 'Quick log')}" aria-label="${tLang('Registro rápido', 'Quick log')}" onclick="event.stopPropagation(); consumirDesdeWatchlist('${it.id}')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
         </button>
       </div>
     </div>
@@ -4760,7 +4760,7 @@ function abrirEditorRegistroCompleto(id) {
       <div class="form-group" style="margin:10px 0 14px;">
         <input type="checkbox" id="edit-compl-rewatch" style="display:none;" ${reg.esRewatch ? 'checked' : ''}>
         <button type="button" id="btn-edit-rewatch-toggle" class="btn-rewatch-toggle ${reg.esRewatch ? 'active' : ''}" onclick="const c=document.getElementById('edit-compl-rewatch'); c.checked=!c.checked; this.classList.toggle('active', c.checked);">
-          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;flex-shrink:0;"><path d="M18.6 7.4A8.2 8.2 0 1 1 13.2 3.9"/><path d="M10.8 2.1l2.8 1.8-2.1 2.6"/><path d="M10.2 8.9c0-.48.53-.77.94-.52l4.8 3.1c.38.24.38.8 0 1.04l-4.8 3.1c-.41.25-.94-.04-.94-.52V8.9Z" fill="currentColor" stroke="none"/></svg>
+          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;flex-shrink:0;"><path d="M18.6 7.4A8.2 8.2 0 1 1 13.2 3.9"/><path d="M10.8 2.1l2.8 1.8-2.1 2.6"/><path d="M10.2 8.9c0-.48.53-.77.94-.52l4.8 3.1c.38.24.38.8 0 1.04l-4.8 3.1c-.41.25-.94-.04-.94-.52V8.9Z" fill="currentColor" stroke="none"/></svg>
           <span>${l === 'en' ? 'Rewatch' : 'Rewatch'}</span>
         </button>
       </div>
@@ -4775,7 +4775,7 @@ function abrirEditorRegistroCompleto(id) {
           <button type="button" class="btn-fecha-custom ${fIniSin ? 'disabled' : ''}" id="btn-trigger-fecha-edit-inicio" onclick="abrirCalendarioMediary('edit-inicio')">
             <svg class="h-icon icon-calendar-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg>
             <span class="btn-fecha-txt ${fIniVal ? '' : 'is-placeholder'}" id="txt-fecha-edit-inicio">${fIniVal || txtSinFechaPlaceholder}</span>
-            <svg class="h-icon icon-chevron-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+            <svg class="h-icon icon-chevron-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
           </button>
           <input type="hidden" id="input-fecha-edit-inicio" value="${fIniVal}">
         </div>
@@ -4798,7 +4798,7 @@ function abrirEditorRegistroCompleto(id) {
             <button type="button" class="btn-fecha-custom ${fFinSin || enProg ? 'disabled' : ''}" id="btn-trigger-fecha-edit-fin" onclick="abrirCalendarioMediary('edit-fin')">
               <svg class="h-icon icon-calendar-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg>
               <span class="btn-fecha-txt ${fFinVal ? '' : 'is-placeholder'}" id="txt-fecha-edit-fin">${fFinVal || (enProg ? lblEnProgresoTxt : txtSinFechaPlaceholder)}</span>
-              <svg class="h-icon icon-chevron-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+              <svg class="h-icon icon-chevron-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
             </button>
             <input type="hidden" id="input-fecha-edit-fin" value="${fFinVal}">
           </div>
@@ -4813,7 +4813,7 @@ function abrirEditorRegistroCompleto(id) {
           <input type="checkbox" id="chk-en-progreso-edit" style="display:none;" ${enProg ? 'checked' : ''}>
           <button type="button" id="btn-quick-en-progreso-edit" class="btn-aun-viendo-simple ${enProg ? 'active' : ''}" onclick="const c=document.getElementById('chk-en-progreso-edit'); c.checked=!c.checked; this.classList.toggle('active', c.checked); const cf=document.getElementById('chk-no-fecha-edit-fin'); if(cf && c.checked) cf.checked=false; const bf=document.getElementById('btn-trigger-fecha-edit-fin'); if(bf) bf.classList.toggle('disabled', c.checked); if(c.checked){ document.getElementById('input-fecha-edit-fin').value=''; const t=document.getElementById('txt-fecha-edit-fin'); if(t){t.textContent='${lblEnProgresoTxt}'; t.classList.add('is-placeholder');} }">
             <span class="btn-aun-viendo-pulse"></span>
-            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;"><path d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z"/></svg>
+            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;"><path d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z"/></svg>
             <span>${lblEnProgresoTxt}</span>
           </button>
         </div>

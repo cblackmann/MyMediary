@@ -1812,7 +1812,7 @@ function renderizarPanelReordenarListas() {
           return `
             <div class="reorder-item-row ${esOculta ? 'is-hidden' : ''}" draggable="true" data-cat="${cat}" data-idx="${idx}">
               <div class="reorder-handle" title="${l === 'en' ? 'Drag to move' : 'Arrastra para mover'}">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="9" cy="6" r="1.5"></circle>
                   <circle cx="15" cy="6" r="1.5"></circle>
                   <circle cx="9" cy="12" r="1.5"></circle>
@@ -1832,12 +1832,12 @@ function renderizarPanelReordenarListas() {
                 </button>
                 <button type="button" class="btn-reorder-eye ${esOculta ? 'hidden-state' : ''}" onclick="toggleVisibilidadCategoria('${cat}')" title="${esOculta ? (l === 'en' ? 'Show category' : 'Mostrar categoría') : (l === 'en' ? 'Hide category' : 'Ocultar categoría')}">
                   ${esOculta ? `
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
                       <line x1="1" y1="1" x2="23" y2="23"></line>
                     </svg>
                   ` : `
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                       <circle cx="12" cy="12" r="3"></circle>
                     </svg>
@@ -1866,7 +1866,7 @@ function renderizarPanelReordenarListas() {
             return `
               <div class="reorder-item-row ${esOcultaSub ? 'is-hidden' : ''}" draggable="true" data-sub="${subId}" data-idx="${sIdx}">
                 <div class="reorder-handle" title="${l === 'en' ? 'Drag to move' : 'Arrastra para mover'}">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="9" cy="6" r="1.5"></circle>
                     <circle cx="15" cy="6" r="1.5"></circle>
                     <circle cx="9" cy="12" r="1.5"></circle>
@@ -1886,12 +1886,12 @@ function renderizarPanelReordenarListas() {
                   </button>
                   <button type="button" class="btn-reorder-eye ${esOcultaSub ? 'hidden-state' : ''}" onclick="toggleVisibilidadSubcategoriaLecturas('${subId}')" title="${esOcultaSub ? (l === 'en' ? 'Show subcategory' : 'Mostrar subcategoría') : (l === 'en' ? 'Hide subcategory' : 'Ocultar subcategoría')}">
                     ${esOcultaSub ? `
-                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
                         <line x1="1" y1="1" x2="23" y2="23"></line>
                       </svg>
                     ` : `
-                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                         <circle cx="12" cy="12" r="3"></circle>
                       </svg>

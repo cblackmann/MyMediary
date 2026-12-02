@@ -1644,7 +1644,7 @@ if (targetBack) {
   btnBackListas.className = 'btn-subtabs-back-listas btn-mediary-back';
   btnBackListas.title = l === 'en' ? 'Back' : 'Volver';
   btnBackListas.setAttribute('aria-label', l === 'en' ? 'Back' : 'Volver');
-  btnBackListas.innerHTML = `<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>`;
+  btnBackListas.innerHTML = `<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>`;
   btnBackListas.onclick = () => {
     const vCat = document.getElementById('vista-categoria');
     const vList = document.getElementById('vista-listas-extendida');
