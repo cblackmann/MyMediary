@@ -163,8 +163,8 @@
   <link rel="stylesheet" href="./vendor/flatpickr/flatpickr.dark.min.css">
   <link rel="stylesheet" href="./styles/base.css?v=380">
   <link rel="stylesheet" href="./styles/integrations.css?v=369">
-  <link rel="stylesheet" href="./styles/features.css?v=376">
-  <link rel="stylesheet" href="./styles/modern-ui.css?v=379">
+  <link rel="stylesheet" href="./styles/features.css?v=381">
+  <link rel="stylesheet" href="./styles/modern-ui.css?v=381">
   <link rel="stylesheet" href="./styles/minimalist.css?v=369">
   <link rel="stylesheet" href="./styles/responsive.css?v=365">
   <link rel="stylesheet" href="./styles/themes.css?v=371">
@@ -203,7 +203,12 @@
       <!-- 1. SALUDO INICIAL -->
       <div class="home-greeting-banner" id="home-greeting-banner">
         <h1 class="home-greeting-title"><span data-i18n="home_hello">Hola,</span> <strong id="home-greeting-nickname">Cinéfilo</strong></h1>
-        <p class="home-greeting-subtitle" data-i18n="home_continue_enjoying">Continúa Disfrutando</p>
+        <div class="home-continue-row">
+          <p class="home-greeting-subtitle" data-i18n="home_continue_enjoying">Continúa Disfrutando</p>
+          <button type="button" id="home-live-idle-corner-btn" class="home-live-idle-corner-btn" onclick="if(typeof abrirModalConectarSpotify==='function') abrirModalConectarSpotify();" title="Sin reproducción activa" aria-label="Sin reproducción activa" style="display:none;">
+            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.348 14.652a3.75 3.75 0 0 1 0-5.304m5.304 0a3.75 3.75 0 0 1 0 5.304m-7.425 2.121a6.75 6.75 0 0 1 0-9.546m9.546 0a6.75 6.75 0 0 1 0 9.546M5.106 18.894c-3.808-3.807-3.808-9.98 0-13.788m13.788 0c3.808 3.807 3.808 9.98 0 13.788M12 12h.008v.008H12V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/></svg>
+          </button>
+        </div>
       </div>
 
       <!-- 2. EN PROCESO (ON GOING) -->
@@ -3241,7 +3246,7 @@
   <script defer src="./js/features/home.js?v=368"></script>
   <script defer src="./js/features/stats.js?v=369"></script>
   <script defer src="./js/features/settings.js?v=369"></script>
-  <script defer src="./js/integrations/spotify.js?v=368"></script>
+  <script defer src="./js/integrations/spotify.js?v=381"></script>
   <script defer src="./js/integrations/steam.js"></script>
   <script defer src="./js/integrations/lastfm.js"></script>
   <script defer src="./js/integrations/playstation.js?v=368"></script>

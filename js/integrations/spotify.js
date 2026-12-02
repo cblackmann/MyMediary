@@ -2143,16 +2143,19 @@ function actualizarActividadEnVivoPersonal() {
     });
   }
 
-  // 1. Si no hay actividad -> Mostrar versión reducida y centrada (Idle)
+  const idleBtn = document.getElementById('home-live-idle-corner-btn');
+
+  // 1. Si no hay actividad -> Ocultar tarjeta y mostrar ícono sencillo en esquina superior derecha
   if (activeCards.length === 0) {
-    wrapper.style.display = 'flex';
-    wrapper.style.justifyContent = 'center';
-    carousel.innerHTML = dibujarTarjetaLiveIdle();
+    wrapper.style.display = 'none';
+    carousel.innerHTML = '';
     if (dotsContainer) dotsContainer.style.display = 'none';
+    if (idleBtn) idleBtn.style.display = 'inline-flex';
     return;
   }
 
-  // 2. Si hay actividad -> mostrar carrusel activo
+  // 2. Si hay actividad -> ocultar ícono idle y mostrar carrusel activo
+  if (idleBtn) idleBtn.style.display = 'none';
   wrapper.style.display = 'flex';
 
   const cardsHtml = activeCards.map(c => `<div class="home-live-carousel-item">${c.html}</div>`).join('');
