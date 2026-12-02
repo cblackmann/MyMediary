@@ -567,6 +567,116 @@ function clickEnLineaTiempoLectura(e) {
 }
 window.clickEnLineaTiempoLectura = clickEnLineaTiempoLectura;
 
+function parsearTiempoLecturaAMinutos(tiempo) {
+  const s = String(tiempo || '').toLowerCase().trim();
+  if (!s) return 0;
+  let total = 0;
+  const hMatch = s.match(/(\d+)\s*(h|hora|horas|hour|hours)/);
+  if (hMatch) total += parseInt(hMatch[1], 10) * 60;
+  const mMatch = s.match(/(\d+)\s*(m|min|minuto|minutos|minute|minutes)/);
+  if (mMatch) total += parseInt(mMatch[1], 10);
+  if (total === 0) {
+    const numOnly = s.match(/^(\d+)$/);
+    if (numOnly) total = parseInt(numOnly[1], 10);
+  }
+  return total;
+}
+window.parsearTiempoLecturaAMinutos = parsearTiempoLecturaAMinutos;
+
+function formatearMinutosLecturaTotal(totalMin) {
+  const mins = Math.max(0, Math.round(Number(totalMin) || 0));
+  if (mins <= 0) return '';
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h > 0 && m > 0) return `${h} h ${m} min`;
+  if (h > 0) return `${h} h`;
+  return `${m} min`;
+}
+window.formatearMinutosLecturaTotal = formatearMinutosLecturaTotal;
+
+function obtenerMapaTiempoPorObra() {
+  let mapa = {};
+  const uEmail = (typeof estado !== 'undefined' && estado?.userEmail) ? estado.userEmail : 'default';
+  const clave = 'mediary_lectura_tiempo_por_obra_' + uEmail;
+  const incorporar = (src) => {
+    if (!src || typeof src !== 'object') return;
+    Object.keys(src).forEach(id => {
+      const item = src[id];
+      if (!item || typeof item !== 'object') return;
+      const prev = mapa[id] || { totalMinutos: 0, sesionesPorDia: {} };
+      const mergedSesiones = Object.assign({}, prev.sesionesPorDia || {}, item.sesionesPorDia || {});
+      const sumaSesiones = Object.values(mergedSesiones).reduce((acc, v) => acc + (Number(v) || 0), 0);
+      mapa[id] = {
+        sesionesPorDia: mergedSesiones,
+        totalMinutos: Math.max(Number(prev.totalMinutos) || 0, Number(item.totalMinutos) || 0, sumaSesiones)
+      };
+    });
+  };
+  try {
+    const raw = localStorage.getItem(clave);
+    if (raw) incorporar(JSON.parse(raw));
+  } catch (e) {}
+  if (typeof perfilUsuario !== 'undefined' && perfilUsuario?.preferencias?.rachas?.tiempoPorObra) {
+    incorporar(perfilUsuario.preferencias.rachas.tiempoPorObra);
+  }
+  return mapa;
+}
+
+function guardarMapaTiempoPorObra(mapa) {
+  const uEmail = (typeof estado !== 'undefined' && estado?.userEmail) ? estado.userEmail : 'default';
+  const clave = 'mediary_lectura_tiempo_por_obra_' + uEmail;
+  try {
+    localStorage.setItem(clave, JSON.stringify(mapa));
+  } catch (e) {}
+  if (typeof perfilUsuario !== 'undefined' && perfilUsuario) {
+    if (!perfilUsuario.preferencias) perfilUsuario.preferencias = {};
+    if (!perfilUsuario.preferencias.rachas) perfilUsuario.preferencias.rachas = {};
+    perfilUsuario.preferencias.rachas.tiempoPorObra = mapa;
+    if (typeof guardarPerfilLocal === 'function') guardarPerfilLocal();
+    if (typeof SERVER_API !== 'undefined' && SERVER_API?.guardarPerfilUsuario && estado?.userEmail) {
+      SERVER_API.guardarPerfilUsuario(perfilUsuario, estado.userEmail);
+    }
+    if (typeof google !== 'undefined' && google.script?.run?.guardarPerfilUsuario && estado?.userEmail) {
+      google.script.run.guardarPerfilUsuario(perfilUsuario, estado.userEmail);
+    }
+  }
+}
+
+function registrarTiempoLecturaParaObra(regId, tiempoTexto, fechaStr = null) {
+  if (!regId) return 0;
+  const hoyStr = fechaStr || ((typeof obtenerFechaHoyStr === 'function') ? obtenerFechaHoyStr() : `${String(new Date().getDate()).padStart(2, '0')}/${String(new Date().getMonth() + 1).padStart(2, '0')}/${new Date().getFullYear()}`);
+  const mins = parsearTiempoLecturaAMinutos(tiempoTexto);
+  if (mins <= 0) return obtenerTiempoAcumuladoObra(regId);
+
+  const mapa = obtenerMapaTiempoPorObra();
+  const idStr = String(regId);
+
+  // Si hoy estaba asignado a otra obra distinta, mover la sesión de hoy a la nueva obra
+  Object.keys(mapa).forEach(otherId => {
+    if (otherId !== idStr && mapa[otherId]?.sesionesPorDia && mapa[otherId].sesionesPorDia[hoyStr]) {
+      delete mapa[otherId].sesionesPorDia[hoyStr];
+      mapa[otherId].totalMinutos = Object.values(mapa[otherId].sesionesPorDia).reduce((a, b) => a + (Number(b) || 0), 0);
+    }
+  });
+
+  if (!mapa[idStr]) mapa[idStr] = { totalMinutos: 0, sesionesPorDia: {} };
+  if (!mapa[idStr].sesionesPorDia) mapa[idStr].sesionesPorDia = {};
+  mapa[idStr].sesionesPorDia[hoyStr] = mins;
+  mapa[idStr].totalMinutos = Object.values(mapa[idStr].sesionesPorDia).reduce((a, b) => a + (Number(b) || 0), 0);
+
+  guardarMapaTiempoPorObra(mapa);
+  return mapa[idStr].totalMinutos;
+}
+window.registrarTiempoLecturaParaObra = registrarTiempoLecturaParaObra;
+
+function obtenerTiempoAcumuladoObra(regId) {
+  if (!regId) return 0;
+  const mapa = obtenerMapaTiempoPorObra();
+  const item = mapa[String(regId)];
+  return item ? (Number(item.totalMinutos) || 0) : 0;
+}
+window.obtenerTiempoAcumuladoObra = obtenerTiempoAcumuladoObra;
+
 function seleccionarTiempoLectura(tiempo) {
   tiempoLecturaSeleccionadoActual = tiempo;
   actualizarLineaTiempoLecturaUI(tiempo);
@@ -574,6 +684,10 @@ function seleccionarTiempoLectura(tiempo) {
 
   const hoyStr = (typeof obtenerFechaHoyStr === 'function') ? obtenerFechaHoyStr() : `${String(new Date().getDate()).padStart(2, '0')}/${String(new Date().getMonth() + 1).padStart(2, '0')}/${new Date().getFullYear()}`;
   guardarTiempoLecturaFecha(hoyStr, tiempo);
+  const mapaTiempos = obtenerMapaTiemposLectura();
+  if (mapaTiempos[hoyStr]?.obra?.id) {
+    registrarTiempoLecturaParaObra(mapaTiempos[hoyStr].obra.id, tiempo, hoyStr);
+  }
 
   if (typeof actualizarBotonLecturaHoyInicio === 'function') actualizarBotonLecturaHoyInicio();
   if (typeof actualizarBotonLecturaHoyLibros === 'function') actualizarBotonLecturaHoyLibros();
@@ -813,6 +927,7 @@ function seleccionarLecturaLeidaHoy(regId) {
       subcategoria: reg.subcategoria || 'Libros',
       poster: reg.poster || ''
     });
+    registrarTiempoLecturaParaObra(reg.id, tiempo, hoyStr);
   }
 
   cerrarModalQueLeisteHoy(false);
@@ -1009,6 +1124,7 @@ function seleccionarNuevaLecturaDeBuscador(idx) {
   const subtitulo = (it.tituloIngles && it.tituloIngles !== titulo) ? it.tituloIngles : (it.subtitulo || '');
   const nuevoId = 'reg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
 
+  const textoProg = (typeof obtenerTextoEnProgreso === 'function' ? obtenerTextoEnProgreso('Lecturas', subcategoria) : '') || 'Aún leyendo';
   const payload = {
     id: nuevoId,
     categoria: 'Lecturas',
@@ -1018,7 +1134,7 @@ function seleccionarNuevaLecturaDeBuscador(idx) {
     creador: it.creador || '',
     anio: String(it.anio || ''),
     fechaInicio,
-    fechaFin: 'En curso',
+    fechaFin: textoProg,
     calificacion: 0,
     comentario: '',
     poster: it.poster || '',
@@ -1046,6 +1162,7 @@ function seleccionarNuevaLecturaDeBuscador(idx) {
     subcategoria,
     poster: it.poster || ''
   });
+  registrarTiempoLecturaParaObra(nuevoId, tiempo, hoyStr);
 
   cerrarModalNuevaLecturaRapida();
   cerrarModalQueLeisteHoy(false);
