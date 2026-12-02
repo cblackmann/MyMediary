@@ -480,22 +480,17 @@ function renderizarCancionFavorita() {
 
   if (!song || !song.titulo) {
     cont.innerHTML = `
-      <div class="fav-song-empty-box" onclick="abrirModalSeleccionarCancionFavorita()" title="${l === 'en' ? 'Click to choose your favorite song' : 'Click para elegir tu canción favorita'}" style="padding:10px 12px; border-radius:6px; display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; background:transparent; border:1px dashed var(--border);">
+      <div class="fav-song-empty-box" onclick="abrirModalSeleccionarCancionFavorita()" title="${l === 'en' ? 'Choose favorite song' : 'Elegir canción favorita'}" style="padding:8px 0; display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; background:transparent;">
         <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
-          <div class="fav-song-empty-icon" style="width:38px; height:38px; border-radius:50%; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); display:grid; place-items:center; color:#10b981; flex-shrink:0;">
-            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
+          <div style="width:42px; height:42px; border-radius:8px; display:grid; place-items:center; color:#10b981; flex-shrink:0;">
+            ${getHeroIcon('musical-note', '', 20)}
           </div>
-          <div style="min-width:0; flex:1;">
-            <div style="font-weight:700; font-size:0.85rem; color:var(--text);">
-              ${l === 'en' ? 'Choose your Favorite Song' : 'Elige tu Canción Favorita'}
-            </div>
-            <div style="font-size:0.72rem; color:var(--muted); margin-top:2px;">
-              ${l === 'en' ? 'Showcase your soundtrack with a 30s audio preview' : 'Destaca la canción de tu vida con muestra de audio'}
-            </div>
+          <div style="font-weight:600; font-size:0.88rem; color:var(--muted);">
+            ${l === 'en' ? 'Add favorite song' : 'Agregar canción favorita'}
           </div>
         </div>
-        <button type="button" class="btn-choose-char-cta" onclick="event.stopPropagation(); abrirModalSeleccionarCancionFavorita()" style="font-size:0.75rem; padding:4px 10px; display:inline-flex; align-items:center; gap:4px; border-radius:4px; border:1px solid var(--border); background:var(--card); color:var(--text); cursor:pointer;">
-          <span>+</span> <span>${l === 'en' ? 'Choose' : 'Elegir'}</span>
+        <button type="button" class="btn-song-action-icon" onclick="event.stopPropagation(); abrirModalSeleccionarCancionFavorita()" title="${l === 'en' ? 'Choose' : 'Elegir'}" aria-label="${l === 'en' ? 'Choose' : 'Elegir'}">
+          ${getHeroIcon('plus', '', 18)}
         </button>
       </div>
     `;
@@ -516,41 +511,29 @@ function renderizarCancionFavorita() {
   const esImg = urlPosterCancion && (urlPosterCancion.startsWith('http') || urlPosterCancion.startsWith('data:'));
   cont.innerHTML = `
     <div class="profile-fav-song-card" style="padding:6px 0; border-radius:0; margin-bottom:0; position:relative;">
-      <div class="fav-song-main-row" style="display:flex; align-items:center; justify-content:space-between; gap:16px;">
+      <div class="fav-song-main-row" style="display:flex; align-items:center; justify-content:space-between; gap:14px;">
         <div style="display:flex; align-items:center; gap:14px; min-width:0; flex:1;">
-          <div class="fav-song-cover-box" style="width:54px; height:54px; min-width:54px; max-width:54px; border-radius:8px; overflow:hidden; border:2px solid #10b981; box-shadow:0 0 12px rgba(16,185,129,0.25); position:relative; flex-shrink:0; background:var(--bg);">
-            ${esImg ? `<img loading="lazy" decoding="async" src="${urlPosterCancion}" alt="${song.titulo}" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="this.onerror=null;this.parentElement.innerHTML='🎵';">` : `<div style="width:100%; height:100%; display:grid; place-items:center; font-size:1.6rem;">🎵</div>`}
-            ${song.previewUrl ? `
-              <button type="button" class="btn-play-song-badge" onclick="event.stopPropagation(); toggleReproducirMuestraCancion('${song.previewUrl}', this)" title="${l === 'en' ? 'Play audio preview' : 'Reproducir muestra'}" aria-label="Reproducir muestra" style="position:absolute; inset:0; margin:auto; width:28px; height:28px; border-radius:50%; background:rgba(0,0,0,0.65); border:1.5px solid #10b981; color:#fff; display:grid; place-items:center; cursor:pointer; backdrop-filter:blur(3px);">
-                <svg class="icon-play-state" viewBox="0 0 24 24" fill="currentColor" style="width:14px;height:14px;margin-left:2px;"><path d="M8 5v14l11-7z"/></svg>
-              </button>
-            ` : ''}
+          <div class="fav-song-cover-box" style="width:52px; height:52px; min-width:52px; max-width:52px; border-radius:8px; overflow:hidden; position:relative; flex-shrink:0; background:transparent;">
+            ${esImg ? `<img loading="lazy" decoding="async" src="${urlPosterCancion}" alt="${song.titulo}" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="this.onerror=null;this.parentElement.innerHTML='🎵';">` : `<div style="width:100%; height:100%; display:grid; place-items:center; font-size:1.5rem; color:#10b981;">${getHeroIcon('musical-note', '', 22)}</div>`}
           </div>
           <div class="fav-song-text-block" style="flex:1; min-width:0;">
-            <h4 class="fav-song-title-txt" style="font-size:1rem; font-weight:600; color:var(--text); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:0;" title="${song.titulo}">${song.titulo}</h4>
-            <div class="fav-song-artist-txt" style="font-size:0.8rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:3px;" title="${song.artista || ''}">
-              <span style="opacity:0.75;">${l === 'en' ? 'By:' : 'De:'}</span> <strong>${song.artista || 'Artista'}</strong>
-              ${song.album ? ` · <span style="opacity:0.8;">${song.album}</span>` : ''}
+            <h4 class="fav-song-title-txt" style="font-size:0.98rem; font-weight:600; color:var(--text); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:0;" title="${song.titulo}">${song.titulo}</h4>
+            <div class="fav-song-artist-txt" style="font-size:0.82rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:3px;" title="${song.artista || ''}">
+              ${song.artista || ''}
             </div>
-            ${song.previewUrl ? `
-              <div style="font-size:0.72rem; color:#10b981; display:flex; align-items:center; gap:4px; margin-top:3px; font-weight:600;">
-                <svg class="h-icon" viewBox="0 0 24 24" fill="currentColor" style="width:12px;height:12px;"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
-                <span>${l === 'en' ? 'Audio sample (30s)' : 'Muestra de audio (30s)'}</span>
-              </div>
-            ` : ''}
           </div>
         </div>
-        <div class="fav-song-actions-wrap" style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+        <div class="fav-song-actions-wrap" style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
           ${song.previewUrl ? `
-            <button type="button" class="btn-song-action-icon btn-song-play-main" onclick="toggleReproducirMuestraCancion('${song.previewUrl}', this)" title="${l === 'en' ? 'Play audio preview' : 'Reproducir muestra'}" aria-label="Reproducir muestra">
-              <svg class="icon-play-state" viewBox="0 0 24 24" fill="currentColor" style="width:15px;height:15px;color:#10b981;"><path d="M8 5v14l11-7z"/></svg>
+            <button type="button" class="btn-song-action-icon btn-song-play-main" onclick="toggleReproducirMuestraCancion('${song.previewUrl}', this)" title="${l === 'en' ? 'Play sample' : 'Reproducir muestra'}" aria-label="Reproducir muestra">
+              <svg class="icon-play-state" viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;color:#10b981;"><path d="M8 5v14l11-7z"/></svg>
             </button>
           ` : ''}
           <button type="button" class="btn-song-action-icon" onclick="abrirModalSeleccionarCancionFavorita()" title="${l === 'en' ? 'Change song' : 'Cambiar canción'}" aria-label="Cambiar canción">
-            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/></svg>
+            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/></svg>
           </button>
           <button type="button" class="btn-song-action-icon btn-song-delete" onclick="abrirModalConfirmarQuitarCancion()" title="${l === 'en' ? 'Remove song' : 'Quitar canción'}" aria-label="Quitar canción">
-            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/></svg>
+            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/></svg>
           </button>
         </div>
       </div>
@@ -888,22 +871,17 @@ function renderizarPersonajeFavorito() {
 
   if (!char || !char.nombre) {
     cont.innerHTML = `
-      <div class="fav-char-empty-box" onclick="abrirModalSeleccionarPersonaje()" title="${l === 'en' ? 'Click to choose your favorite character' : 'Click para elegir tu personaje favorito'}" style="padding:10px 12px; border-radius:6px; display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; background:transparent; border:1px dashed var(--border);">
+      <div class="fav-char-empty-box" onclick="abrirModalSeleccionarPersonaje()" title="${l === 'en' ? 'Choose favorite character' : 'Elegir personaje favorito'}" style="padding:8px 0; display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; background:transparent;">
         <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
-          <div class="fav-char-empty-icon" style="width:36px; height:36px; border-radius:50%; background:var(--card); border:1px dashed var(--border); display:grid; place-items:center; color:var(--muted); flex-shrink:0;">
-            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><path d="M16.5 18.75h-9m9 0a3 3 0 0 1 3-3h1.5a1.5 1.5 0 0 0 1.5-1.5v-1.125c0-.828-.672-1.5-1.5-1.5H18m-1.5 7.125v1.5a1.5 1.5 0 0 1-1.5 1.5h-6a1.5 1.5 0 0 1-1.5-1.5v-1.5m0 0a3 3 0 0 1-3-3H4.5A1.5 1.5 0 0 1 3 13.125V12c0-.828.672-1.5 1.5-1.5H6m10.5 8.25H7.5m9-8.25V4.875A1.875 1.875 0 0 0 14.625 3H9.375A1.875 1.875 0 0 0 7.5 4.875V10.5a4.5 4.5 0 0 0 9 0Z"/></svg>
+          <div style="width:42px; height:42px; border-radius:50%; display:grid; place-items:center; color:var(--muted); flex-shrink:0;">
+            ${getHeroIcon('user', '', 20)}
           </div>
-          <div style="min-width:0; flex:1;">
-            <div style="font-weight:700; font-size:0.85rem; color:var(--text);">
-              ${l === 'en' ? 'Choose your Favorite Character' : 'Elige tu Personaje Favorito'}
-            </div>
-            <div style="font-size:0.72rem; color:var(--muted); margin-top:2px;">
-              ${l === 'en' ? 'Highlight your hero or cultural icon' : 'Destaca a tu personaje predilecto en tu perfil'}
-            </div>
+          <div style="font-weight:600; font-size:0.88rem; color:var(--muted);">
+            ${l === 'en' ? 'Add favorite character' : 'Agregar personaje favorito'}
           </div>
         </div>
-        <button type="button" class="btn-choose-char-cta" onclick="event.stopPropagation(); abrirModalSeleccionarPersonaje()" style="font-size:0.75rem; padding:4px 10px; display:inline-flex; align-items:center; gap:4px; border-radius:4px; border:1px solid var(--border); background:var(--card); color:var(--text); cursor:pointer;">
-          <span>+</span> <span>${l === 'en' ? 'Choose' : 'Elegir'}</span>
+        <button type="button" class="btn-char-action-icon" onclick="event.stopPropagation(); abrirModalSeleccionarPersonaje()" title="${l === 'en' ? 'Choose' : 'Elegir'}" aria-label="${l === 'en' ? 'Choose' : 'Elegir'}">
+          ${getHeroIcon('plus', '', 18)}
         </button>
       </div>
     `;
@@ -913,25 +891,23 @@ function renderizarPersonajeFavorito() {
   const esImg = char.imagen && (char.imagen.startsWith('http') || char.imagen.startsWith('data:'));
   cont.innerHTML = `
     <div class="profile-fav-char-card" style="padding:6px 0; border-radius:0; margin-bottom:0; position:relative;">
-      <div class="fav-char-main-row" style="display:flex; align-items:center; justify-content:space-between; gap:16px;">
+      <div class="fav-char-main-row" style="display:flex; align-items:center; justify-content:space-between; gap:14px;">
         <div style="display:flex; align-items:center; gap:14px; min-width:0; flex:1;">
-          <div class="fav-char-avatar-box" style="width:54px; height:54px; min-width:54px; max-width:54px; border-radius:50%; overflow:hidden; border:2px solid #f59e0b; box-shadow:0 0 12px rgba(245,158,11,0.25); display:grid; place-items:center; flex-shrink:0;">
-            ${esImg ? `<img loading="lazy" decoding="async" src="${char.imagen}" alt="${char.nombre}" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="this.onerror=null;this.parentElement.innerHTML='👤';">` : `<span style="font-size:1.6rem;">${char.imagen || '👤'}</span>`}
+          <div class="fav-char-avatar-box" style="width:52px; height:52px; min-width:52px; max-width:52px; border-radius:50%; overflow:hidden; border:2px solid #f59e0b; display:grid; place-items:center; flex-shrink:0;">
+            ${esImg ? `<img loading="lazy" decoding="async" src="${char.imagen}" alt="${char.nombre}" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="this.onerror=null;this.parentElement.innerHTML='👤';">` : `<span style="font-size:1.5rem;">${char.imagen || '👤'}</span>`}
           </div>
           <div class="fav-char-text-block" style="flex:1; min-width:0;">
-            <h4 class="fav-char-name-txt" style="font-size:1rem; font-weight:600; color:var(--text); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:0;" title="${char.nombre}">${char.nombre}</h4>
-            <div class="fav-char-work-txt" style="font-size:0.8rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:3px;" title="${char.obra || ''}">
-              <span style="opacity:0.75;">${l === 'en' ? 'From:' : 'De:'}</span> <strong>${char.obra || 'Obra predilecta'}</strong>
-            </div>
+            <h4 class="fav-char-name-txt" style="font-size:0.98rem; font-weight:600; color:var(--text); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:0;" title="${char.nombre}">${char.nombre}</h4>
+            ${char.obra ? `<div class="fav-char-work-txt" style="font-size:0.82rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:3px;" title="${char.obra}">${char.obra}</div>` : ''}
             ${char.cita ? `<div class="fav-char-quote-txt" style="font-size:0.76rem; color:#f59e0b; font-style:italic; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:3px;" title="${char.cita}">“${char.cita}”</div>` : ''}
           </div>
         </div>
-        <div class="fav-char-actions-wrap" style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+        <div class="fav-char-actions-wrap" style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
           <button type="button" class="btn-char-action-icon" onclick="abrirModalSeleccionarPersonaje()" title="${l === 'en' ? 'Change character' : 'Cambiar personaje'}" aria-label="Cambiar personaje">
-            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/></svg>
+            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/></svg>
           </button>
           <button type="button" class="btn-char-action-icon btn-char-delete" onclick="abrirModalConfirmarQuitarPersonaje()" title="${l === 'en' ? 'Remove character' : 'Quitar personaje'}" aria-label="Quitar personaje">
-            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/></svg>
+            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/></svg>
           </button>
         </div>
       </div>
@@ -1508,10 +1484,22 @@ function guardarCambiosPerfilUsuario() {
  mostrarToastPersonalizado(userPrefs.lang === 'en' ? 'Profile updated in Supabase! ' : '¡Perfil actualizado en Supabase! ');
  }).guardarPerfilUsuario(perfilUsuario, estado.userEmail);
 }
-function obtenerTodasLasSubcategoriasFavoritos() { const lista = []; Object.keys(CONFIG).forEach(catKey => { CONFIG[catKey].subs.forEach(s => {
-// Excluir Watchlists, Temporadas y Conciertos
-if (!s.esWatchlist && s.id !== 'Temporadas' && s.id !== 'Conciertos') { lista.push({ cat: catKey, catNombre: CONFIG[catKey].nombre, sub: s.id, subNombre: s.nombre, emoji: s.emoji }); }
-}); }); return lista; }
+function obtenerTodasLasSubcategoriasFavoritos() {
+  const lista = [];
+  const ordenCats = (Array.isArray(userPrefs?.categoriasOrden) && userPrefs.categoriasOrden.length)
+    ? [...userPrefs.categoriasOrden, ...Object.keys(CONFIG).filter(k => !userPrefs.categoriasOrden.includes(k))]
+    : Object.keys(CONFIG);
+  ordenCats.forEach(catKey => {
+    if (!CONFIG[catKey] || !Array.isArray(CONFIG[catKey].subs)) return;
+    CONFIG[catKey].subs.forEach(s => {
+      // Excluir Watchlists, Temporadas y Conciertos
+      if (!s.esWatchlist && s.id !== 'Temporadas' && s.id !== 'Conciertos') {
+        lista.push({ cat: catKey, catNombre: CONFIG[catKey].nombre, sub: s.id, subNombre: s.nombre, emoji: s.emoji });
+      }
+    });
+  });
+  return lista;
+}
 
 function abrirModalConfigurarFavoritosVisibles() {
   const modal = document.getElementById('modal-configurar-favoritos-visibles');
@@ -1615,22 +1603,20 @@ function renderizarFavoritosPerfil() {
 
     card.innerHTML = `
       <div class="fav-slot-poster" title="${fav ? fav.titulo : tLang('Elegir ', 'Choose ') + subLabel}">
+        <span class="fav-slot-subcat-icon" title="${subLabel}">${item.emoji}</span>
         ${fav ? `
           <button type="button" class="fav-slot-edit-btn" onclick="event.stopPropagation(); abrirSelectorFavoritoSub('${item.cat}', '${item.sub}')" title="${tLang('Cambiar favorito', 'Change favorite')}" aria-label="${tLang('Editar favorito', 'Edit favorite')}">
-            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/></svg>
+            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/></svg>
           </button>
         ` : ''}
         ${fav?.poster ? `<img loading="lazy" decoding="async" src="${fav.poster}" alt="${fav.titulo}">` : `
           <div class="fav-slot-empty-wrap">
-            <span style="font-size:1.15rem; line-height:1; margin-bottom:2px;">${item.emoji}</span>
-            <span class="fav-empty-lbl">${tLang('+ Elegir', '+ Choose')}</span>
+            <span class="fav-empty-plus">+</span>
           </div>
         `}
       </div>
       <div class="fav-slot-info">
-        <div class="fav-slot-subcat" title="${subLabel}">${subLabel}</div>
-        <div class="fav-slot-title" title="${fav ? fav.titulo : tLang('Sin elegir aún', 'Not chosen yet')}">${fav ? fav.titulo : `<span style="opacity:0.35;">${tLang('Sin elegir', 'Not chosen')}</span>`}</div>
-        <div class="fav-slot-meta">${(fav && fav.calificacion) ? `★ ${Number(fav.calificacion).toFixed(1)}` : '&nbsp;'}</div>
+        <div class="fav-slot-title" title="${fav ? fav.titulo : subLabel}">${fav ? fav.titulo : `<span style="opacity:0.4;">${subLabel}</span>`}</div>
       </div>
     `;
     favFrag.appendChild(card);

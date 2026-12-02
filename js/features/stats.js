@@ -137,17 +137,18 @@ function calcularRachaSeries(regs) {
     : { rachaActual: 0, rachaMasAlta: 0, esActivaHoy: false, totalDias: 0 };
 }
 
+function esRewatchStats_(r) {
+  if (!r) return false;
+  if (r.esRewatch === true || r.es_rewatch === true || r.rewatch === true) return true;
+  const sub = String(r.subcategoria || '').toLowerCase();
+  if (sub.includes('rewatch') || sub.includes('relectura') || sub.includes('rejugad')) return true;
+  return false;
+}
+
 function obtenerMejoresCalificados_(lista) {
   if (!Array.isArray(lista) || !lista.length) return [];
-  const esRewatch = (r) => {
-    if (!r) return false;
-    if (r.esRewatch === true || r.es_rewatch === true || r.rewatch === true) return true;
-    const sub = String(r.subcategoria || '').toLowerCase();
-    if (sub.includes('rewatch') || sub.includes('relectura') || sub.includes('rejugad')) return true;
-    return false;
-  };
   // Exclusivamente FIRST TIME WATCH (sin rewatches)
-  const conCalif = lista.filter(r => Number(r.calificacion) > 0 && !esRewatch(r));
+  const conCalif = lista.filter(r => Number(r.calificacion) > 0 && !esRewatchStats_(r));
   if (!conCalif.length) return [];
 
   const maxCal = Math.max(...conCalif.map(r => Number(r.calificacion) || 0));
@@ -208,7 +209,7 @@ function renderizarCardMejorCalificado_(itemsInput, labelCat) {
             ${item.comentario ? `<p style="font-size:0.74rem; color:var(--muted); font-style:italic; margin:4px 0 0 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:0.9;">"${escHtmlStats_(item.comentario)}"</p>` : ''}
           </div>
           <div style="flex-shrink:0; margin-left:10px;">
-            <span style="font-size:0.8rem; font-weight:600; color:var(--star-active, #c8955a); background:rgba(200,149,90,0.15); border:1px solid rgba(200,149,90,0.35); padding:4px 9px; border-radius:12px; display:inline-flex; align-items:center; gap:3px;">
+            <span style="font-size:0.84rem; font-weight:700; color:var(--star-active, #c8955a); display:inline-flex; align-items:center; gap:3px;">
               ${getHeroIcon("star", "", 12)} ${Number(item.calificacion).toFixed(1)}
             </span>
           </div>
@@ -317,25 +318,26 @@ function saltarSlideMejorCalificado(cid, targetIdx) {
 
 function generarGraficoBarras_({ titulo, subtitulo, items, unidad = '', colorBarra = 'var(--accent)' }) {
   const maxVal = Math.max(...items.map(i => Number(i.valor) || 0), 1);
+  const esMuchos = items.length > 7;
   return `
     <div class="stats-section-box">
       <div class="stats-section-title">
         <span>${titulo}</span>
         ${subtitulo ? `<span style="font-size:0.75rem; color:var(--muted); font-weight:600;">${subtitulo}</span>` : ''}
       </div>
-      <div style="overflow-x:auto; padding-bottom:6px; scrollbar-width:none; -webkit-overflow-scrolling:touch;">
-        <div style="display:flex; align-items:flex-end; gap:6px; height:130px; padding:22px 6px 0 6px; min-width:${items.length > 7 ? '380px' : '100%'};">
+      <div style="width:100%; padding-bottom:4px;">
+        <div style="display:flex; align-items:flex-end; gap:${esMuchos ? '3px' : '6px'}; height:130px; padding:22px 2px 0 2px; width:100%; box-sizing:border-box;">
           ${items.map(it => {
             const v = Number(it.valor) || 0;
             const pct = v > 0 ? Math.max(8, Math.round((v / maxVal) * 100)) : 0;
             const isZero = v === 0;
             return `
-              <div style="flex:1; display:flex; flex-direction:column; align-items:center; height:100%; justify-content:flex-end; min-width:22px;">
-                <div style="font-size:0.68rem; font-weight:700; color:${isZero ? 'transparent' : 'var(--text)'}; margin-bottom:4px; line-height:1; white-space:nowrap;">
+              <div style="flex:1 1 0; display:flex; flex-direction:column; align-items:center; height:100%; justify-content:flex-end; min-width:0;">
+                <div style="font-size:${esMuchos ? '0.6rem' : '0.68rem'}; font-weight:700; color:${isZero ? 'transparent' : 'var(--text)'}; margin-bottom:4px; line-height:1; white-space:nowrap;">
                   ${isZero ? '-' : (typeof it.displayVal !== 'undefined' ? it.displayVal : v)}
                 </div>
                 <div style="width:100%; max-width:28px; height:${pct}%; background:${isZero ? 'var(--border)' : colorBarra}; border-radius:3px 3px 0 0; transition:height 0.4s ease; opacity:${isZero ? 0.35 : 1};" title="${escHtmlStats_(it.sublabel || `${it.label}: ${v} ${unidad}`)}"></div>
-                <div style="font-size:0.72rem; color:var(--muted); margin-top:6px; font-weight:600; white-space:nowrap;">
+                <div style="font-size:${esMuchos ? '0.58rem' : '0.72rem'}; letter-spacing:${esMuchos ? '-0.02em' : 'normal'}; color:var(--muted); margin-top:6px; font-weight:600; white-space:nowrap;">
                   ${it.label}
                 </div>
               </div>
@@ -1178,8 +1180,9 @@ function renderizarStatsPeliculas_(ctx) {
     sublabel: `${m}: ${pelisMeses[idx]} ${unitPelis}`
   }));
 
-  const top5Pelis = [...pelisPeriodo]
-    .sort((a, b) => (Number(b.calificacion) || 0) - (Number(a.calificacion) || 0) || (b.esRewatch ? 1 : 0) - (a.esRewatch ? 1 : 0))
+  const top5Pelis = pelisPeriodo
+    .filter(r => !esRewatchStats_(r))
+    .sort((a, b) => (Number(b.calificacion) || 0) - (Number(a.calificacion) || 0))
     .slice(0, 5);
 
   const dirMap = {};
@@ -1295,7 +1298,8 @@ function renderizarStatsDocumentales_(ctx) {
     sublabel: `${m}: ${docsMeses[idx]} ${unitDocs}`
   }));
 
-  const top5Docs = [...docsPeriodo]
+  const top5Docs = docsPeriodo
+    .filter(r => !esRewatchStats_(r))
     .sort((a, b) => (Number(b.calificacion) || 0) - (Number(a.calificacion) || 0))
     .slice(0, 5);
 
@@ -1386,7 +1390,8 @@ function renderizarStatsSeries_(ctx) {
     sublabel: `${m}: ${seriesMeses[idx]} ${unitSeriesSub}`
   }));
 
-  const top5Series = [...seriesPeriodo]
+  const top5Series = seriesPeriodo
+    .filter(r => !esRewatchStats_(r))
     .sort((a, b) => (Number(b.calificacion) || 0) - (Number(a.calificacion) || 0))
     .slice(0, 5);
 
@@ -1778,7 +1783,8 @@ function renderizarStatsJuegos_(ctx) {
     sublabel: `${m}: ${juegosMeses[idx]} ${unitJuegos}`
   }));
 
-  const top5Juegos = [...juegosPeriodo]
+  const top5Juegos = juegosPeriodo
+    .filter(r => !esRewatchStats_(r))
     .sort((a, b) => (Number(b.calificacion) || 0) - (Number(a.calificacion) || 0) || (parseFloat(b.horas) || 0) - (parseFloat(a.horas) || 0))
     .slice(0, 5);
 
@@ -1821,7 +1827,7 @@ function renderizarStatsJuegos_(ctx) {
       <div class="stats-section-box">
         <div class="stats-section-title">
           <span>${getHeroIcon("trophy", "", 16)} ${tLang('Trofeos de PlayStation', 'PlayStation Trophies')}</span>
-          <span style="font-size:0.75rem; background:rgba(0,112,209,0.25); color:#60a5fa; font-weight:700; padding:2px 8px; border-radius:2px;">${tLang('Nivel', 'Level')} ${trofeos.level || 1}</span>
+          <span style="font-size:0.75rem; color:#60a5fa; font-weight:700;">${tLang('Nivel', 'Level')} ${trofeos.level || 1}</span>
         </div>
         <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-top:8px; text-align:center;">
           <div style="background:transparent; border:none; padding:6px 4px;">
@@ -1978,7 +1984,8 @@ function renderizarStatsLecturas_(ctx) {
     };
   });
 
-  const top5Lecturas = [...lecturasPeriodo]
+  const top5Lecturas = lecturasPeriodo
+    .filter(r => !esRewatchStats_(r))
     .sort((a, b) => (Number(b.calificacion) || 0) - (Number(a.calificacion) || 0))
     .slice(0, 5);
 

@@ -100,10 +100,10 @@
   position: relative !important;
   overflow: hidden !important;
   border: 1.5px solid var(--border) !important;
-  border-radius: 18px !important;
+  border-radius: 8px !important;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18) !important;
-  padding: 32px 24px 26px 24px !important;
-  margin-bottom: 24px !important;
+  padding: 34px 24px 28px 24px !important;
+  margin-bottom: 26px !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
@@ -120,8 +120,8 @@
 @media (max-width: 600px) {
   #vista-perfil #perfil-hero-card,
 .profile-hero-card {
-    padding: 26px 18px 22px 18px !important;
-    border-radius: 16px !important;
+    padding: 28px 18px 24px 18px !important;
+    border-radius: 8px !important;
   }
 }
 [data-theme$="-light"] #vista-perfil #perfil-hero-card,
@@ -156,7 +156,7 @@
   position: relative !important;
   overflow: hidden !important;
   background: var(--bg) !important;
-  cursor: pointer !important;
+  cursor: default !important;
   display: grid !important;
   place-items: center !important;
   line-height: 1 !important;
@@ -199,7 +199,7 @@
   align-items: center !important;
   justify-content: center !important;
   gap: 8px !important;
-  cursor: pointer !important;
+  cursor: default !important;
   margin-bottom: 4px !important;
 }
 #vista-perfil .profile-nick-display,
@@ -284,32 +284,53 @@
   max-width: 220px !important;
   display: inline-block !important;
 }
+#vista-perfil .btn-profile-id-icon {
+  position: absolute !important;
+  top: 14px !important;
+  left: 14px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--text) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 4px !important;
+  cursor: pointer !important;
+  z-index: 5 !important;
+  transition: transform 0.18s ease, color 0.18s ease !important;
+}
+#vista-perfil .btn-profile-id-icon:hover {
+  color: var(--accent) !important;
+  transform: scale(1.08) !important;
+}
 #vista-perfil .btn-profile-edit-discreet {
   position: absolute !important;
   top: 14px !important;
   right: 14px !important;
-  width: 34px !important;
-  height: 34px !important;
-  border-radius: 8px !important;
-  background: rgba(15, 23, 42, 0.55) !important;
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
-  color: #fff !important;
-  display: flex !important;
+  width: auto !important;
+  height: auto !important;
+  padding: 4px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--text) !important;
+  display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   cursor: pointer !important;
   z-index: 5 !important;
-  transition: all 0.18s ease !important;
+  transition: transform 0.18s ease, color 0.18s ease !important;
 }
 [data-theme$="-light"] #vista-perfil .btn-profile-edit-discreet {
-  background: var(--card) !important;
-  border-color: var(--border) !important;
+  background: transparent !important;
+  border: none !important;
   color: var(--text) !important;
 }
 #vista-perfil .btn-profile-edit-discreet:hover {
-  border-color: var(--accent) !important;
   color: var(--accent) !important;
-  transform: scale(1.06) !important;
+  transform: scale(1.08) !important;
 }
 
 /* ESTILOS DE ALTO CONTRASTE Y ELEGANCIA CUANDO HAY PORTADA ACTIVA */
@@ -366,13 +387,16 @@
   color: rgba(255, 255, 255, 0.95) !important;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7) !important;
 }
+#vista-perfil #perfil-hero-card.has-custom-cover .btn-profile-id-icon,
 #vista-perfil #perfil-hero-card.has-custom-cover .btn-profile-edit-discreet,
 #vista-perfil-amigo #amigo-modal-hero-card.has-custom-cover .btn-profile-edit-discreet,
 #modal-perfil-amigo #amigo-modal-hero-card.has-custom-cover .btn-profile-edit-discreet,
+[data-theme$="-light"] #vista-perfil #perfil-hero-card.has-custom-cover .btn-profile-id-icon,
 [data-theme$="-light"] #vista-perfil #perfil-hero-card.has-custom-cover .btn-profile-edit-discreet {
-  background: rgba(15, 23, 42, 0.65) !important;
-  border-color: rgba(255, 255, 255, 0.25) !important;
+  background: transparent !important;
+  border: none !important;
   color: #ffffff !important;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.85)) !important;
 }
 #vista-perfil #perfil-hero-card.has-custom-cover .profile-avatar-box,
 #vista-perfil-amigo #amigo-modal-hero-card.has-custom-cover .profile-avatar-box,
@@ -399,50 +423,47 @@
   box-shadow: none !important;
 }
 
-/* BOTONES DE PERSONAJE Y CANCIÓN FAVORITA: ESTÉTICA INTEGRADA DE LA APP */
+/* BOTONES DE PERSONAJE Y CANCIÓN FAVORITA: SOLO ÍCONO SIN TARJETA */
 .btn-char-action-icon,
 .btn-song-action-icon {
-  background: var(--bg) !important;
-  border: 1px solid var(--border) !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
   color: var(--muted) !important;
-  width: 32px !important;
-  height: 32px !important;
-  border-radius: 6px !important;
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 0 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   cursor: pointer !important;
   padding: 0 !important;
-  transition: all 0.18s ease !important;
+  transition: transform 0.18s ease, color 0.18s ease !important;
 }
 .btn-char-action-icon:hover,
 .btn-song-action-icon:hover {
-  border-color: var(--accent) !important;
   color: var(--accent) !important;
-  background: var(--accent-subtle, rgba(56, 189, 248, 0.12)) !important;
-  transform: translateY(-1px) !important;
+  background: transparent !important;
+  transform: scale(1.1) !important;
 }
 .btn-song-action-icon.btn-song-play-main:hover {
-  border-color: #10b981 !important;
   color: #10b981 !important;
-  background: rgba(16, 185, 129, 0.14) !important;
+  background: transparent !important;
 }
 .btn-song-action-icon.playing,
 .btn-play-song-badge.playing {
-  border-color: #10b981 !important;
   color: #10b981 !important;
-  background: rgba(16, 185, 129, 0.22) !important;
-  box-shadow: 0 0 12px rgba(16, 185, 129, 0.4) !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 .btn-char-action-icon.btn-char-delete:hover,
 .btn-song-action-icon.btn-song-delete:hover {
-  border-color: #ef4444 !important;
   color: #ef4444 !important;
-  background: rgba(239, 68, 68, 0.12) !important;
+  background: transparent !important;
 }
 [data-theme$="-light"] .btn-char-action-icon,
 [data-theme$="-light"] .btn-song-action-icon {
-  background: var(--card) !important;
+  background: transparent !important;
 }
 
 /* PERSONAJE Y CANCIÓN FAVORITA: HORIZONTAL Y CON ESPACIO PARA RESPIRAR */
@@ -663,23 +684,23 @@
   display: flex !important;
   align-items: center !important;
   gap: 8px !important;
-  padding: 9px 12px !important;
+  padding: 6px 2px !important;
   font-size: 0.78rem !important;
-  background: rgba(255, 255, 255, 0.02) !important;
-  border: 1px solid var(--border) !important;
-  border-radius: 6px !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
   box-shadow: none !important;
   box-sizing: border-box !important;
   min-width: 0 !important;
   width: 100% !important;
   cursor: pointer !important;
-  transition: border-color 0.15s ease, background 0.15s ease !important;
+  transition: opacity 0.15s ease, color 0.15s ease !important;
 }
 [data-theme$="-light"] #vista-perfil .stats-chip-cat {
-  background: rgba(0, 0, 0, 0.02) !important;
+  background: transparent !important;
 }
 #vista-perfil .stats-chip-cat:hover {
-  border-color: var(--accent) !important;
+  opacity: 0.8 !important;
 }
 #vista-perfil .stats-chip-cat.stats-chip-cat-peliculas:hover { border-color: var(--cat-border-peliculas) !important; background: var(--cat-bg-peliculas) !important; }
 #vista-perfil .stats-chip-cat.stats-chip-cat-documentales:hover { border-color: var(--cat-border-documentales) !important; background: var(--cat-bg-documentales) !important; }
@@ -834,32 +855,57 @@
   object-fit: cover !important;
   display: block !important;
 }
+.fav-slot-subcat-icon {
+  position: absolute !important;
+  top: 6px !important;
+  left: 6px !important;
+  z-index: 4 !important;
+  color: #ffffff !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.9)) !important;
+  pointer-events: none !important;
+}
+.fav-slot-subcat-icon svg {
+  width: 15px !important;
+  height: 15px !important;
+}
+#vista-perfil .home-clean-section {
+  padding: 6px 0 !important;
+}
+#vista-perfil .home-section-divider {
+  margin: 22px 0 !important;
+}
 #vista-perfil .fav-slot-edit-btn,
 .fav-slot-edit-btn {
   position: absolute !important;
-  top: 5px !important;
+  bottom: 5px !important;
   right: 5px !important;
-  background: rgba(15, 23, 42, 0.78) !important;
-  border: 1px solid rgba(255, 255, 255, 0.22) !important;
-  color: #fff !important;
+  top: auto !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #ffffff !important;
   width: 24px !important;
   height: 24px !important;
-  border-radius: 4px !important;
+  border-radius: 0 !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   cursor: pointer !important;
   z-index: 4 !important;
-  opacity: 0.9 !important;
+  opacity: 0.92 !important;
   padding: 0 !important;
-  transition: all 0.15s ease !important;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.9)) !important;
+  transition: transform 0.15s ease, opacity 0.15s ease, color 0.15s ease !important;
 }
 #vista-perfil .fav-slot-edit-btn:hover,
 .fav-slot-edit-btn:hover {
   opacity: 1 !important;
-  background: var(--accent) !important;
-  color: #0f172a !important;
-  transform: scale(1.08) !important;
+  background: transparent !important;
+  color: var(--accent) !important;
+  transform: scale(1.12) !important;
 }
 .fav-slot-empty-wrap {
   display: flex;
