@@ -848,23 +848,23 @@ html:not([data-theme*="-light"]) .feed-status-inprog {background:rgba(245,158,11
 /* data-show-emojis rule removed - Heroicons SVGs are always visible */
 
 /* APARTADOS INICIO: SALUDO, EN PROCESO, RACHAS & ÍNDICE HORIZONTAL */
-.home-section-divider {border:none;border-top:1px solid var(--border);opacity:0.65;margin:18px 0;width:100%;box-sizing:border-box;}
-@media (min-width: 641px){.home-section-divider {margin:22px 0;}}
-.home-greeting-banner {margin:0 0 22px 0;padding:0;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:28px;width:100%;}
+.home-section-divider {border:none;border-top:1px solid var(--border);opacity:0.65;margin:10px 0;width:100%;box-sizing:border-box;}
+@media (min-width: 641px){.home-section-divider {margin:12px 0;}}
+.home-greeting-banner {margin:0 0 14px 0;padding:0;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:16px;width:100%;}
 .home-greeting-title {font-size:1.78rem;font-weight:600;color:var(--text);margin:-6px auto 0 auto;display:flex;align-items:center;justify-content:center;gap:6px;line-height:1.2;text-align:center;letter-spacing:-0.01em;width:100%;}
 .home-greeting-title strong {color:var(--accent);}
 .home-greeting-subtitle {font-size:1.06rem;font-weight:600;color:var(--muted);margin:0;letter-spacing:0.01em;text-align:left;align-self:flex-start;width:100%;}
-@media (max-width: 640px){.home-greeting-title {font-size:1.48rem;margin:-6px auto 0 auto;}.home-greeting-subtitle {font-size:0.95rem;}.home-greeting-banner {gap:24px;margin:0 0 18px 0;}.home-section-divider {margin:16px 0;}}
+@media (max-width: 640px){.home-greeting-title {font-size:1.48rem;margin:-6px auto 0 auto;}.home-greeting-subtitle {font-size:0.95rem;}.home-greeting-banner {gap:14px;margin:0 0 10px 0;}.home-section-divider {margin:8px 0;}}
 
-.home-clean-section {background:transparent;border:none;border-radius:0;padding:0;box-shadow:none;margin-bottom:10px;max-width:100%;width:100%;box-sizing:border-box;}
-.home-clean-section-header {display:flex;justify-content:flex-start;align-items:center;margin-bottom:10px;text-align:left;width:100%;}
+.home-clean-section {background:transparent;border:none;border-radius:0;padding:0;box-shadow:none;margin-bottom:4px;max-width:100%;width:100%;box-sizing:border-box;}
+.home-clean-section-header {display:flex;justify-content:flex-start;align-items:center;margin-bottom:6px;text-align:left;width:100%;}
 .home-clean-title {font-weight:600;font-size:1.06rem;color:var(--muted);display:inline-flex;align-items:center;justify-content:flex-start;gap:8px;text-align:left;letter-spacing:0.01em;}
 .home-clean-title .emoji-dyn {display:none !important;}
 @media (max-width: 640px){.home-clean-title {font-size:0.95rem;}}
 
 #home-sec-streaks {
-  margin-top: 6px;
-  margin-bottom: 18px;
+  margin-top: 2px;
+  margin-bottom: 12px;
 }
 
 /* BOTONES FLOTANTES DE INICIO (ESQUINA INFERIOR DERECHA) */
@@ -1062,9 +1062,9 @@ html:not([data-theme*="-light"]) .feed-status-inprog {background:rgba(245,158,11
 
 .mobile-history-card.row-highlighted {outline:2px solid var(--accent) !important;box-shadow:0 0 16px rgba(56,189,248,0.45) !important;animation:highlightRow 2.5s ease-out !important;}
 /* RACHAS SIMPLIFICADAS: TIRA HORIZONTAL UNIFICADA (SIN FORMATO TARJETA) */
-.home-streaks-strip {display:grid;grid-template-columns:repeat(3, 1fr);width:100%;background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:4px;overflow:hidden;box-sizing:border-box;margin-bottom:14px;}
+.home-streaks-strip {display:grid;grid-template-columns:repeat(3, 1fr);width:100%;background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:4px;overflow:hidden;box-sizing:border-box;margin-bottom:6px;}
 [data-theme$="-light"] .home-streaks-strip {background:rgba(0,0,0,0.02);}
-.home-streak-col {display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 8px;gap:5px;min-height:92px;cursor:pointer;transition:all 0.2s ease;position:relative;box-sizing:border-box;text-align:center;user-select:none;}
+.home-streak-col {display:flex;flex-direction:column;align-items:center;justify-content:center;padding:9px 6px;gap:4px;min-height:78px;cursor:pointer;transition:all 0.2s ease;position:relative;box-sizing:border-box;text-align:center;user-select:none;}
 .home-streak-col:not(:last-child) {border-right:1px solid var(--border);}
 .home-streak-col:hover {background:rgba(255,255,255,0.035);}
 [data-theme$="-light"] .home-streak-col:hover {background:rgba(0,0,0,0.035);}
