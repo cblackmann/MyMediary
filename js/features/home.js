@@ -1660,19 +1660,20 @@ function renderizarObrasEnProgresoInicio() {
       }
     }
 
+    const catColorVar = metaCol ? metaCol.colorVar : 'var(--accent)';
     return `
       <div class="home-en-progreso-item-wrap" id="home-prog-wrap-${r.id}">
         <div class="home-en-progreso-item-date">${fechaIniDisplay || '&nbsp;'}</div>
         <div class="home-en-progreso-card" id="home-prog-${r.id}">
           <div class="home-en-progreso-poster-wrap" onclick="abrirFichaTecnica('${r.id}')" title="${l === 'en' ? 'View details' : 'Ver ficha técnica'}">
-            <span class="home-en-progreso-card-badge-overlay cat-overlay-${info.catKey || 'default'}"><span class="emoji-dyn">${info.emoji}</span> ${info.label}</span>
+            <span class="home-en-progreso-subcat-icon-overlay" style="color:${catColorVar};" title="${info.label}">${info.emoji}</span>
             <img src="${optimizarUrlPoster(posterSrc, 'thumb')}" class="home-en-progreso-card-poster" alt="${r.titulo}" loading="lazy" decoding="async">
+            <button type="button" class="btn-terminar-poster-overlay" onclick="event.stopPropagation(); abrirModalTerminarObra('${r.id}')" title="${l === 'en' ? 'Mark as finished & review' : 'Completar y calificar obra'}" aria-label="${l === 'en' ? 'Finish' : 'Terminar'}">
+              ${getHeroIcon('check-circle', '', 22)}
+            </button>
           </div>
           <div class="home-en-progreso-card-title" onclick="abrirFichaTecnica('${r.id}')" title="${r.titulo}">${r.titulo}</div>
           <div class="home-en-progreso-card-sub" title="${creadorStr}">${creadorStr || '—'}</div>
-          <button type="button" class="btn-terminar-card-carousel" onclick="event.stopPropagation(); abrirModalTerminarObra('${r.id}')" title="${l === 'en' ? 'Mark as finished & review' : 'Completar y calificar obra'}">
-            <span class="emoji-dyn">${getHeroIcon('check', '', 11)}</span> <span>${l === 'en' ? 'Finish' : 'Terminar'}</span>
-          </button>
         </div>
       </div>
     `;
