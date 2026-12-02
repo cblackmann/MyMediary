@@ -579,21 +579,9 @@ function abrirColeccionDiscover(col, pushNav = true) {
       const miReg = typeof buscarRegistroUsuarioParaProducto === 'function' ? buscarRegistroUsuarioParaProducto(itemConCat) : null;
       const yaRegistrada = Boolean(miReg);
 
-      const friendsWatched = (typeof obtenerAmigosActividadItem === 'function'
-        ? obtenerAmigosActividadItem(itemConCat, cat).filter(a => a.tipo === 'visto')
-        : []).slice(0, 3);
-
-      const friendsBubblesHtml = friendsWatched.length ? `
-        <div class="discover-col-friends-bubbles" onclick="event.stopPropagation()">
-          ${friendsWatched.map(act => {
-            const avHtml = act.amigoAvatar && (act.amigoAvatar.startsWith('http') || act.amigoAvatar.startsWith('data:'))
-              ? `<img loading="lazy" decoding="async" src="${esc(act.amigoAvatar)}" alt="${esc(act.amigo)}">`
-              : `<span>${esc(act.amigoAvatar || '🦊')}</span>`;
-            const actKey = encodeURIComponent(JSON.stringify(act));
-            return `<button type="button" class="discover-col-friend-bubble" data-act="${actKey}" onclick="abrirModalDetalleActividadAmigo(this)" title="${esc(act.amigo)} ${tLang('ya la vio', 'watched this')}">${avHtml}</button>`;
-          }).join('')}
-        </div>
-      ` : '';
+      const friendsBubblesHtml = typeof renderizarBurbujasAmigosPoster === 'function'
+        ? renderizarBurbujasAmigosPoster(itemConCat, cat)
+        : '';
 
       const metaParts = [it.creador, it.anio].filter(Boolean);
       const metaText = metaParts.length ? `(${metaParts.join(', ')})` : '';
@@ -660,7 +648,7 @@ function abrirColeccionDiscover(col, pushNav = true) {
         };
       }
       card.onclick = e => {
-        if (e.target.closest('.btn-discover-poster-icon, .discover-col-friend-bubble')) return;
+        if (e.target.closest('.btn-discover-poster-icon, .discover-col-friend-bubble, .discover-friend-avatar-btn, .discover-poster-friends-bubbles')) return;
         if (typeof abrirDetalleProductoDiscover === 'function') abrirDetalleProductoDiscover(itemConCat);
       };
       grid.appendChild(card);

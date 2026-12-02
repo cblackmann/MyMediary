@@ -620,10 +620,10 @@ return { exito: true }; } catch (e) { return { exito: false, error: e.toString()
     `https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_K}&without_genres=99&first_air_date.gte=2023-01-01&sort_by=popularity.desc&vote_count.gte=15&language=${tmdbLang}&page=${p2}`,
     `https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_K}&with_genres=99&first_air_date.gte=2012-01-01&sort_by=vote_count.desc&language=${tmdbLang}&page=${p1}`,
     `https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_K}&with_genres=99&first_air_date.gte=2022-01-01&sort_by=popularity.desc&language=${tmdbLang}&page=${p2}`,
-    `https://api.deezer.com/chart/0/albums?index=${offOl}&limit=14`,
+    `https://api.deezer.com/chart/0/albums?index=${offOl}&limit=28`,
     `https://api.deezer.com/chart/0/artists?index=${offOl}&limit=14`,
-    `https://api.rawg.io/api/games?key=${RAWG_K}&dates=2010-01-01,2026-12-31&ordering=-added&page_size=24&page=${p1}`,
-    `https://openlibrary.org/search.json?q=bestseller+fiction&sort=editions&limit=24&offset=${offOl}`,
+    `https://api.rawg.io/api/games?key=${RAWG_K}&dates=2010-01-01,2026-12-31&ordering=-added&page_size=30&page=${p1}`,
+    `https://openlibrary.org/search.json?q=bestseller+fiction&sort=editions&limit=30&offset=${offOl}`,
     `https://openlibrary.org/search.json?publisher=Marvel+Comics&sort=new&limit=35&offset=${offOl}`,
     `https://openlibrary.org/search.json?publisher=DC+Comics&sort=new&limit=35&offset=${offOl}`,
     `https://kitsu.io/api/edge/manga?sort=-user_count&page[limit]=20&page[offset]=${offK1}&include=staff.person`

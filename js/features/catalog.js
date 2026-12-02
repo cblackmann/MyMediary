@@ -2517,7 +2517,7 @@ function renderizarDiscoverVista(forzar = false) {
     const poolFinal = ordenados.length ? ordenados : items;
 
     if (!estado.discoverLimites || typeof estado.discoverLimites !== 'object') estado.discoverLimites = {};
-    const limite = estado.discoverLimites[sec.key] || 24;
+    const limite = Math.min(96, estado.discoverLimites[sec.key] || 24);
     const incluirColecciones = !primeraSeccionRenderizada;
     primeraSeccionRenderizada = true;
     const cantProductos = incluirColecciones ? Math.max(1, limite - 1) : limite;
@@ -2578,10 +2578,14 @@ function renderizarDiscoverVista(forzar = false) {
       const btnWlTitle = yaEnLista ? tLang('En tu Watchlist', 'In your Watchlist') : tLang('Agregar a Watchlist', 'Add to Watchlist');
       const btnLibTitle = yaEnLib ? tLang('Quitar de mi librería', 'Remove from my library') : tLang('Tengo este título (fijar en Watchlist)', 'In my library (pin in Watchlist)');
       const btnQuickTitle = tLang('Registro rápido', 'Quick log');
+      const friendsBubblesHtml = typeof renderizarBurbujasAmigosPoster === 'function'
+        ? renderizarBurbujasAmigosPoster(itemConCat, sec.cat)
+        : '';
 
       card.innerHTML = `
         <div class="discover-poster-wrap">
           <img class="discover-poster" loading="lazy" src="${it.poster || posterFallback}">
+          ${friendsBubblesHtml}
           <div class="discover-poster-actions">
             <button type="button" class="btn-discover-poster-icon btn-discover-wl-icon ${yaEnLista ? 'added' : ''}" title="${btnWlTitle}" aria-label="${btnWlTitle}">
               <svg viewBox="0 0 24 24" fill="${yaEnLista ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
@@ -2601,7 +2605,6 @@ function renderizarDiscoverVista(forzar = false) {
             <div class="discover-item-title">${titOrig}</div>
             ${titEn ? `<div class="discover-item-en-sub">(${titEn})</div>` : ''}
             ${metaTexto ? `<div class="discover-item-meta">${metaTexto}</div>` : ''}
-            ${renderizarInsigniasAmigosDiscover(it, sec.cat)}
           </div>
         </div>
       `;
@@ -2633,7 +2636,7 @@ function renderizarDiscoverVista(forzar = false) {
       };
       card.style.cursor = 'pointer';
       card.onclick = e => {
-        if (e.target.closest('.btn-discover-poster-icon')) return;
+        if (e.target.closest('.btn-discover-poster-icon, .discover-friend-avatar-btn, .discover-poster-friends-bubbles')) return;
         abrirDetalleProductoDiscover(it);
       };
       dGridFrag.appendChild(card);
@@ -2642,42 +2645,66 @@ function renderizarDiscoverVista(forzar = false) {
     grid.appendChild(dGridFrag);
     secWrapper.appendChild(grid);
 
-    const showMoreWrap = document.createElement('div');
-    showMoreWrap.className = 'discover-show-more-wrap';
-    const btnShowMore = document.createElement('button');
-    btnShowMore.type = 'button';
-    btnShowMore.className = 'btn-discover-show-more';
-    btnShowMore.textContent = l === 'en' ? 'Show more' : 'Mostrar más';
-    btnShowMore.onclick = () => mostrarMasDiscover(sec.key, btnShowMore);
-    showMoreWrap.appendChild(btnShowMore);
-    secWrapper.appendChild(showMoreWrap);
+    if (limite < 96) {
+      const showMoreWrap = document.createElement('div');
+      showMoreWrap.className = 'discover-show-more-wrap';
+      const sentinel = document.createElement('div');
+      sentinel.className = 'discover-infinite-sentinel';
+      sentinel.dataset.secKey = sec.key;
+      sentinel.style.cssText = 'min-height:28px; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:0.78rem;';
+      sentinel.textContent = estado._discoverLoadingMore?.[sec.key]
+        ? (l === 'en' ? 'Loading more...' : 'Cargando más...')
+        : '';
+      showMoreWrap.appendChild(sentinel);
+      secWrapper.appendChild(showMoreWrap);
+    }
 
     discFrag.appendChild(secWrapper);
   });
   box.appendChild(discFrag);
   aplicarEstilosGlobales();
+
+  if (window._discoverInfiniteObserver) {
+    try { window._discoverInfiniteObserver.disconnect(); } catch (e) {}
+  }
+  const sentinels = box.querySelectorAll('.discover-infinite-sentinel');
+  if (sentinels.length && typeof IntersectionObserver === 'function') {
+    window._discoverInfiniteObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const sk = entry.target.dataset.secKey;
+          if (sk) mostrarMasDiscover(sk, entry.target);
+        }
+      });
+    }, { rootMargin: '260px 0px' });
+    sentinels.forEach(s => window._discoverInfiniteObserver.observe(s));
+  }
 }
 
-function mostrarMasDiscover(secKey, btnEl) {
+function mostrarMasDiscover(secKey, el) {
   if (!estado.discoverLimites || typeof estado.discoverLimites !== 'object') estado.discoverLimites = {};
-  const actual = estado.discoverLimites[secKey] || 24;
-  const siguiente = actual + 24;
-  estado.discoverLimites[secKey] = siguiente;
+  if (!estado._discoverLoadingMore || typeof estado._discoverLoadingMore !== 'object') estado._discoverLoadingMore = {};
+  const actual = Math.min(96, estado.discoverLimites[secKey] || 24);
+  if (actual >= 96 || estado._discoverLoadingMore[secKey]) return;
+  const siguiente = Math.min(96, actual + 24);
 
   const curItems = (estado.discoverData?.[secKey] || []).filter(it => !esObraYaVistaOEnLista(it));
   if (curItems.length >= siguiente) {
+    estado.discoverLimites[secKey] = siguiente;
     renderizarDiscoverVista(true);
     return;
   }
 
+  estado._discoverLoadingMore[secKey] = true;
   const l = (typeof userPrefs !== 'undefined' && userPrefs.lang) || 'es';
-  if (btnEl) {
-    btnEl.disabled = true;
-    btnEl.textContent = l === 'en' ? 'Loading...' : 'Cargando...';
+  if (el) {
+    el.textContent = l === 'en' ? 'Loading more...' : 'Cargando más...';
   }
   estado.discoverSeed = ((Number(estado.discoverSeed) || 1) % 20) + 1;
   const gustos = obtenerResumenGustosUsuario();
   google.script.run.withSuccessHandler(d => {
+    estado._discoverLoadingMore[secKey] = false;
+    estado.discoverLimites[secKey] = siguiente;
     if (d && estado.discoverData) {
       Object.keys(d).forEach(k => {
         if (!Array.isArray(d[k])) return;

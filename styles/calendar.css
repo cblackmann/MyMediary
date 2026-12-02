@@ -2515,6 +2515,38 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
 
 .cfg-submenu-panel {
   animation: cfgSubmenuFadeIn 0.16s ease-out;
+  display: flex;
+  flex-direction: column;
+}
+
+.cfg-submenu-panel > .form-group,
+.cfg-submenu-panel > .cfg-flat-row {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid var(--border) !important;
+  border-radius: 0 !important;
+  padding: 13px 4px !important;
+  margin: 0 !important;
+}
+
+.cfg-submenu-panel > .form-group:last-of-type,
+.cfg-submenu-panel > .cfg-flat-row:last-of-type {
+  border-bottom: none !important;
+}
+
+.cfg-submenu-panel .cfg-flat-divider-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.cfg-submenu-panel .cfg-flat-divider-list > .switch-wrap {
+  padding: 13px 4px;
+  margin: 0 !important;
+  border-bottom: 1px solid var(--border);
+}
+
+.cfg-submenu-panel .cfg-flat-divider-list > .switch-wrap:last-child {
+  border-bottom: none;
 }
 
 @keyframes cfgSubmenuFadeIn {

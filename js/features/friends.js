@@ -93,6 +93,40 @@ function renderizarInsigniasAmigosDiscover(it, cat) {
     </div>
   `;
 }
+function renderizarBurbujasAmigosPoster(it, cat) {
+  const acts = obtenerAmigosActividadItem(it, cat);
+  if (!acts || !acts.length) return '';
+  const l = (typeof userPrefs !== 'undefined' && userPrefs.lang) || 'es';
+  const visibles = acts.slice(0, 3);
+  return `
+    <div class="discover-poster-friends-bubbles" onclick="event.stopPropagation()">
+      ${visibles.map((act) => {
+        const isVisto = act.tipo === 'visto';
+        const subIcon = isVisto ? getHeroIcon('check', '', 9) : getHeroIcon('bookmark', '', 9);
+        const badgeClass = isVisto ? 'badge-visto' : 'badge-pendiente';
+        const avHtml = act.amigoAvatar && (act.amigoAvatar.startsWith('http') || act.amigoAvatar.startsWith('data:'))
+          ? `<img loading="lazy" decoding="async" src="${escHtmlFeed_(act.amigoAvatar)}" alt="${escHtmlFeed_(act.amigo)}">`
+          : `<span>${escHtmlFeed_(act.amigoAvatar || '🦊')}</span>`;
+        const actKey = encodeURIComponent(JSON.stringify(act));
+        const verb = isVisto
+          ? (cat === 'Musica' ? (l === 'en' ? 'listened to this' : 'ya lo escuchó')
+            : (cat === 'Juegos' ? (l === 'en' ? 'played this' : 'ya lo jugó')
+            : (cat === 'Lecturas' ? (l === 'en' ? 'read this' : 'ya lo leyó')
+            : (l === 'en' ? 'watched this' : 'ya la vio'))))
+          : (l === 'en' ? 'in their Watchlist' : 'en sus pendientes');
+        const califTxt = (isVisto && act.calificacion) ? ` (${act.calificacion})` : '';
+        const tooltip = `${escHtmlFeed_(act.amigo)} ${verb}${califTxt}`;
+        return `
+          <button type="button" class="discover-friend-avatar-btn" data-act="${actKey}" onclick="event.stopPropagation(); abrirModalDetalleActividadAmigo(this)" title="${tooltip}">
+            <div class="discover-avatar-circle">${avHtml}</div>
+            <span class="discover-friend-mini-badge ${badgeClass}">${subIcon}</span>
+          </button>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+window.renderizarBurbujasAmigosPoster = renderizarBurbujasAmigosPoster;
 function abrirModalDetalleActividadAmigo(btnOrAct) {
   let act = btnOrAct;
   if (btnOrAct && btnOrAct.closest && !btnOrAct.dataset?.act) {
