@@ -1266,6 +1266,8 @@ function actualizarPlaceholderBuscadorDiscover() {
   let subLabel = I18N[l]?.subs?.[sub] || sub || (I18N[l]?.cats?.[cat] || cat);
   if (cat === 'Musica') {
     subLabel = l === 'en' ? 'Artists' : 'Artistas';
+  } else if (cat === 'Series') {
+    subLabel = 'Series';
   }
   inp.placeholder = l === 'en' ? `Search ${subLabel}...` : `Buscar ${subLabel}...`;
 }
