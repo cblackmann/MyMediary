@@ -3525,6 +3525,117 @@ html[data-app-theme="minimalist"] #vista-watchlists #wl-subtabs-bar-wrap .btn-su
   color: var(--text);
 }
 
+.discover-feature-split-card {
+  aspect-ratio: 2 / 3;
+  width: 100%;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.discover-feature-half-btn {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  padding: 8px 6px;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  text-align: center;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 18%, var(--card)) 0%, var(--card) 100%);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+  font-family: inherit;
+}
+
+.discover-feature-half-btn:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.discover-feature-half-btn:active {
+  transform: scale(0.97);
+}
+
+.discover-feature-half-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.discover-feature-half-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.discover-feature-half-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--text);
+}
+
+.watchlist-grid .discover-feature-sq-btn {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 2 / 3;
+  align-self: start;
+  padding: 14px 10px;
+  border-radius: 10px;
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .discover-feature-split-card {
+    gap: 5px;
+  }
+  .discover-feature-half-btn {
+    padding: 6px 4px;
+    gap: 4px;
+  }
+  .discover-feature-half-icon {
+    width: 28px;
+    height: 28px;
+  }
+  .discover-feature-half-icon svg {
+    width: 15px;
+    height: 15px;
+  }
+  .discover-feature-half-label {
+    font-size: 0.68rem;
+  }
+  .watchlist-grid .discover-feature-sq-btn {
+    padding: 10px 6px;
+    gap: 8px;
+  }
+  .watchlist-grid .discover-feature-sq-btn .discover-feature-sq-icon {
+    width: 42px;
+    height: 42px;
+  }
+  .watchlist-grid .discover-feature-sq-btn .discover-feature-sq-icon svg {
+    width: 22px;
+    height: 22px;
+  }
+  .watchlist-grid .discover-feature-sq-btn .discover-feature-sq-label {
+    font-size: 0.76rem;
+    line-height: 1.2;
+  }
+}
+
 .discover-collections-section-title {
   font-size: 0.78rem;
   font-weight: 600;

@@ -876,6 +876,9 @@ function renderizarVistaWatchlistsDedicada() {
   }
 
   const frag = document.createDocumentFragment();
+  if (typeof crearTarjetaRuletaWatchlist === 'function') {
+    frag.appendChild(crearTarjetaRuletaWatchlist(catActual));
+  }
   const posterFallbackWl = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='170' height='255' fill='%23334155'><rect width='100%' height='100%'/></svg>";
   items.forEach(it => {
     const card = document.createElement('div');
@@ -2541,20 +2544,24 @@ function renderizarDiscoverVista(forzar = false) {
 
     const dGridFrag = document.createDocumentFragment();
     if (incluirColecciones) {
-      const colBtn = document.createElement('button');
-      colBtn.type = 'button';
-      colBtn.className = 'discover-feature-sq-btn discover-grid-colecciones-btn';
-      colBtn.id = 'btn-discover-colecciones-open';
-      colBtn.onclick = () => {
-        if (typeof abrirIndiceColeccionesDiscover === 'function') abrirIndiceColeccionesDiscover();
-      };
-      colBtn.innerHTML = `
-        <span class="discover-feature-sq-icon">
-          <svg class="h-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(90 12 12)"><path d="M6 6.878V6a2.25 2.25 0 0 1 2.25-2.25h7.5A2.25 2.25 0 0 1 18 6v.878m-12 0c.235-.083.487-.128.75-.128h10.5c.263 0 .515.045.75.128m-12 0A2.25 2.25 0 0 0 4.5 9v.878m13.5-3A2.25 2.25 0 0 1 19.5 9v.878m-15 0a2.246 2.246 0 0 0 .75-.128m13.5 0c.235-.083.487-.128.75-.128m-15 0A2.25 2.25 0 0 0 3 12v6a2.25 2.25 0 0 0 2.25 2.25h13.5A2.25 2.25 0 0 0 21 18v-6a2.25 2.25 0 0 0-2.25-2.25m-15 0h15"/></g></svg>
-        </span>
-        <span class="discover-feature-sq-label" data-i18n="btn_discover_collections">${typeof tLang === 'function' ? tLang('Explorar Colecciones', 'Explore Collections') : 'Explorar Colecciones'}</span>
+      const splitCard = document.createElement('div');
+      splitCard.className = 'discover-feature-split-card';
+      splitCard.id = 'btn-discover-feature-split';
+      splitCard.innerHTML = `
+        <button type="button" class="discover-feature-half-btn" id="btn-discover-colecciones-open" onclick="if(typeof abrirIndiceColeccionesDiscover==='function')abrirIndiceColeccionesDiscover()">
+          <span class="discover-feature-half-icon">
+            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(90 12 12)"><path d="M6 6.878V6a2.25 2.25 0 0 1 2.25-2.25h7.5A2.25 2.25 0 0 1 18 6v.878m-12 0c.235-.083.487-.128.75-.128h10.5c.263 0 .515.045.75.128m-12 0A2.25 2.25 0 0 0 4.5 9v.878m13.5-3A2.25 2.25 0 0 1 19.5 9v.878m-15 0a2.246 2.246 0 0 0 .75-.128m13.5 0c.235-.083.487-.128.75-.128m-15 0A2.25 2.25 0 0 0 3 12v6a2.25 2.25 0 0 0 2.25 2.25h13.5A2.25 2.25 0 0 0 21 18v-6a2.25 2.25 0 0 0-2.25-2.25m-15 0h15"/></g></svg>
+          </span>
+          <span class="discover-feature-half-label" data-i18n="btn_discover_collections">${typeof tLang === 'function' ? tLang('Explorar Colecciones', 'Explore Collections') : 'Explorar Colecciones'}</span>
+        </button>
+        <button type="button" class="discover-feature-half-btn" id="btn-discover-swipe-open" onclick="if(typeof abrirModoSwipeDiscover==='function')abrirModoSwipeDiscover()">
+          <span class="discover-feature-half-icon">
+            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/></svg>
+          </span>
+          <span class="discover-feature-half-label" data-i18n="btn_discover_swipe">${typeof tLang === 'function' ? tLang('Modo Swipe', 'Swipe Mode') : 'Modo Swipe'}</span>
+        </button>
       `;
-      dGridFrag.appendChild(colBtn);
+      dGridFrag.appendChild(splitCard);
     }
     itemsVisibles.forEach(it => {
       const card = document.createElement('div');
@@ -2883,6 +2890,9 @@ function renderizarWatchlist() { const c = estado.categoria, s = estado.subcateg
 const catNom = I18N[l]?.cats?.[c] || CONFIG[c]?.nombre || c; let titNombre = I18N[l]?.subs?.[s] || s; if (s === 'Watchlist') titNombre = `Watchlist: ${catNom}`; const titEl = document.getElementById('titulo-watchlist-nombre'); if (titEl) titEl.textContent = `${titNombre} (${items.length})`; if (!items.length) {
 grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:32px; color:var(--muted); background:var(--card); border-radius:4px; border:1px solid var(--border);">${l === 'en' ? `No pending items in <strong>${titNombre}</strong>. Use the search bar above or explore Discover to add one!` : `No tienes elementos pendientes en <strong>${titNombre}</strong>. ¡Usa el buscador de arriba o explora Discover para agregar uno!`}</div>`; aplicarEstilosGlobales(); return; }
 const wlFrag = document.createDocumentFragment();
+if (typeof crearTarjetaRuletaWatchlist === 'function') {
+  wlFrag.appendChild(crearTarjetaRuletaWatchlist(c));
+}
 const posterFallbackWl2 = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='170' height='255' fill='%23334155'><rect width='100%' height='100%'/></svg>";
 items.forEach(it => {
   const card = document.createElement('div');
@@ -3078,14 +3088,13 @@ function cerrarMenuRuletaWl() {
   const m = document.getElementById('modal-menu-ruleta-wl');
   if (m) m.style.display = 'none';
 }
-function ejecutarRuletaWl(tipo) {
+function ejecutarRuletaWl(tipo, catOverride = null) {
   cerrarMenuRuletaWl();
   if (tipo === 'individual') {
     iniciarRecomendacionAzar();
   } else if (tipo === 'amigos') {
-    const cat = (typeof estado !== 'undefined' && estado.wlCategoria && ['Peliculas', 'Documentales', 'Series', 'Juegos'].includes(estado.wlCategoria))
-      ? estado.wlCategoria
-      : 'Peliculas';
+    const rawCat = catOverride || (typeof estado !== 'undefined' && estado.wlCategoria) || 'Peliculas';
+    const cat = ['Peliculas', 'Documentales', 'Series', 'Juegos'].includes(rawCat) ? rawCat : 'Peliculas';
     if (typeof abrirModalRuleta === 'function') {
       abrirModalRuleta(cat);
     } else if (typeof abrirModalRuletaPeliculas === 'function') {
@@ -3093,6 +3102,41 @@ function ejecutarRuletaWl(tipo) {
     }
   }
 }
+function crearTarjetaRuletaWatchlist(catActual) {
+  const cat = catActual || (typeof estado !== 'undefined' && estado.wlCategoria) || 'Peliculas';
+  const permiteAmigos = ['Peliculas', 'Documentales', 'Series', 'Juegos'].includes(cat);
+  const rouletteSvg = '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 0 0-3.7-3.7 48.678 48.678 0 0 0-7.324 0 4.006 4.006 0 0 0-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 0 0 3.7 3.7 48.656 48.656 0 0 0 7.324 0 4.006 4.006 0 0 0 3.7-3.7c.017-.22.032-.441.046-.662M4.5 12l3 3m-3-3-3 3"/></svg>';
+  const friendsSvg = '<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"/></svg>';
+
+  if (permiteAmigos) {
+    const splitCard = document.createElement('div');
+    splitCard.className = 'discover-feature-split-card';
+    splitCard.innerHTML = `
+      <button type="button" class="discover-feature-half-btn" onclick="iniciarRecomendacionAzar()" title="${tLang('Ruleta Individual', 'Solo Roulette')}">
+        <span class="discover-feature-half-icon">${rouletteSvg}</span>
+        <span class="discover-feature-half-label">${tLang('Ruleta Individual', 'Solo Roulette')}</span>
+      </button>
+      <button type="button" class="discover-feature-half-btn" onclick="ejecutarRuletaWl('amigos', '${cat}')" title="${tLang('Ruleta con Amigos', 'Friends Roulette')}">
+        <span class="discover-feature-half-icon">${friendsSvg}</span>
+        <span class="discover-feature-half-label">${tLang('Ruleta con Amigos', 'Friends Roulette')}</span>
+      </button>
+    `;
+    return splitCard;
+  }
+
+  const singleBtn = document.createElement('button');
+  singleBtn.type = 'button';
+  singleBtn.className = 'discover-feature-sq-btn';
+  singleBtn.onclick = () => iniciarRecomendacionAzar();
+  singleBtn.innerHTML = `
+    <span class="discover-feature-sq-icon">
+      <svg class="h-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 0 0-3.7-3.7 48.678 48.678 0 0 0-7.324 0 4.006 4.006 0 0 0-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 0 0 3.7 3.7 48.656 48.656 0 0 0 7.324 0 4.006 4.006 0 0 0 3.7-3.7c.017-.22.032-.441.046-.662M4.5 12l3 3m-3-3-3 3"/></svg>
+    </span>
+    <span class="discover-feature-sq-label">${tLang('Ruleta', 'Roulette')}</span>
+  `;
+  return singleBtn;
+}
+window.crearTarjetaRuletaWatchlist = crearTarjetaRuletaWatchlist;
 window.abrirMenuRuletaWl = abrirMenuRuletaWl;
 window.cerrarMenuRuletaWl = cerrarMenuRuletaWl;
 window.ejecutarRuletaWl = ejecutarRuletaWl;

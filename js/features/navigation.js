@@ -1944,28 +1944,5 @@ if (info.totalTemporadas) estado.seleccionado.totalSeasons = info.totalTemporada
 }).obtenerDatosSerieInfo(estado.seleccionado.idRef, num); }
 }
 
-(function syncHomeFloatingActionsWithInicio() {
-  function actualizarFabInicio() {
-    const vDisc = document.getElementById('vista-discover');
-    const fabDisc = document.getElementById('discover-floating-actions');
-    if (vDisc && fabDisc) {
-      const visibleDisc = vDisc.style.display !== 'none';
-      fabDisc.style.display = visibleDisc ? 'flex' : 'none';
-    }
-  }
-  function initSync() {
-    const vIni = document.getElementById('vista-inicio');
-    const vDisc = document.getElementById('vista-discover');
-    if (!vIni && !vDisc) return;
-    actualizarFabInicio();
-    const obs = new MutationObserver(actualizarFabInicio);
-    if (vIni) obs.observe(vIni, { attributes: true, attributeFilter: ['style'] });
-    if (vDisc) obs.observe(vDisc, { attributes: true, attributeFilter: ['style'] });
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initSync);
-  } else {
-    initSync();
-  }
-})();
+
 
