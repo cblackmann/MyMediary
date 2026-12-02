@@ -1170,10 +1170,12 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
       if (m) {
         res.poster = m.poster_path ? `https://image.tmdb.org/t/p/w342${m.poster_path}` : '';
         const [det, creds] = await Promise.all([
-          getJson_(`https://api.themoviedb.org/3/movie/${m.id}?api_key=${TMDB_K}&language=${tmdbLang}&append_to_response=watch/providers`),
+          getJson_(`https://api.themoviedb.org/3/movie/${m.id}?api_key=${TMDB_K}&language=${tmdbLang}&append_to_response=watch/providers,release_dates`),
           getJson_(`https://api.themoviedb.org/3/movie/${m.id}/credits?api_key=${TMDB_K}`)
         ]);
         if (det?.['watch/providers']?.results) res.watchProviders = det['watch/providers'].results;
+        if (det?.release_dates?.results) res.releaseDatesByCountry = det.release_dates.results;
+        if (det?.release_date || m.release_date) res.releaseDateIso = det?.release_date || m.release_date;
         const bdPath = det?.backdrop_path || m.backdrop_path;
         if (bdPath) res.backdrop = `https://image.tmdb.org/t/p/w780${bdPath}`;
         if (det?.genres?.length) res.genero = det.genres.map(g => g.name).slice(0, 4).join(', ');

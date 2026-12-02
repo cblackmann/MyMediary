@@ -1651,20 +1651,40 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
 
   const renderWatchlistBubblesHtml = () => {
     if (typeof obtenerAmigosActividadItem !== 'function') return '';
-    const wlFriends = obtenerAmigosActividadItem(item, cat).filter(a => a.tipo === 'pendiente');
-    if (!wlFriends.length) return '';
+    const acts = obtenerAmigosActividadItem(item, cat);
+    if (!acts.length) return '';
+    const porAmigo = new Map();
+    acts.forEach(a => {
+      const key = String(a.amigoEmail || a.amigo || '').toLowerCase();
+      if (!key) return;
+      const prev = porAmigo.get(key);
+      if (!prev || a.tipo === 'visto') {
+        porAmigo.set(key, a);
+      }
+    });
+    const lista = Array.from(porAmigo.values());
+    if (!lista.length) return '';
+
     return `
       <div class="prod-detail-section prod-detail-wl-bubbles-section">
-        <div class="prod-detail-section-title">${tLang('En la watchlist de', "In friends' watchlist")}</div>
+        <div class="prod-detail-section-title">${tLang('Actividad de amigos', "Friends' activity")}</div>
         <div class="prod-detail-wl-bubbles-row">
-          ${wlFriends.map(a => `
-            <div class="prod-detail-wl-bubble" title="${esc(a.amigo)}">
-              <div class="prod-detail-wl-bubble-img">${renderAvatarHtml(a.amigoAvatar, a.amigo)}</div>
-              <span class="prod-detail-wl-bubble-badge" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
-              </span>
-            </div>
-          `).join('')}
+          ${lista.map(a => {
+            const isVisto = a.tipo === 'visto';
+            const estadoTxt = isVisto ? tLang('Registrado', 'Logged') : tLang('En Watchlist', 'In Watchlist');
+            const badgeCls = isVisto ? 'is-logged' : 'is-wl';
+            const iconSvg = isVisto
+              ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg>`
+              : `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>`;
+            return `
+              <div class="prod-detail-wl-bubble" title="${esc(`${a.amigo} (${estadoTxt})`)}">
+                <div class="prod-detail-wl-bubble-img">${renderAvatarHtml(a.amigoAvatar, a.amigo)}</div>
+                <span class="prod-detail-wl-bubble-badge ${badgeCls}" aria-hidden="true">
+                  ${iconSvg}
+                </span>
+              </div>
+            `;
+          }).join('')}
         </div>
       </div>
     `;
@@ -2000,13 +2020,37 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
       }
 
       const wpWrap = document.getElementById('prod-detail-watch-providers-wrap');
-      if (wpWrap && det.watchProviders && (cat === 'Peliculas' || cat === 'Series' || cat === 'Documentales')) {
+      if (wpWrap && (det.watchProviders || det.releaseDatesByCountry || det.releaseDateIso) && (cat === 'Peliculas' || cat === 'Series' || cat === 'Documentales')) {
         const PAISES_WP = [
           ['CL', 'Chile'], ['AR', 'Argentina'], ['MX', 'México'], ['ES', 'España'],
           ['CO', 'Colombia'], ['PE', 'Perú'], ['UY', 'Uruguay'], ['EC', 'Ecuador'],
           ['VE', 'Venezuela'], ['BO', 'Bolivia'], ['PY', 'Paraguay'], ['US', 'USA'],
           ['GB', 'UK'], ['BR', 'Brasil'], ['FR', 'Francia'], ['DE', 'Alemania']
         ];
+        const esPeliculaEnCinesEnPais = (countryCode) => {
+          if (cat !== 'Peliculas') return false;
+          const nowMs = Date.now();
+          const maxDaysMs = 110 * 24 * 60 * 60 * 1000;
+          const list = Array.isArray(det.releaseDatesByCountry) ? det.releaseDatesByCountry : [];
+          const countryEntry = list.find(x => x && x.iso_3166_1 === countryCode) || list.find(x => x && x.iso_3166_1 === 'US');
+          const releases = countryEntry?.release_dates || [];
+          const theatricalDates = releases
+            .filter(r => r && (r.type === 3 || r.type === 2) && r.release_date)
+            .map(r => Date.parse(r.release_date))
+            .filter(ms => !isNaN(ms) && ms <= nowMs && (nowMs - ms) <= maxDaysMs);
+          if (theatricalDates.length > 0) {
+            const hasDigital = releases.some(r => r && r.type === 4 && r.release_date && Date.parse(r.release_date) <= nowMs);
+            if (!hasDigital) return true;
+          }
+          if (det.releaseDateIso) {
+            const rMs = Date.parse(det.releaseDateIso);
+            if (!isNaN(rMs) && rMs <= nowMs && (nowMs - rMs) <= 95 * 24 * 60 * 60 * 1000) {
+              return true;
+            }
+          }
+          return false;
+        };
+
         const renderWpForCountry = (countryCode) => {
           if (window._prodDetailToken !== token || vProd.style.display === 'none') return;
           const allResults = det.watchProviders || {};
@@ -2031,15 +2075,23 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
           const countryLabel = opts.find(([c]) => c === countryCode)?.[1] || countryCode;
           const listToShow = streamList.length ? streamList : rentBuyList;
           const subKind = streamList.length ? '' : (rentBuyList.length ? tLang('Alquiler / Compra', 'Rent / Buy') : '');
+          const enCines = !streamList.length && esPeliculaEnCinesEnPais(countryCode);
 
           wpWrap.innerHTML = `
             <div class="prod-detail-section">
               <div class="prod-detail-wp-header">
                 <div class="prod-detail-section-title" style="margin:0;">${tLang('Dónde ver', 'Where to watch')}</div>
-                <select class="prod-detail-wp-country-sel" id="prod-detail-wp-country" aria-label="${tLang('País', 'Country')}">
-                  ${opts.map(([code, name]) => `<option value="${esc(code)}" ${code === countryCode ? 'selected' : ''}>${esc(name)}</option>`).join('')}
-                </select>
+                <div class="cfg-dropdown-wrap prod-detail-wp-dd-wrap" id="prod-detail-wp-dd-wrap">
+                  <button type="button" class="cfg-dropdown-trigger prod-detail-wp-dd-btn" id="btn-prod-wp-country" aria-haspopup="listbox" aria-expanded="false">
+                    <span>${esc(countryLabel)}</span>
+                    <svg class="h-icon cfg-dd-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+                  </button>
+                  <div class="cfg-dropdown-menu prod-detail-wp-dd-menu" id="menu-prod-wp-country" role="listbox" style="display:none;">
+                    ${opts.map(([code, name]) => `<button type="button" class="cfg-dropdown-item ${code === countryCode ? 'active' : ''}" data-country="${esc(code)}"><span>${esc(name)}</span><span class="cfg-dd-check">✓</span></button>`).join('')}
+                  </div>
+                </div>
               </div>
+              ${enCines ? `<div class="prod-detail-wp-theaters">🎬 ${tLang('Actualmente en cines', 'Currently in theaters')}</div>` : ''}
               ${subKind ? `<div class="prod-detail-wp-subkind">${esc(subKind)}</div>` : ''}
               ${listToShow.length ? `
                 <div class="prod-detail-wp-row">
@@ -2051,17 +2103,39 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
                   `).join('')}
                 </div>
                 <div class="prod-detail-wp-attr">JustWatch</div>
-              ` : `
+              ` : (!enCines ? `
                 <p class="prod-detail-wp-empty">${tLang(`No disponible en plataformas en ${countryLabel}`, `Not available on streaming in ${countryLabel}`)}</p>
-              `}
+              ` : '')}
             </div>
           `;
-          const sel = document.getElementById('prod-detail-wp-country');
-          if (sel) {
-            sel.onchange = () => {
-              try { localStorage.setItem('mediary_user_country_manual', sel.value); } catch (_) {}
-              renderWpForCountry(sel.value);
+          const btnTrig = document.getElementById('btn-prod-wp-country');
+          const menuEl = document.getElementById('menu-prod-wp-country');
+          if (btnTrig && menuEl) {
+            btnTrig.onclick = (e) => {
+              e.stopPropagation();
+              const isOpen = menuEl.style.display === 'block';
+              menuEl.style.display = isOpen ? 'none' : 'block';
+              btnTrig.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
             };
+            menuEl.querySelectorAll('.cfg-dropdown-item').forEach(optBtn => {
+              optBtn.onclick = (e) => {
+                e.stopPropagation();
+                const code = optBtn.getAttribute('data-country');
+                if (code) {
+                  try { localStorage.setItem('mediary_user_country_manual', code); } catch (_) {}
+                  renderWpForCountry(code);
+                }
+              };
+            });
+            if (!window._prodWpOutsideClickBound) {
+              document.addEventListener('click', () => {
+                const m = document.getElementById('menu-prod-wp-country');
+                const b = document.getElementById('btn-prod-wp-country');
+                if (m) m.style.display = 'none';
+                if (b) b.setAttribute('aria-expanded', 'false');
+              });
+              window._prodWpOutsideClickBound = true;
+            }
           }
         };
         const getPaisPromise = typeof SERVER_API.detectarPaisUsuario === 'function'
