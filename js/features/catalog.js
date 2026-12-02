@@ -4637,25 +4637,18 @@ function abrirModalTerminarObra(id) {
     }
 
     const hoyStr = (typeof obtenerFechaHoyStr === 'function') ? obtenerFechaHoyStr() : `${String(new Date().getDate()).padStart(2, '0')}/${String(new Date().getMonth() + 1).padStart(2, '0')}/${new Date().getFullYear()}`;
-    const inputFin = document.getElementById('terminar-fecha-fin');
+    const inputFin = document.getElementById('input-fecha-terminar-fin');
+    const txtFin = document.getElementById('txt-fecha-terminar-fin');
     if (inputFin) inputFin.value = hoyStr;
+    if (txtFin) {
+      txtFin.removeAttribute('data-i18n');
+      txtFin.textContent = hoyStr;
+      txtFin.classList.remove('is-placeholder');
+    }
 
     if (fpTerminarFin) {
       try { fpTerminarFin.destroy(); } catch(e) {}
       fpTerminarFin = null;
-    }
-    if (window.flatpickr && inputFin) {
-      try {
-        fpTerminarFin = flatpickr(inputFin, {
-          locale: (l === 'en' ? 'default' : 'es'),
-          dateFormat: 'd/m/Y',
-          defaultDate: hoyStr,
-          allowInput: false,
-          disableMobile: true
-        });
-      } catch(e) {
-        console.warn('Flatpickr init warning:', e);
-      }
     }
 
     califSeleccionadaTerminar = (Number(reg.calificacion) > 0) ? Number(reg.calificacion) : 5;
@@ -4722,10 +4715,13 @@ function cerrarModalTerminarObra() {
 
 function establecerFechaHoyTerminarModal() {
   const hoyStr = (typeof obtenerFechaHoyStr === 'function') ? obtenerFechaHoyStr() : `${String(new Date().getDate()).padStart(2, '0')}/${String(new Date().getMonth() + 1).padStart(2, '0')}/${new Date().getFullYear()}`;
-  const inp = document.getElementById('terminar-fecha-fin');
+  const inp = document.getElementById('input-fecha-terminar-fin');
+  const txt = document.getElementById('txt-fecha-terminar-fin');
   if (inp) inp.value = hoyStr;
-  if (fpTerminarFin) {
-    try { fpTerminarFin.setDate(hoyStr, true); } catch(e) {}
+  if (txt) {
+    txt.removeAttribute('data-i18n');
+    txt.textContent = hoyStr;
+    txt.classList.remove('is-placeholder');
   }
 }
 
@@ -4783,7 +4779,7 @@ function confirmarTerminarObra() {
   }
 
   const l = userPrefs.lang || 'es';
-  const fFinVal = sanitizarFechaFrontend(document.getElementById('terminar-fecha-fin')?.value?.trim()) || obtenerFechaHoyStr();
+  const fFinVal = sanitizarFechaFrontend(document.getElementById('input-fecha-terminar-fin')?.value?.trim()) || obtenerFechaHoyStr();
   const califVal = Number(califSeleccionadaTerminar) || 0;
   const comVal = asegurarPuntoFinal(document.getElementById('terminar-comentario')?.value?.trim() || '');
   const esSerieUnicaTerminar = (reg.categoria === 'Series' && (reg.subcategoria === 'Temporadas' || String(reg.subcategoria || '').includes('Temporada')) && !!document.getElementById('chk-terminar-serie-unica')?.checked);
@@ -4851,6 +4847,9 @@ function confirmarTerminarObra() {
       if (typeof renderizarObrasEnProgresoInicio === 'function') {
         renderizarObrasEnProgresoInicio();
       }
+      if (estado.categoria === 'inicio' && typeof renderizarResumenInicio === 'function') {
+        renderizarResumenInicio();
+      }
 
       estado.ultimoRegistroGuardadoId = reg.id;
       filtrarYMostrarHistorial();
@@ -4878,7 +4877,14 @@ function confirmarTerminarObra() {
       btn.disabled = false;
     }
     alert((userPrefs.lang === 'en' ? 'Error saving: ' : 'Error al guardar: ') + (err?.message || err));
-  }).actualizarRegistro(reg.id, { fechaFin: fFinVal, calificacion: califVal, comentario: comVal }, estado.userEmail);
+  }).actualizarRegistro(reg.id, {
+    fechaFin: fFinVal,
+    calificacion: califVal,
+    comentario: comVal,
+    fallbackTitulo: reg.titulo,
+    fallbackCategoria: reg.categoria,
+    fallbackSubcategoria: reg.subcategoria
+  }, estado.userEmail);
 }
 
 function terminarHoyEnEditorCompleto() {

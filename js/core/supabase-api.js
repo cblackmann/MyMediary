@@ -296,7 +296,13 @@ await sbFetch_('registros', 'POST', nuevasFilas); return { exito: true, insertad
 }, async actualizarRegistro(id, c, userEmail) { try { const email = normEm_(userEmail); const target = String(id || '').trim(); if (!target) return { exito: false, error: tLang('ID inválido', 'Invalid ID') }; const patch = {};
 if (c.fechaInicio !== undefined) patch.fecha_inicio = c.fechaInicio === 'Sin fecha' ? 'Sin fecha' : fmtFecha_(c.fechaInicio); if (c.fechaFin !== undefined) patch.fecha_fin = c.fechaFin === 'Sin fecha' ? 'Sin fecha' : fmtFecha_(c.fechaFin);
 if (c.calificacion !== undefined) patch.calificacion = Number(c.calificacion) || 0; if (c.comentario !== undefined) patch.comentario = c.comentario; if (c.horas !== undefined) patch.horas = c.horas; if (c.esRewatch !== undefined) patch.es_rewatch = !!c.esRewatch;
-const fEm = email ? `&user_email=eq.${encodeURIComponent(email)}` : ''; await sbFetch_(`registros?id=eq.${encodeURIComponent(target)}${fEm}`, 'PATCH', patch); return { exito: true }; } catch (e) { return { exito: false, error: e.toString() }; }
+const fEm = email ? `&user_email=eq.${encodeURIComponent(email)}` : ''; const patched = await sbFetch_(`registros?id=eq.${encodeURIComponent(target)}${fEm}`, 'PATCH', patch);
+if ((!Array.isArray(patched) || patched.length === 0) && c.fallbackTitulo && email) {
+  const fCat = c.fallbackCategoria ? `&categoria=eq.${encodeURIComponent(c.fallbackCategoria)}` : '';
+  const fSub = c.fallbackSubcategoria ? `&subcategoria=eq.${encodeURIComponent(c.fallbackSubcategoria)}` : '';
+  await sbFetch_(`registros?user_email=eq.${encodeURIComponent(email)}&titulo=eq.${encodeURIComponent(c.fallbackTitulo)}${fCat}${fSub}`, 'PATCH', patch);
+}
+return { exito: true }; } catch (e) { return { exito: false, error: e.toString() }; }
 }, async eliminarRegistro(id, fallbackInfo, userEmail) { try { const email = normEm_(userEmail); const targetId = String(id || '').trim(); const fEm = email ? `&user_email=eq.${encodeURIComponent(email)}` : '';
 if (targetId) { await sbFetch_(`registros?id=eq.${encodeURIComponent(targetId)}${fEm}`, 'DELETE'); return { exito: true }; }
 if (fallbackInfo && fallbackInfo.titulo && email) { await sbFetch_(`registros?user_email=eq.${encodeURIComponent(email)}&titulo=eq.${encodeURIComponent(fallbackInfo.titulo)}`, 'DELETE'); return { exito: true }; }
