@@ -827,10 +827,18 @@ function seleccionarLecturaLeidaHoy(regId) {
 }
 window.seleccionarLecturaLeidaHoy = seleccionarLecturaLeidaHoy;
 
+let _nuevaLecturaSearchTimer = null;
+let _nuevaLecturaSearchReqId = 0;
+let _nuevaLecturaResultadosCache = [];
+
 function abrirModalNuevaLecturaRapida() {
-  const form = document.getElementById('form-nueva-lectura-rapida');
-  if (form) form.reset();
   seleccionarCatNuevaLecturaRapida('Libros');
+
+  const inpSearch = document.getElementById('nueva-lectura-search-input');
+  if (inpSearch) inpSearch.value = '';
+  const resBox = document.getElementById('nueva-lectura-search-results');
+  if (resBox) resBox.innerHTML = '';
+  _nuevaLecturaResultadosCache = [];
 
   const hoyStr = (typeof obtenerFechaHoyStr === 'function') ? obtenerFechaHoyStr() : `${String(new Date().getDate()).padStart(2, '0')}/${String(new Date().getMonth() + 1).padStart(2, '0')}/${new Date().getFullYear()}`;
   const inpFecha = document.getElementById('input-fecha-nueva-lectura');
@@ -843,12 +851,12 @@ function abrirModalNuevaLecturaRapida() {
 
   const modal = document.getElementById('modal-nueva-lectura-rapida');
   if (modal) modal.style.display = 'flex';
-  const inpTit = document.getElementById('nueva-lectura-titulo');
-  if (inpTit) setTimeout(() => inpTit.focus(), 60);
+  if (inpSearch) setTimeout(() => inpSearch.focus(), 60);
 }
 window.abrirModalNuevaLecturaRapida = abrirModalNuevaLecturaRapida;
 
 function cerrarModalNuevaLecturaRapida() {
+  clearTimeout(_nuevaLecturaSearchTimer);
   const modal = document.getElementById('modal-nueva-lectura-rapida');
   if (modal) modal.style.display = 'none';
 }
@@ -860,41 +868,125 @@ function seleccionarCatNuevaLecturaRapida(sub) {
   document.querySelectorAll('#nueva-lectura-cat-pills .reading-cat-pill').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.sub === sub);
   });
+
+  const isEn = (typeof userPrefs !== 'undefined' && userPrefs?.lang === 'en');
+  const lbl = document.getElementById('lbl-nueva-lectura-search');
+  const inp = document.getElementById('nueva-lectura-search-input');
+  const mapEs = { 'Libros': 'Buscar libro', 'Cómics': 'Buscar cómic', 'Mangas': 'Buscar manga' };
+  const mapEn = { 'Libros': 'Search book', 'Cómics': 'Search comic', 'Mangas': 'Search manga' };
+  const texto = (isEn ? mapEn[sub] : mapEs[sub]) || (isEn ? 'Search reading' : 'Buscar lectura');
+  if (lbl) lbl.textContent = texto + ':';
+  if (inp) {
+    inp.placeholder = texto + '...';
+    if (inp.value.trim().length >= 2) {
+      buscarNuevaLecturaRapida(inp.value);
+    }
+  }
 }
 window.seleccionarCatNuevaLecturaRapida = seleccionarCatNuevaLecturaRapida;
 
-function guardarNuevaLecturaRapida() {
-  const titEl = document.getElementById('nueva-lectura-titulo');
-  const creEl = document.getElementById('nueva-lectura-creador');
+function buscarNuevaLecturaRapida(q) {
+  clearTimeout(_nuevaLecturaSearchTimer);
+  const resBox = document.getElementById('nueva-lectura-search-results');
+  if (!resBox) return;
+  const query = String(q || '').trim();
+  if (query.length < 2) {
+    resBox.innerHTML = '';
+    _nuevaLecturaResultadosCache = [];
+    return;
+  }
+
+  const isEn = (typeof userPrefs !== 'undefined' && userPrefs?.lang === 'en');
+  const subEl = document.getElementById('nueva-lectura-subcat');
+  const subcategoria = subEl ? subEl.value : 'Libros';
+
+  resBox.innerHTML = `<div class="reading-pick-empty" style="border-style:solid;">${isEn ? 'Searching...' : 'Buscando...'}</div>`;
+
+  const reqId = ++_nuevaLecturaSearchReqId;
+  _nuevaLecturaSearchTimer = setTimeout(() => {
+    const handleItems = (items) => {
+      if (reqId !== _nuevaLecturaSearchReqId) return;
+      renderizarResultadosNuevaLecturaRapida(Array.isArray(items) ? items : [], subcategoria);
+    };
+
+    if (typeof google !== 'undefined' && google.script?.run?.buscarEnServidor) {
+      google.script.run.withSuccessHandler(handleItems).buscarEnServidor(query, 'Lecturas', subcategoria);
+    } else if (typeof SERVER_API !== 'undefined' && typeof SERVER_API.buscarEnServidor === 'function') {
+      SERVER_API.buscarEnServidor(query, 'Lecturas', subcategoria).then(handleItems).catch(() => handleItems([]));
+    } else {
+      handleItems([]);
+    }
+  }, 180);
+}
+window.buscarNuevaLecturaRapida = buscarNuevaLecturaRapida;
+
+function renderizarResultadosNuevaLecturaRapida(items, subcategoria) {
+  const resBox = document.getElementById('nueva-lectura-search-results');
+  if (!resBox) return;
+  const isEn = (typeof userPrefs !== 'undefined' && userPrefs?.lang === 'en');
+  _nuevaLecturaResultadosCache = items || [];
+
+  if (!items || items.length === 0) {
+    resBox.innerHTML = `<div class="reading-pick-empty">${isEn ? 'No results found.' : 'No se encontraron resultados.'}</div>`;
+    return;
+  }
+
+  const metaCol = (typeof obtenerMetaColorCategoria === 'function') ? obtenerMetaColorCategoria('Lecturas', subcategoria) : null;
+  const color = metaCol ? metaCol.colorVar : 'var(--accent)';
+
+  resBox.innerHTML = items.slice(0, 15).map((it, idx) => {
+    const tit = it.tituloOriginal || it.titulo || (isEn ? 'Untitled' : 'Sin título');
+    const cr = it.creador || '';
+    const anio = it.anio || '';
+    const metaStr = [cr, anio].filter(Boolean).join(' · ');
+    const safeTit = String(tit).replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const safeMeta = String(metaStr).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const posterHtml = it.poster
+      ? `<img class="reading-pick-poster" src="${String(it.poster).replace(/"/g, '&quot;')}" alt="" loading="lazy" onerror="this.style.display='none'">`
+      : `<div class="reading-pick-poster-ph">📖</div>`;
+
+    return `
+      <button type="button" class="reading-pick-item" onclick="seleccionarNuevaLecturaDeBuscador(${idx})">
+        ${posterHtml}
+        <div class="reading-pick-info">
+          <div class="reading-pick-title">${safeTit}</div>
+          <div class="reading-pick-meta">
+            <span class="reading-pick-dot" style="background:${color};"></span>
+            <span>${safeMeta || subcategoria}</span>
+          </div>
+        </div>
+      </button>
+    `;
+  }).join('');
+}
+
+function seleccionarNuevaLecturaDeBuscador(idx) {
+  const it = _nuevaLecturaResultadosCache[idx];
+  if (!it) return;
+
   const subEl = document.getElementById('nueva-lectura-subcat');
   const fecEl = document.getElementById('input-fecha-nueva-lectura');
-
-  const titulo = titEl ? titEl.value.trim() : '';
-  const creador = creEl ? creEl.value.trim() : '';
   const subcategoria = subEl ? subEl.value : 'Libros';
   const hoyStr = (typeof obtenerFechaHoyStr === 'function') ? obtenerFechaHoyStr() : `${String(new Date().getDate()).padStart(2, '0')}/${String(new Date().getMonth() + 1).padStart(2, '0')}/${new Date().getFullYear()}`;
   const fechaInicio = (fecEl && fecEl.value.trim()) ? fecEl.value.trim() : hoyStr;
 
-  const isEn = (typeof userPrefs !== 'undefined' && userPrefs?.lang === 'en');
-  if (!titulo) {
-    alert(isEn ? 'Please enter the title.' : 'Por favor ingresa el título de la lectura.');
-    return;
-  }
-
+  const titulo = it.tituloOriginal || it.titulo || 'Sin título';
+  const subtitulo = (it.tituloIngles && it.tituloIngles !== titulo) ? it.tituloIngles : (it.subtitulo || '');
   const nuevoId = 'reg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+
   const payload = {
     id: nuevoId,
     categoria: 'Lecturas',
     subcategoria,
     titulo,
-    subtitulo: '',
-    creador,
-    anio: '',
+    subtitulo,
+    creador: it.creador || '',
+    anio: String(it.anio || ''),
     fechaInicio,
     fechaFin: 'En curso',
     calificacion: 0,
     comentario: '',
-    poster: '',
+    poster: it.poster || '',
     horas: '',
     esRewatch: false
   };
@@ -917,7 +1009,7 @@ function guardarNuevaLecturaRapida() {
     id: nuevoId,
     titulo,
     subcategoria,
-    poster: ''
+    poster: it.poster || ''
   });
 
   cerrarModalNuevaLecturaRapida();
@@ -927,6 +1019,7 @@ function guardarNuevaLecturaRapida() {
   if (typeof filtrarYMostrarHistorial === 'function' && estado?.categoria === 'Lecturas') filtrarYMostrarHistorial();
   if (typeof renderizarRachasActualesInicio === 'function') renderizarRachasActualesInicio();
 
+  const isEn = (typeof userPrefs !== 'undefined' && userPrefs?.lang === 'en');
   if (typeof mostrarToastPersonalizado === 'function') {
     const dispTiempo = (typeof formatearTiempoLecturaIdioma_ === 'function') ? formatearTiempoLecturaIdioma_(tiempo) : tiempo;
     mostrarToastPersonalizado(isEn
@@ -934,7 +1027,7 @@ function guardarNuevaLecturaRapida() {
       : `¡Lectura "${titulo}" agregada y registrada (${dispTiempo})! 🔥`);
   }
 }
-window.guardarNuevaLecturaRapida = guardarNuevaLecturaRapida;
+window.seleccionarNuevaLecturaDeBuscador = seleccionarNuevaLecturaDeBuscador;
 
 function desmarcarLecturaHoy() {
   try {
