@@ -1075,20 +1075,22 @@ html:not([data-theme*="-light"]) .feed-status-inprog {background:rgba(245,158,11
 .home-streak-col:hover {background:rgba(255,255,255,0.035);}
 [data-theme$="-light"] .home-streak-col:hover {background:rgba(0,0,0,0.035);}
 .home-streak-col-header {display:flex;align-items:center;justify-content:center;gap:5px;line-height:1;}
-.home-streak-cat-icon {display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;flex-shrink:0;}
-.home-streak-cat-icon.icon-pelis {color:var(--cat-color-peliculas);background:var(--cat-bg-peliculas);border:1px solid var(--cat-border-peliculas);}
-.home-streak-cat-icon.icon-musica {color:var(--cat-color-musica);background:var(--cat-bg-musica);border:1px solid var(--cat-border-musica);}
-.home-streak-cat-icon.icon-lectura {color:var(--cat-color-lecturas);background:var(--cat-bg-lecturas);border:1px solid var(--cat-border-lecturas);}
-.home-streak-cat-name {font-size:0.76rem;font-weight:700;color:var(--text);letter-spacing:-0.2px;}
-.home-streak-col-stat {display:flex;align-items:baseline;justify-content:center;gap:4px;line-height:1;margin:1px 0;}
-.home-streak-flame {display:inline-flex;align-items:center;color:var(--muted);opacity:0.55;transition:all 0.2s ease;}
+.home-streak-cat-icon {display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;background:transparent;border:none;padding:0;width:auto;height:auto;border-radius:0;}
+.home-streak-cat-icon svg {display:block;}
+.home-streak-cat-icon.icon-pelis {color:var(--cat-color-peliculas);}
+.home-streak-cat-icon.icon-musica {color:var(--cat-color-musica);}
+.home-streak-cat-icon.icon-lectura {color:var(--cat-color-lecturas);}
+.home-streak-cat-name {font-size:0.76rem;font-weight:700;color:var(--text);letter-spacing:-0.2px;line-height:1.1;}
+.home-streak-col-stat {display:flex;align-items:center;justify-content:center;gap:4px;line-height:1;margin:2px 0;}
+.home-streak-flame {display:inline-flex;align-items:center;justify-content:center;color:var(--muted);opacity:0.55;transition:all 0.2s ease;}
+.home-streak-flame svg {display:block;}
 .home-streak-flame.active {opacity:1;animation:pulseFlame 2.2s ease-in-out infinite;}
 .col-pelis .home-streak-flame.active {color:var(--cat-color-peliculas);}
 .col-musica .home-streak-flame.active {color:var(--cat-color-musica);}
 .col-lectura .home-streak-flame.active {color:var(--cat-color-lecturas);}
 @keyframes pulseFlame{0%,100%{transform:scale(1);}50%{transform:scale(1.15);}}
 .home-streak-val {font-size:1.18rem;font-weight:600;color:var(--text);line-height:1;letter-spacing:-0.5px;}
-.home-streak-unit {font-size:0.70rem;font-weight:600;color:var(--muted);}
+.home-streak-unit {font-size:0.70rem;font-weight:600;color:var(--muted);line-height:1;}
 .home-streak-col.col-pelis.active .home-streak-val {color:var(--cat-color-peliculas);}
 .home-streak-col.col-musica.active .home-streak-val {color:var(--cat-color-musica);}
 .home-streak-col.col-lectura.active .home-streak-val {color:var(--cat-color-lecturas);}
@@ -1099,20 +1101,13 @@ html:not([data-theme*="-light"]) .feed-status-inprog {background:rgba(245,158,11
 .home-streak-col.col-musica:hover {background:var(--cat-bg-musica);}
 .home-streak-col.col-lectura:hover {background:var(--cat-bg-lecturas);}
 .home-streak-col-action {width:100%;display:flex;justify-content:center;margin-top:2px;}
-.btn-streak-pill {display:inline-flex;align-items:center;justify-content:center;gap:3px;height:22px;padding:0 9px;border-radius:3px;font-size:0.69rem;font-weight:700;cursor:pointer;border:1px solid var(--border);background:rgba(255,255,255,0.04);color:var(--text);transition:all 0.18s cubic-bezier(0.4,0,0.2,1);white-space:nowrap;box-sizing:border-box;font-family:inherit;}
-.btn-streak-pill:hover {transform:scale(1.03);background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.22);}
-.btn-streak-pill.done {background:rgba(16,185,129,0.12);color:#34d399;border-color:rgba(16,185,129,0.32);}
-.col-pelis .btn-streak-pill.done {background:var(--cat-bg-peliculas);color:var(--cat-color-peliculas);border-color:var(--cat-border-peliculas);}
-.col-pelis .btn-streak-pill.done:hover {background:var(--cat-border-peliculas);border-color:var(--cat-color-peliculas);}
-.col-musica .btn-streak-pill.done {background:var(--cat-bg-musica);color:var(--cat-color-musica);border-color:var(--cat-border-musica);}
-.col-musica .btn-streak-pill.done:hover {background:var(--cat-border-musica);border-color:var(--cat-color-musica);}
-.col-lectura .btn-streak-pill.done {background:var(--cat-bg-lecturas);color:var(--cat-color-lecturas);border-color:var(--cat-border-lecturas);}
-.col-lectura .btn-streak-pill.done:hover {background:var(--cat-border-lecturas);border-color:var(--cat-color-lecturas);}
-[data-theme$="-light"] .btn-streak-pill {background:rgba(0,0,0,0.04);}
-[data-theme$="-light"] .btn-streak-pill:hover {background:rgba(0,0,0,0.08);}
-[data-theme$="-light"] .col-pelis .btn-streak-pill.done {background:var(--cat-bg-peliculas);color:var(--cat-color-peliculas);border-color:var(--cat-border-peliculas);}
-[data-theme$="-light"] .col-musica .btn-streak-pill.done {background:var(--cat-bg-musica);color:var(--cat-color-musica);border-color:var(--cat-border-musica);}
-[data-theme$="-light"] .col-lectura .btn-streak-pill.done {background:var(--cat-bg-lecturas);color:var(--cat-color-lecturas);border-color:var(--cat-border-lecturas);}
+.btn-streak-icon-plain {display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:2px 4px;margin:0;background:transparent !important;border:none !important;box-shadow:none !important;color:var(--muted);font-size:0.70rem;font-weight:700;cursor:pointer;transition:transform 0.16s ease, color 0.16s ease;font-family:inherit;line-height:1;}
+.btn-streak-icon-plain svg {display:block;}
+.btn-streak-icon-plain:hover {transform:scale(1.12);color:var(--text);}
+.btn-streak-icon-plain:active {transform:scale(0.94);}
+.col-pelis .btn-streak-icon-plain.done {color:var(--cat-color-peliculas);}
+.col-musica .btn-streak-icon-plain.done {color:var(--cat-color-musica);}
+.col-lectura .btn-streak-icon-plain.done {color:var(--cat-color-lecturas);}
 
 /* ESTILOS MODERNOS DEL SELECTOR DE PERSONAJE FAVORITO */
 .char-picker-tabs {display:flex;background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:4px;gap:4px;margin-bottom:16px;}

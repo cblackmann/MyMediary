@@ -22,7 +22,7 @@ const WATCHLIST_ESTRUCTURA = [
  { id: 'Videojuegos', subWl: 'To Play', nombre: 'Videojuegos', emoji: getHeroIcon('gamepad') }
  ] },
  { cat: 'Lecturas', nombre: 'Lecturas', emoji: getHeroIcon('book-open'), subs: [
- { id: 'Libros', subWl: 'To Read: Libros', nombre: 'Libros', emoji: getHeroIcon('book-open') },
+ { id: 'Libros', subWl: 'To Read: Libros', nombre: 'Libros', emoji: getHeroIcon('book') },
  { id: 'Cómics', subWl: 'To Read: Cómics', nombre: 'Cómics', emoji: getHeroIcon('comic-boom') },
  { id: 'Mangas', subWl: 'To Read: Mangas', nombre: 'Mangas', emoji: getHeroIcon('manga') }
  ] }
@@ -36,7 +36,7 @@ const TODAS_LAS_WATCHLISTS = [
  { cat: 'Musica', sub: 'To Listen', emoji: getHeroIcon('musical-note'), label: 'To Listen: Discos' },
  { cat: 'Musica', sub: 'To Listen: Artistas', emoji: getHeroIcon('microphone'), label: 'To Listen: Artistas' },
  { cat: 'Juegos', sub: 'To Play', emoji: getHeroIcon('gamepad'), label: 'To Play (Juegos)' },
- { cat: 'Lecturas', sub: 'To Read: Libros', emoji: getHeroIcon('book-open'), label: 'To Read: Libros' },
+ { cat: 'Lecturas', sub: 'To Read: Libros', emoji: getHeroIcon('book'), label: 'To Read: Libros' },
  { cat: 'Lecturas', sub: 'To Read: Cómics', emoji: getHeroIcon('comic-boom'), label: 'To Read: Cómics' },
  { cat: 'Lecturas', sub: 'To Read: Mangas', emoji: getHeroIcon('manga'), label: 'To Read: Mangas' }
 ];

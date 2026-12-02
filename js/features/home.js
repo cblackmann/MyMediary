@@ -2233,7 +2233,7 @@ function renderizarOpcionesAgregadoRapido() {
     { cat: 'Musica', sub: 'Discos', emoji: getHeroIcon('disc'), label: (l === 'en' ? 'Album' : 'Disco') },
     { cat: 'Musica', sub: 'Artistas/Grupos', emoji: getHeroIcon('microphone'), label: (l === 'en' ? 'Artist' : 'Artista') },
     { cat: 'Juegos', sub: 'Videojuegos', emoji: getHeroIcon('gamepad'), label: (l === 'en' ? 'Video Game' : 'Videojuego') },
-    { cat: 'Lecturas', sub: 'Libros', emoji: getHeroIcon('book-open'), label: (l === 'en' ? 'Book' : 'Libro') },
+    { cat: 'Lecturas', sub: 'Libros', emoji: getHeroIcon('book'), label: (l === 'en' ? 'Book' : 'Libro') },
     { cat: 'Lecturas', sub: 'Cómics', emoji: getHeroIcon('comic-boom'), label: (l === 'en' ? 'Comic' : 'Cómic') },
     { cat: 'Lecturas', sub: 'Mangas', emoji: getHeroIcon('manga'), label: (l === 'en' ? 'Manga' : 'Manga') }
   ];
@@ -2426,7 +2426,7 @@ function renderizarSubcategoriasResumenInicio() {
     { cat: 'Series', sub: 'Temporadas', emoji: getHeroIcon('tv'), label: (l === 'en' ? 'Series' : 'Series') },
     { cat: 'Musica', sub: 'Discos', emoji: getHeroIcon('musical-note'), label: (l === 'en' ? 'Music' : 'Música') },
     { cat: 'Juegos', sub: 'Videojuegos', emoji: getHeroIcon('gamepad'), label: (l === 'en' ? 'Games' : 'Juegos') },
-    { cat: 'Lecturas', sub: 'Libros', emoji: getHeroIcon('book-open'), label: (l === 'en' ? 'Books' : 'Libros') },
+    { cat: 'Lecturas', sub: 'Libros', emoji: getHeroIcon('book'), label: (l === 'en' ? 'Books' : 'Libros') },
     { cat: 'Lecturas', sub: 'Cómics', emoji: getHeroIcon('comic-boom'), label: (l === 'en' ? 'Comics' : 'Cómics') },
     { cat: 'Lecturas', sub: 'Mangas', emoji: getHeroIcon('manga'), label: (l === 'en' ? 'Manga' : 'Mangas') }
   ];
@@ -2439,7 +2439,7 @@ function renderizarSubcategoriasResumenInicio() {
     { cat: 'Series', sub: 'Temporadas', emoji: getHeroIcon('tv'), label: 'Series' },
     { cat: 'Musica', sub: 'Discos', emoji: getHeroIcon('musical-note'), label: (l === 'en' ? 'Music' : 'Música') },
     { cat: 'Juegos', sub: 'Videojuegos', emoji: getHeroIcon('gamepad'), label: (l === 'en' ? 'Games' : 'Juegos') },
-    { cat: 'Lecturas', sub: 'Libros', emoji: getHeroIcon('book-open'), label: (l === 'en' ? 'Books' : 'Libros') },
+    { cat: 'Lecturas', sub: 'Libros', emoji: getHeroIcon('book'), label: (l === 'en' ? 'Books' : 'Libros') },
     { cat: 'Lecturas', sub: 'Cómics', emoji: getHeroIcon('comic-boom'), label: (l === 'en' ? 'Comics' : 'Cómics') },
     { cat: 'Lecturas', sub: 'Mangas', emoji: getHeroIcon('manga'), label: (l === 'en' ? 'Manga' : 'Mangas') }
   ];
@@ -2526,7 +2526,7 @@ function renderizarRachasActualesInicio() {
       <!-- 1. Películas -->
       <div class="home-streak-col col-pelis ${rPeliculas.esActivaHoy ? 'active' : ''}" onclick="cambiarCat('Peliculas', 'Películas')" title="${l === 'en' ? 'View movies' : 'Ver películas'}">
         <div class="home-streak-col-header">
-          <span class="home-streak-cat-icon icon-pelis">${getHeroIcon("film", "", 13)}</span>
+          <span class="home-streak-cat-icon icon-pelis">${getHeroIcon("clapperboard", "", 14)}</span>
           <span class="home-streak-cat-name">${l === 'en' ? 'Movies' : 'Películas'}</span>
         </div>
         <div class="home-streak-col-stat">
@@ -2535,9 +2535,8 @@ function renderizarRachasActualesInicio() {
           <span class="home-streak-unit">${rPeliculas.rachaActual === 1 ? (l === 'en' ? 'day' : 'día') : (l === 'en' ? 'days' : 'días')}</span>
         </div>
         <div class="home-streak-col-action">
-          <button type="button" class="btn-streak-pill ${rPeliculas.esActivaHoy ? 'done' : ''}" onclick="event.stopPropagation(); ejecutarAgregadoRapido('Peliculas', 'Películas')" title="${rPeliculas.esActivaHoy ? (l === 'en' ? 'Movie logged today! Click to log another' : '¡Película vista hoy! Toca para registrar otra') : (l === 'en' ? 'Log movie' : 'Anotar película')}">
-            ${rPeliculas.esActivaHoy ? getHeroIcon('check', '', 11) : getHeroIcon('plus', '', 11)}
-            <span>${rPeliculas.esActivaHoy ? (l === 'en' ? 'Today' : 'Hoy') : (l === 'en' ? 'Log' : 'Anotar')}</span>
+          <button type="button" class="btn-streak-icon-plain ${rPeliculas.esActivaHoy ? 'done' : ''}" onclick="event.stopPropagation(); ejecutarAgregadoRapido('Peliculas', 'Películas')" title="${rPeliculas.esActivaHoy ? (l === 'en' ? 'Movie logged today! Click to log another' : '¡Película vista hoy! Toca para registrar otra') : (l === 'en' ? 'Log movie' : 'Anotar película')}" aria-label="${rPeliculas.esActivaHoy ? (l === 'en' ? 'Logged today' : 'Registrado hoy') : (l === 'en' ? 'Log movie' : 'Anotar película')}">
+            ${rPeliculas.esActivaHoy ? getHeroIcon('check-circle', '', 18) : getHeroIcon('plus-circle', '', 18)}
           </button>
         </div>
       </div>
@@ -2545,7 +2544,7 @@ function renderizarRachasActualesInicio() {
       <!-- 2. Música -->
       <div class="home-streak-col col-musica ${rMusica.esActivaHoy ? 'active' : ''}" onclick="cambiarCat('Musica', 'Discos')" title="${l === 'en' ? 'View albums' : 'Ver discos'}">
         <div class="home-streak-col-header">
-          <span class="home-streak-cat-icon icon-musica">${getHeroIcon("disc", "", 13)}</span>
+          <span class="home-streak-cat-icon icon-musica">${getHeroIcon("disc", "", 14)}</span>
           <span class="home-streak-cat-name">${l === 'en' ? 'Music' : 'Música'}</span>
         </div>
         <div class="home-streak-col-stat">
@@ -2554,9 +2553,8 @@ function renderizarRachasActualesInicio() {
           <span class="home-streak-unit">${rMusica.rachaActual === 1 ? (l === 'en' ? 'day' : 'día') : (l === 'en' ? 'days' : 'días')}</span>
         </div>
         <div class="home-streak-col-action">
-          <button type="button" class="btn-streak-pill ${rMusica.esActivaHoy ? 'done' : ''}" onclick="event.stopPropagation(); ejecutarAgregadoRapido('Musica', 'Discos')" title="${rMusica.esActivaHoy ? (l === 'en' ? 'Album logged today! Click to log another' : '¡Disco escuchado hoy! Toca para registrar otro') : (l === 'en' ? 'Log album' : 'Anotar disco')}">
-            ${rMusica.esActivaHoy ? getHeroIcon('check', '', 11) : getHeroIcon('plus', '', 11)}
-            <span>${rMusica.esActivaHoy ? (l === 'en' ? 'Today' : 'Hoy') : (l === 'en' ? 'Log' : 'Anotar')}</span>
+          <button type="button" class="btn-streak-icon-plain ${rMusica.esActivaHoy ? 'done' : ''}" onclick="event.stopPropagation(); ejecutarAgregadoRapido('Musica', 'Discos')" title="${rMusica.esActivaHoy ? (l === 'en' ? 'Album logged today! Click to log another' : '¡Disco escuchado hoy! Toca para registrar otro') : (l === 'en' ? 'Log album' : 'Anotar disco')}" aria-label="${rMusica.esActivaHoy ? (l === 'en' ? 'Logged today' : 'Registrado hoy') : (l === 'en' ? 'Log album' : 'Anotar disco')}">
+            ${rMusica.esActivaHoy ? getHeroIcon('check-circle', '', 18) : getHeroIcon('plus-circle', '', 18)}
           </button>
         </div>
       </div>
@@ -2564,7 +2562,7 @@ function renderizarRachasActualesInicio() {
       <!-- 3. Lectura -->
       <div class="home-streak-col col-lectura ${rLectura.esActivaHoy ? 'active' : ''}" onclick="toggleLecturaHoy(event)" style="cursor:pointer;" title="${rLectura.esActivaHoy ? (tiempoHoyTxt ? (l === 'en' ? `Read today: ${tiempoHoyTxt}. Click to adjust or unmark` : `Leído hoy: ${tiempoHoyTxt}. Toca para ajustar tiempo o desmarcar`) : (l === 'en' ? 'Read today! Click to adjust or unmark' : '¡Leído hoy! Toca para ajustar tiempo o desmarcar')) : (l === 'en' ? 'Mark reading today' : 'Registrar lectura de hoy')}">
         <div class="home-streak-col-header">
-          <span class="home-streak-cat-icon icon-lectura">${getHeroIcon("book-open", "", 13)}</span>
+          <span class="home-streak-cat-icon icon-lectura">${getHeroIcon("book-open", "", 14)}</span>
           <span class="home-streak-cat-name">${l === 'en' ? 'Reading' : 'Lectura'}</span>
         </div>
         <div class="home-streak-col-stat">
@@ -2573,9 +2571,9 @@ function renderizarRachasActualesInicio() {
           <span class="home-streak-unit">${rLectura.rachaActual === 1 ? (l === 'en' ? 'day' : 'día') : (l === 'en' ? 'days' : 'días')}</span>
         </div>
         <div class="home-streak-col-action" onclick="event.stopPropagation(); toggleLecturaHoy(event)">
-          <button type="button" class="btn-streak-pill ${rLectura.esActivaHoy ? 'done' : ''}" onclick="event.stopPropagation(); toggleLecturaHoy(event)" title="${rLectura.esActivaHoy ? (tiempoHoyTxt ? (l === 'en' ? `Read today: ${tiempoHoyTxt}. Click to adjust or unmark` : `Leído hoy: ${tiempoHoyTxt}. Toca para ajustar tiempo o desmarcar`) : (l === 'en' ? 'Read today! Click to adjust or unmark' : '¡Leído hoy! Toca para ajustar tiempo o desmarcar')) : (l === 'en' ? 'Mark reading today' : 'Marcar lectura de hoy')}">
-            ${rLectura.esActivaHoy ? getHeroIcon('check', '', 11) : getHeroIcon('plus', '', 11)}
-            <span>${rLectura.esActivaHoy ? (tiempoHoyTxt ? formatTiempoPill(tiempoHoyTxt) : (l === 'en' ? 'Today' : 'Hoy')) : (l === 'en' ? 'Mark' : 'Marcar')}</span>
+          <button type="button" class="btn-streak-icon-plain ${rLectura.esActivaHoy ? 'done' : ''}" onclick="event.stopPropagation(); toggleLecturaHoy(event)" title="${rLectura.esActivaHoy ? (tiempoHoyTxt ? (l === 'en' ? `Read today: ${tiempoHoyTxt}. Click to adjust or unmark` : `Leído hoy: ${tiempoHoyTxt}. Toca para ajustar tiempo o desmarcar`) : (l === 'en' ? 'Read today! Click to adjust or unmark' : '¡Leído hoy! Toca para ajustar tiempo o desmarcar')) : (l === 'en' ? 'Mark reading today' : 'Marcar lectura de hoy')}" aria-label="${rLectura.esActivaHoy ? (l === 'en' ? 'Marked today' : 'Marcado hoy') : (l === 'en' ? 'Mark reading today' : 'Marcar lectura de hoy')}">
+            ${rLectura.esActivaHoy ? getHeroIcon('check-circle', '', 18) : getHeroIcon('plus-circle', '', 18)}
+            ${(rLectura.esActivaHoy && tiempoHoyTxt) ? `<span>${formatTiempoPill(tiempoHoyTxt)}</span>` : ''}
           </button>
         </div>
       </div>

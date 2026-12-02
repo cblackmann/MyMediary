@@ -2026,7 +2026,7 @@ function renderizarStatsLecturas_(ctx) {
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px; margin-top:4px;">
         <div style="background:transparent; border:none; padding:4px 6px; text-align:left;">
           <div style="font-size:0.76rem; color:var(--cat-color-libros); font-weight:700; text-transform:uppercase; margin-bottom:6px; display:flex; align-items:center; gap:6px;">
-            <span>${getHeroIcon("book-open", "", 14)}</span> <span>${lblLibros}</span>
+            <span>${getHeroIcon("book", "", 14)}</span> <span>${lblLibros}</span>
           </div>
           <div style="font-size:1.35rem; font-weight:600; color:var(--text); line-height:1.2;">${libros.length}</div>
           <div style="font-size:0.75rem; color:var(--muted); margin-top:4px; display:flex; align-items:center; gap:4px;">

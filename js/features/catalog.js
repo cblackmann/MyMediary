@@ -1043,7 +1043,7 @@ function formatearCreadorConRol(cat, sub, creador) {
   if (cLow === 'lecturas') {
     if (sLow.includes('comic') || sLow.includes('cómic')) return `${getHeroIcon('comic-boom', '', 12)} ${creador}`;
     if (sLow.includes('manga')) return `${getHeroIcon('manga', '', 12)} Mangaka: ${creador}`;
-    return `${getHeroIcon('book-open', '', 12)} ${tLang('Autor:', 'Author:')} ${creador}`;
+    return `${getHeroIcon('book', '', 12)} ${tLang('Autor:', 'Author:')} ${creador}`;
   }
   return creador;
 }
@@ -1252,7 +1252,7 @@ function formatearMotivoHeroicon(motivo) {
   else if (mLower.includes('artista')) iconName = 'microphone';
   else if (mLower.includes('comic') || mLower.includes('cómic')) iconName = 'comic-boom';
   else if (mLower.includes('manga')) iconName = 'manga';
-  else if (mLower.includes('libro')) iconName = 'book-open';
+  else if (mLower.includes('libro')) iconName = 'book';
   else if (mLower.includes('juego')) iconName = 'gamepad';
   const iconSvg = (typeof getHeroIcon === 'function') ? getHeroIcon(iconName, '', 12) : '';
   return `${iconSvg} ${txt}`;
