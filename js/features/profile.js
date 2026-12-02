@@ -1141,43 +1141,70 @@ async function buscarPersonajeEnVivo(query) {
  const resBox = document.getElementById('char-search-results');
  if (loadEl) loadEl.style.display = 'block';
  try {
- const qEnc = encodeURIComponent(query);
  const items = [];
- const seenNames = new Set();
+ const byKey = new Map();
+ const qLow = String(query || '').trim().toLowerCase();
 
- const addUnique = (nom, obra, img, fuente = '') => {
+ const esImagenCosplayONoRep = (url) => {
+ if (!url) return true;
+ const u = String(url).toLowerCase();
+ if (u.includes('questionmark') || u.includes('qm_50') || u.includes('noimage')) return true;
+ return /cosplay|comic[-_ ]?con|sdcc|wondercon|dragon[-_ ]?con|nycc|fan[-_ ]?expo|anime[-_ ]?expo|convention|costume|statue|figurine|action[-_ ]?figure|funko|lego|plush|merchandise|mural|graffiti|grotesque/.test(u);
+ };
+
+ const addUnique = (nom, obra, img, fuente = '', scoreBoost = 0) => {
  const nomNorm = String(nom || '').trim();
  if (!nomNorm) return;
- const key = nomNorm.toLowerCase();
- if (seenNames.has(key)) return;
- seenNames.add(key);
- items.push({
+ const cleanImg = (img && !esImagenCosplayONoRep(img)) ? String(img).trim() : '';
+ const cleanObra = String(obra || tLang('Personaje de Ficción', 'Fictional Character')).trim();
+ const key = nomNorm.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+ const nLow = nomNorm.toLowerCase();
+ let score = scoreBoost;
+ if (nLow === qLow) score += 100;
+ else if (nLow.startsWith(qLow)) score += 60;
+ else if (nLow.includes(qLow)) score += 30;
+ if (cleanImg) score += 40;
+
+ if (byKey.has(key)) {
+ const existing = byKey.get(key);
+ if (!existing.imagen && cleanImg) existing.imagen = cleanImg;
+ if ((!existing.obra || existing.obra === 'Personaje de Ficción' || existing.obra === 'Fictional Character') && cleanObra) {
+ existing.obra = cleanObra;
+ }
+ existing._score = Math.max(existing._score, score);
+ return;
+ }
+
+ const entry = {
  nombre: nomNorm,
- obra: String(obra || tLang('Personaje de Ficción', 'Fictional Character')).trim(),
- imagen: String(img || '').trim(),
+ obra: cleanObra,
+ imagen: cleanImg,
  cita: '',
- fuente
- });
+ fuente,
+ _score: score
+ };
+ byKey.set(key, entry);
+ items.push(entry);
  };
 
  // 1. Coincidencias en el catálogo curado
- const qLow = query.toLowerCase();
  PERSONAJES_CATALOGO_CURADO.forEach(p => {
  if (p.nombre.toLowerCase().includes(qLow) || p.obra.toLowerCase().includes(qLow)) {
- addUnique(p.nombre, p.obra, p.imagen, tLang('Destacado', 'Featured'));
+ addUnique(p.nombre, p.obra, p.imagen, tLang('Destacado', 'Featured'), 50);
  }
  });
 
- // 2. AniList GraphQL (ÚNICA Y EXCLUSIVAMENTE PERSONAJES DE FICCIÓN)
+ // 2. AniList GraphQL (personajes de anime/manga ordenados por popularidad)
  const fetchAniList = async () => {
  try {
  const queryGql = `query ($search: String) {
- Page(page: 1, perPage: 8) {
- characters(search: $search) {
+ Page(page: 1, perPage: 10) {
+ characters(search: $search, sort: [FAVOURITES_DESC, SEARCH_MATCH]) {
  id
  name { full userPreferred native }
  image { large medium }
- media(perPage: 1) {
+ media(perPage: 1, sort: POPULARITY_DESC) {
  nodes {
  title { userPreferred english native }
  }
@@ -1194,22 +1221,54 @@ async function buscarPersonajeEnVivo(query) {
  if (!resp.ok) return;
  const data = await resp.json();
  const chars = data?.data?.Page?.characters || [];
- chars.forEach(c => {
+ chars.forEach((c, idx) => {
  const nom = c.name?.userPreferred || c.name?.full || '';
  const obra = c.media?.nodes?.[0]?.title?.userPreferred || c.media?.nodes?.[0]?.title?.english || 'Anime / Manga';
  const img = c.image?.large || c.image?.medium || '';
- if (nom) addUnique(nom, `${obra} · Anime`, img, 'AniList');
+ if (nom) addUnique(nom, `${obra} · Anime`, img, 'AniList', Math.max(0, 20 - idx * 2));
  });
  } catch (eAni) {}
  };
 
- // 3. Wikipedia API (Filtro estricto: SÓLO PERSONAJES, DESCARTAR PELÍCULAS Y ÁLBUMES)
- const fetchWikipedia = async () => {
+ // 3. Jikan / MyAnimeList (complemento de personajes populares)
+ const fetchJikan = async () => {
  try {
- const isEnWiki = getLang_() === 'en';
- const wikiSub = isEnWiki ? 'en' : 'es';
- const searchSuffix = isEnWiki ? ' character' : ' personaje';
- const url = `https://${wikiSub}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(query + searchSuffix)}&gsrlimit=8&prop=pageimages|description&piprop=thumbnail&pithumbsize=300`;
+ const url = `https://api.jikan.moe/v4/characters?q=${encodeURIComponent(query)}&order_by=favorites&sort=desc&limit=8`;
+ const resp = await fetch(url, {
+ signal: (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(4500) : undefined
+ });
+ if (!resp.ok) return;
+ const data = await resp.json();
+ const chars = data?.data || [];
+ chars.forEach((c, idx) => {
+ const nom = c.name || '';
+ const img = c.images?.jpg?.image_url || c.images?.webp?.image_url || '';
+ const nick = Array.isArray(c.nicknames) && c.nicknames.length ? c.nicknames[0] : '';
+ const obra = nick ? `${nick} · Anime / Manga` : 'Anime / Manga';
+ if (nom && img) addUnique(nom, obra, img, 'MAL', Math.max(0, 15 - idx * 2));
+ });
+ } catch (eJikan) {}
+ };
+
+ // 4. Wikipedia EN con pilicense=any (permite retratos oficiales del infobox y evita cosplays)
+ const esWikiPaginaPersonaje = (title, desc) => {
+ const titLow = String(title || '').toLowerCase();
+ const descLow = String(desc || '').toLowerCase();
+ if (!titLow) return false;
+
+ // Excluir desambiguaciones, obras, personas reales, etc.
+ if (/disambiguation|topics referred to|list of /.test(descLow) || titLow.includes('(disambiguation)')) return false;
+ if (/\((film|movie|tv series|television series|series|video game|album|song|novel|book|comic|franchise|soundtrack|película|serie|álbum|videojuego)\b/.test(titLow)) return false;
+ if (/^(american|british|canadian|australian|japanese|spanish|mexican|french|german|italian)?\s*(actor|actress|singer|musician|politician|footballer|athlete|director|writer|author|activist)\b/.test(descLow)) return false;
+ if (/\b(film directed by|television series|video game developed|studio album|rock band|pop band|película de|serie de televisión|videojuego de)\b/.test(descLow)) return false;
+
+ return /(character|protagonist|antagonist|superhero|supervillain|villain|antihero|fictional|titular|mascot|comics|marvel|dc |star wars|disney|pixar|pokemon|pokémon|mario|zelda|sonic|harry potter|anime|manga|personaje|superhéroe|supervillano|ficticio)/.test(descLow)
+ || /\((character|comics|fictional character|personaje|breaking bad|game of thrones|star wars|marvel|dc comics)\b/.test(titLow);
+ };
+
+ const fetchWikipedia = async (wikiSub, searchQuery, boost = 0) => {
+ try {
+ const url = `https://${wikiSub}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(searchQuery)}&gsrlimit=10&prop=pageimages|description&piprop=thumbnail&pithumbsize=400&pilicense=any`;
  const resp = await fetch(url, {
  signal: (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(4500) : undefined
  });
@@ -1218,28 +1277,29 @@ async function buscarPersonajeEnVivo(query) {
  const pages = Object.values(data.query?.pages || {});
  pages.forEach(p => {
  const title = p.title || '';
- const desc = (p.description || '').toLowerCase();
- const titLow = title.toLowerCase();
-
- // Excluir si es explícitamente una película, serie completa, álbum o videojuego
- if (titLow.includes('(película') || titLow.includes('(serie') || titLow.includes('(álbum') || titLow.includes('(videojuego') || titLow.includes('(film') || titLow.includes('(album') || titLow.includes('(video game')) return;
- if (desc.includes('película de') || desc.includes('serie de televisión') || desc.includes('videojuego de') || desc.includes('film directed') || desc.includes('television series')) return;
-
- // Aceptar si la descripción o título es de personaje
- const esPersonaje = desc.includes('personaje') || desc.includes('superhéroe') || desc.includes('supervillano') || desc.includes('protagonista') || desc.includes('ficticio') || titLow.includes('(personaje)')
-   || desc.includes('character') || desc.includes('superhero') || desc.includes('supervillain') || desc.includes('protagonist') || desc.includes('fictional') || titLow.includes('(character)');
- if (esPersonaje) {
+ const desc = p.description || '';
+ if (!esWikiPaginaPersonaje(title, desc)) return;
  const nomLimpio = title.replace(/\s*\([^)]*\)/g, '').trim();
- const obraTxt = p.description || tLang('Personaje de Ficción', 'Fictional Character');
+ const obraTxt = desc || tLang('Personaje de Ficción', 'Fictional Character');
  const img = p.thumbnail?.source || '';
- addUnique(nomLimpio, obraTxt, img, 'Wikipedia');
- }
+ addUnique(nomLimpio, obraTxt, img, `Wikipedia (${wikiSub.toUpperCase()})`, boost);
  });
  } catch (eWiki) {}
  };
 
- await Promise.allSettled([fetchAniList(), fetchWikipedia()]);
+ const tasks = [
+ fetchAniList(),
+ fetchJikan(),
+ fetchWikipedia('en', query, 25),
+ fetchWikipedia('en', `${query} character`, 20)
+ ];
+ if (getLang_() !== 'en') {
+ tasks.push(fetchWikipedia('es', `${query} personaje`, 5));
+ }
 
+ await Promise.allSettled(tasks);
+
+ items.sort((a, b) => (b._score || 0) - (a._score || 0));
  window.resultadosPersonajesCache = items;
  renderizarResultadosBusquedaPersonaje(items, query);
  } catch (err) {
