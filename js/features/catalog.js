@@ -869,6 +869,9 @@ function renderizarVistaWatchlistsDedicada() {
     card.className = 'watchlist-card';
     const creadorLimpio = (it.creador && it.creador !== 'Desconocido') ? String(it.creador).trim() : '';
     const metaTexto = [creadorLimpio, it.anio].filter(Boolean).join(', ');
+    const admiteLib = typeof admiteLibreriaItem === 'function' && admiteLibreriaItem(it);
+    const enLib = admiteLib && typeof estaEnLibreria === 'function' && estaEnLibreria(it);
+    const btnLibTitle = enLib ? tLang('Quitar de mi librería', 'Remove from my library') : tLang('Tengo este título (fijar en Watchlist)', 'In my library (pin in Watchlist)');
     card.innerHTML = `
       <div class="discover-poster-wrap">
         <img class="watchlist-poster" loading="lazy" src="${it.poster || posterFallbackWl}" onerror="this.onerror=null;this.src='${posterFallbackWl}';" onclick="abrirFichaTecnica('${it.id}')" title="${tLang('Ver ficha técnica', 'View details')}">
@@ -876,6 +879,11 @@ function renderizarVistaWatchlistsDedicada() {
           <button type="button" class="btn-discover-poster-icon btn-discover-wl-icon added" title="${tLang('Quitar de Watchlist', 'Remove from Watchlist')}" aria-label="${tLang('Quitar de Watchlist', 'Remove from Watchlist')}" onclick="event.stopPropagation(); borrarItemWatchlist('${it.id}')">
             <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
           </button>
+          ${admiteLib ? `
+          <button type="button" class="btn-discover-poster-icon btn-discover-library-icon ${enLib ? 'owned' : ''}" title="${btnLibTitle}" aria-label="${btnLibTitle}" onclick="event.stopPropagation(); toggleEnLibreriaPorId('${it.id}', this)">
+            ${getHeroIcon('library-shelf', '', 19)}
+          </button>
+          ` : ''}
           <button type="button" class="btn-discover-poster-icon btn-discover-quick-icon" title="${tLang('Registro rápido', 'Quick log')}" aria-label="${tLang('Registro rápido', 'Quick log')}" onclick="event.stopPropagation(); consumirDesdeWatchlist('${it.id}')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
           </button>
@@ -1058,6 +1066,117 @@ function estaEnWatchlist(it) {
     return t1 === t2 && (!c1 || !c2 || c1 === c2);
   });
 }
+
+function admiteLibreriaItem(it) {
+  if (!it) return false;
+  const cat = String(it.categoria || '').trim();
+  return cat === 'Juegos' || cat === 'Lecturas';
+}
+window.admiteLibreriaItem = admiteLibreriaItem;
+
+function _normClaveLibreria(s) {
+  return String(s || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s*\(\d{4}\)$/, '')
+    .replace(/[^a-z0-9]/g, '');
+}
+
+function _clavesLibreriaItem(it) {
+  if (!it) return [];
+  const cat = String(it.categoria || '').trim() || 'Lecturas';
+  const titles = [it.tituloOriginal, it.titulo, it.tituloIngles, it.subtitulo]
+    .map(_normClaveLibreria)
+    .filter(Boolean);
+  const keys = [];
+  titles.forEach(t => {
+    const k = `${cat}::${t}`;
+    if (!keys.includes(k)) keys.push(k);
+  });
+  return keys;
+}
+
+function estaEnLibreria(it) {
+  if (!admiteLibreriaItem(it)) return false;
+  const lista = (typeof userPrefs !== 'undefined' && userPrefs && Array.isArray(userPrefs.libreriaPendiente))
+    ? userPrefs.libreriaPendiente
+    : [];
+  if (!lista.length) return false;
+  const set = new Set(lista);
+  return _clavesLibreriaItem(it).some(k => set.has(k));
+}
+window.estaEnLibreria = estaEnLibreria;
+
+function _actualizarBotonLibreriaVisual(btnEl, owned) {
+  if (!btnEl) return;
+  btnEl.classList.toggle('owned', Boolean(owned));
+  const lbl = owned
+    ? tLang('Quitar de mi librería', 'Remove from my library')
+    : tLang('Tengo este título (fijar en Watchlist)', 'In my library (pin in Watchlist)');
+  btnEl.title = lbl;
+  btnEl.setAttribute('aria-label', lbl);
+}
+
+function quitarDeLibreriaSilencioso(it) {
+  if (!it || typeof userPrefs === 'undefined' || !userPrefs || !Array.isArray(userPrefs.libreriaPendiente)) return;
+  const claves = new Set(_clavesLibreriaItem(it));
+  if (!claves.size) return;
+  const antes = userPrefs.libreriaPendiente.length;
+  userPrefs.libreriaPendiente = userPrefs.libreriaPendiente.filter(k => !claves.has(k));
+  if (userPrefs.libreriaPendiente.length !== antes && typeof guardarPreferenciasLocales === 'function') {
+    guardarPreferenciasLocales();
+  }
+}
+
+function toggleEnLibreria(it, btnLib = null, btnWl = null) {
+  if (!it || !admiteLibreriaItem(it)) return;
+  if (!estado.userEmail) {
+    _actualizarBotonLibreriaVisual(btnLib, false);
+    abrirModalAuthSupabase('login');
+    return alert(userPrefs.lang === 'en' ? 'Sign in first to save to your Library.' : 'Inicia sesión en tu cuenta primero para guardar en tu Librería.');
+  }
+  if (typeof userPrefs === 'undefined' || !userPrefs) userPrefs = {};
+  if (!Array.isArray(userPrefs.libreriaPendiente)) userPrefs.libreriaPendiente = [];
+
+  const tituloDisplay = it.tituloOriginal || it.titulo || tLang('Sin título', 'Untitled');
+  const claves = _clavesLibreriaItem(it);
+  const yaEsta = claves.some(k => userPrefs.libreriaPendiente.includes(k));
+
+  if (yaEsta) {
+    const setClaves = new Set(claves);
+    userPrefs.libreriaPendiente = userPrefs.libreriaPendiente.filter(k => !setClaves.has(k));
+    if (typeof guardarPreferenciasLocales === 'function') guardarPreferenciasLocales();
+    _actualizarBotonLibreriaVisual(btnLib, false);
+    if (typeof renderizarWatchlist === 'function' && document.getElementById('grid-watchlist-items')) renderizarWatchlist();
+    if (typeof renderizarWatchlistDedicada === 'function' && document.getElementById('grid-watchlist-dedicada')) renderizarWatchlistDedicada();
+    mostrarToastPersonalizado(userPrefs.lang === 'en' ? `"${tituloDisplay}" removed from your library` : `"${tituloDisplay}" quitado de tu librería`);
+    return;
+  }
+
+  if (claves.length) {
+    userPrefs.libreriaPendiente.push(claves[0]);
+    if (typeof guardarPreferenciasLocales === 'function') guardarPreferenciasLocales();
+  }
+  _actualizarBotonLibreriaVisual(btnLib, true);
+
+  if (!estaEnWatchlist(it)) {
+    agregarAWatchlistDirecto(it, btnWl, { silentToast: true });
+    mostrarToastPersonalizado(userPrefs.lang === 'en' ? `"${tituloDisplay}" marked in your library & pinned in Watchlist` : `"${tituloDisplay}" marcado en tu librería y fijado en Watchlist`);
+  } else {
+    if (typeof renderizarWatchlist === 'function' && document.getElementById('grid-watchlist-items')) renderizarWatchlist();
+    if (typeof renderizarWatchlistDedicada === 'function' && document.getElementById('grid-watchlist-dedicada')) renderizarWatchlistDedicada();
+    mostrarToastPersonalizado(userPrefs.lang === 'en' ? `"${tituloDisplay}" pinned to top of Watchlist` : `"${tituloDisplay}" fijado arriba en tu Watchlist`);
+  }
+}
+window.toggleEnLibreria = toggleEnLibreria;
+
+function toggleEnLibreriaPorId(id, btnLib = null) {
+  const it = (estado.watchlist || []).find(w => String(w.id) === String(id));
+  if (!it) return;
+  toggleEnLibreria(it, btnLib, null);
+}
+window.toggleEnLibreriaPorId = toggleEnLibreriaPorId;
 
 const COMICS_FALLBACK_DEFAULT = [
   { categoria: 'Lecturas', subcategoria: 'Cómics', titulo: 'Absolute Batman Vol. 1', tituloOriginal: 'Absolute Batman Vol. 1', tituloIngles: '', creador: 'Scott Snyder, Nick Dragotta', anio: '2025', poster: 'https://covers.openlibrary.org/b/id/15113626-M.jpg', motivo: 'DC Comics • Novedad' },
@@ -2431,9 +2550,13 @@ function renderizarDiscoverVista(forzar = false) {
       const titEn = (it.tituloIngles && it.tituloIngles.toLowerCase() !== titOrig.toLowerCase()) ? it.tituloIngles : '';
       const posterFallback = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='240' fill='%23334155'><rect width='100%' height='100%'/></svg>";
       const yaEnLista = estaEnWatchlist(it);
+      const itemConCat = { ...it, categoria: it.categoria || sec.cat, subcategoria: it.subcategoria || sec.sub };
+      const admiteLib = typeof admiteLibreriaItem === 'function' && admiteLibreriaItem(itemConCat);
+      const yaEnLib = admiteLib && typeof estaEnLibreria === 'function' && estaEnLibreria(itemConCat);
       const creadorLimpio = (it.creador && it.creador !== 'Desconocido') ? String(it.creador).trim() : '';
       const metaTexto = [creadorLimpio, it.anio].filter(Boolean).join(', ');
       const btnWlTitle = yaEnLista ? tLang('En tu Watchlist', 'In your Watchlist') : tLang('Agregar a Watchlist', 'Add to Watchlist');
+      const btnLibTitle = yaEnLib ? tLang('Quitar de mi librería', 'Remove from my library') : tLang('Tengo este título (fijar en Watchlist)', 'In my library (pin in Watchlist)');
       const btnQuickTitle = tLang('Registro rápido', 'Quick log');
 
       card.innerHTML = `
@@ -2443,6 +2566,11 @@ function renderizarDiscoverVista(forzar = false) {
             <button type="button" class="btn-discover-poster-icon btn-discover-wl-icon ${yaEnLista ? 'added' : ''}" title="${btnWlTitle}" aria-label="${btnWlTitle}">
               <svg viewBox="0 0 24 24" fill="${yaEnLista ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
             </button>
+            ${admiteLib ? `
+            <button type="button" class="btn-discover-poster-icon btn-discover-library-icon ${yaEnLib ? 'owned' : ''}" title="${btnLibTitle}" aria-label="${btnLibTitle}">
+              ${getHeroIcon('library-shelf', '', 19)}
+            </button>
+            ` : ''}
           </div>
           <button type="button" class="btn-discover-poster-icon btn-discover-quick-icon" title="${btnQuickTitle}" aria-label="${btnQuickTitle}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
@@ -2458,10 +2586,20 @@ function renderizarDiscoverVista(forzar = false) {
         </div>
       `;
       const btnWl = card.querySelector('.btn-discover-wl-icon');
+      const btnLib = card.querySelector('.btn-discover-library-icon');
       btnWl.onclick = e => {
         e.stopPropagation();
-        agregarAWatchlistDirecto({ ...it, categoria: it.categoria || sec.cat, subcategoria: it.subcategoria || sec.sub }, btnWl);
+        agregarAWatchlistDirecto(itemConCat, btnWl);
+        if (btnLib && !btnWl.classList.contains('added')) {
+          btnLib.classList.remove('owned');
+        }
       };
+      if (btnLib) {
+        btnLib.onclick = e => {
+          e.stopPropagation();
+          toggleEnLibreria(itemConCat, btnLib, btnWl);
+        };
+      }
       const btnQuick = card.querySelector('.btn-discover-quick-icon');
       btnQuick.onclick = e => {
         e.stopPropagation();
@@ -2714,9 +2852,12 @@ function renderizarDiscoverEnCategoria(cat) {
 window.renderizarDiscoverEnCategoria = renderizarDiscoverEnCategoria;
 // --- FUNCIONES WATCHLIST ---
 function obtenerItemsWatchlistActuales() {
-  const sortAlpha = (arr) => [...arr].sort((a, b) =>
-    String(a.titulo || '').localeCompare(String(b.titulo || ''), undefined, { sensitivity: 'base' })
-  );
+  const sortAlpha = (arr) => [...arr].sort((a, b) => {
+    const libA = (typeof estaEnLibreria === 'function' && estaEnLibreria(a)) ? 0 : 1;
+    const libB = (typeof estaEnLibreria === 'function' && estaEnLibreria(b)) ? 0 : 1;
+    if (libA !== libB) return libA - libB;
+    return String(a.titulo || '').localeCompare(String(b.titulo || ''), undefined, { sensitivity: 'base' });
+  });
   if (estado.categoria === 'watchlists') {
     const cat = estado.wlCategoria || 'Peliculas';
     const sub = estado.wlSubcategoria || 'Películas';
@@ -2735,6 +2876,9 @@ items.forEach(it => {
   card.className = 'watchlist-card';
   const creadorLimpio = (it.creador && it.creador !== 'Desconocido') ? String(it.creador).trim() : '';
   const metaTexto = [creadorLimpio, it.anio].filter(Boolean).join(', ');
+  const admiteLib = typeof admiteLibreriaItem === 'function' && admiteLibreriaItem(it);
+  const enLib = admiteLib && typeof estaEnLibreria === 'function' && estaEnLibreria(it);
+  const btnLibTitle = enLib ? tLang('Quitar de mi librería', 'Remove from my library') : tLang('Tengo este título (fijar en Watchlist)', 'In my library (pin in Watchlist)');
   card.innerHTML = `
     <div class="discover-poster-wrap">
       <img class="watchlist-poster" loading="lazy" src="${it.poster || posterFallbackWl2}" onerror="this.onerror=null;this.src='${posterFallbackWl2}';" onclick="abrirFichaTecnica('${it.id}')" title="${tLang('Ver ficha técnica', 'View details')}">
@@ -2742,6 +2886,11 @@ items.forEach(it => {
         <button type="button" class="btn-discover-poster-icon btn-discover-wl-icon added" title="${tLang('Quitar de Watchlist', 'Remove from Watchlist')}" aria-label="${tLang('Quitar de Watchlist', 'Remove from Watchlist')}" onclick="event.stopPropagation(); borrarItemWatchlist('${it.id}')">
           <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
         </button>
+        ${admiteLib ? `
+        <button type="button" class="btn-discover-poster-icon btn-discover-library-icon ${enLib ? 'owned' : ''}" title="${btnLibTitle}" aria-label="${btnLibTitle}" onclick="event.stopPropagation(); toggleEnLibreriaPorId('${it.id}', this)">
+          ${getHeroIcon('library-shelf', '', 19)}
+        </button>
+        ` : ''}
         <button type="button" class="btn-discover-poster-icon btn-discover-quick-icon" title="${tLang('Registro rápido', 'Quick log')}" aria-label="${tLang('Registro rápido', 'Quick log')}" onclick="event.stopPropagation(); consumirDesdeWatchlist('${it.id}')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
         </button>
@@ -2789,7 +2938,7 @@ function _actualizarBotonWatchlistVisual(btnEl, added) {
   }
 }
 
-function agregarAWatchlistDirecto(it, btnEl = null) {
+function agregarAWatchlistDirecto(it, btnEl = null, opts = {}) {
   if (!estado.userEmail) {
     _actualizarBotonWatchlistVisual(btnEl, false);
     abrirModalAuthSupabase('login');
@@ -2799,10 +2948,14 @@ function agregarAWatchlistDirecto(it, btnEl = null) {
   const existente = buscarItemEnWatchlist(it);
   if (existente) {
     _actualizarBotonWatchlistVisual(btnEl, false);
+    quitarDeLibreriaSilencioso(existente);
     estado.watchlist = (estado.watchlist || []).filter(w => String(w.id) !== String(existente.id));
     if (typeof renderizarWatchlist === 'function' && estado.categoria === 'watchlists') renderizarWatchlist();
+    if (typeof renderizarWatchlistDedicada === 'function' && document.getElementById('grid-watchlist-dedicada')) renderizarWatchlistDedicada();
     google.script.run.withSuccessHandler(() => {
-      mostrarToastPersonalizado(userPrefs.lang === 'en' ? `"${existente.titulo}" removed from Watchlist` : `"${existente.titulo}" quitado de tu Watchlist`);
+      if (!opts.silentToast) {
+        mostrarToastPersonalizado(userPrefs.lang === 'en' ? `"${existente.titulo}" removed from Watchlist` : `"${existente.titulo}" quitado de tu Watchlist`);
+      }
       cargarWatchlist();
     }).eliminarDeWatchlist(existente.id, estado.userEmail);
     return;
@@ -2853,7 +3006,9 @@ function agregarAWatchlistDirecto(it, btnEl = null) {
   _actualizarBotonWatchlistVisual(btnEl, true);
   google.script.run.withSuccessHandler(res => {
     if (res?.exito) {
-      mostrarToastPersonalizado(userPrefs.lang === 'en' ? `"${payload.titulo}" added to pending watchlist! ` : `¡"${payload.titulo}" añadido a pendientes en Supabase! `);
+      if (!opts.silentToast) {
+        mostrarToastPersonalizado(userPrefs.lang === 'en' ? `"${payload.titulo}" added to pending watchlist! ` : `¡"${payload.titulo}" añadido a pendientes en Supabase! `);
+      }
       cargarWatchlist();
       _actualizarBotonWatchlistVisual(btnEl, true);
     } else {
@@ -2863,6 +3018,8 @@ function agregarAWatchlistDirecto(it, btnEl = null) {
   }).guardarEnWatchlist(payload, estado.userEmail);
 }
 function borrarItemWatchlist(id) {
+  const item = (estado.watchlist || []).find(w => String(w.id) === String(id));
+  if (item) quitarDeLibreriaSilencioso(item);
   estado.watchlist = (estado.watchlist || []).filter(w => String(w.id) !== String(id));
   if (typeof renderizarWatchlist === 'function' && document.getElementById('grid-watchlist-items')) renderizarWatchlist();
   if (typeof renderizarWatchlistDedicada === 'function' && document.getElementById('grid-watchlist-dedicada')) renderizarWatchlistDedicada();

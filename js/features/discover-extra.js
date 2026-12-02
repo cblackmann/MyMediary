@@ -599,6 +599,9 @@ function abrirColeccionDiscover(col, pushNav = true) {
       const metaText = metaParts.length ? `(${metaParts.join(', ')})` : '';
       const btnWlTitle = yaEnLista ? tLang('Quitar de Watchlist', 'Remove from Watchlist') : tLang('Agregar a Watchlist', 'Add to Watchlist');
       const btnQuickTitle = tLang('Registro rápido', 'Quick log');
+      const admiteLib = typeof admiteLibreriaItem === 'function' && admiteLibreriaItem(itemConCat);
+      const yaEnLib = admiteLib && typeof estaEnLibreria === 'function' && estaEnLibreria(itemConCat);
+      const btnLibTitle = yaEnLib ? tLang('Quitar de mi librería', 'Remove from my library') : tLang('Tengo este título (fijar en Watchlist)', 'In my library (pin in Watchlist)');
 
       const card = document.createElement('div');
       card.className = 'discover-card discover-col-item-card';
@@ -611,6 +614,11 @@ function abrirColeccionDiscover(col, pushNav = true) {
             <button type="button" class="btn-discover-poster-icon btn-discover-wl-icon ${yaEnLista ? 'added' : ''}" title="${btnWlTitle}" aria-label="${btnWlTitle}">
               <svg viewBox="0 0 24 24" fill="${yaEnLista ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
             </button>
+            ${admiteLib ? `
+            <button type="button" class="btn-discover-poster-icon btn-discover-library-icon ${yaEnLib ? 'owned' : ''}" title="${btnLibTitle}" aria-label="${btnLibTitle}">
+              ${getHeroIcon('library-shelf', '', 19)}
+            </button>
+            ` : ''}
           </div>
           <button type="button" class="btn-discover-poster-icon btn-discover-quick-icon ${yaRegistrada ? 'logged' : ''}" title="${btnQuickTitle}" aria-label="${btnQuickTitle}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
@@ -631,11 +639,23 @@ function abrirColeccionDiscover(col, pushNav = true) {
         };
       }
       const btnWl = card.querySelector('.btn-discover-wl-icon');
+      const btnLib = card.querySelector('.btn-discover-library-icon');
       if (btnWl) {
         btnWl.onclick = e => {
           e.stopPropagation();
           if (typeof agregarAWatchlistDirecto === 'function') {
             agregarAWatchlistDirecto(itemConCat, btnWl);
+          }
+          if (btnLib && !btnWl.classList.contains('added')) {
+            btnLib.classList.remove('owned');
+          }
+        };
+      }
+      if (btnLib) {
+        btnLib.onclick = e => {
+          e.stopPropagation();
+          if (typeof toggleEnLibreria === 'function') {
+            toggleEnLibreria(itemConCat, btnLib, btnWl);
           }
         };
       }
