@@ -163,13 +163,13 @@
   <link rel="stylesheet" href="./vendor/flatpickr/flatpickr.dark.min.css">
   <link rel="stylesheet" href="./styles/base.css?v=369">
   <link rel="stylesheet" href="./styles/integrations.css?v=369">
-  <link rel="stylesheet" href="./styles/features.css?v=373">
+  <link rel="stylesheet" href="./styles/features.css?v=374">
   <link rel="stylesheet" href="./styles/modern-ui.css?v=369">
   <link rel="stylesheet" href="./styles/minimalist.css?v=369">
   <link rel="stylesheet" href="./styles/responsive.css?v=365">
   <link rel="stylesheet" href="./styles/themes.css?v=371">
   <link rel="stylesheet" href="./styles/profile-stats.css?v=369">
-  <link rel="stylesheet" href="./styles/calendar.css?v=373">
+  <link rel="stylesheet" href="./styles/calendar.css?v=374">
 </head>
 <body>
 <header class="app-header-integrated">
@@ -355,8 +355,8 @@
 
       <div class="home-discover-section" id="seccion-discover-inicio">
         <div style="display:flex; align-items:center; justify-content:space-between; width:100%; gap:8px; margin-bottom:14px;">
-          <div class="home-clean-title" style="margin:0;">
-            <span data-i18n="nav_discover">Discover</span>
+          <div class="home-clean-title" id="discover-main-section-title" style="margin:0;">
+            Películas en Tendencia y Populares
           </div>
           <button type="button" class="btn-discover-refresh-flat" id="btn-discover-refresh" onclick="recargarDiscoverManual()" title="Explorar nuevos" aria-label="Explorar nuevos" data-i18n-title="btn_discover_explore" data-i18n-aria-label="btn_discover_explore">
             <svg style="width:19px;height:19px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
@@ -1017,7 +1017,7 @@
   <button type="button" class="mobile-nav-btn active" id="m-btn-inicio" onclick="irInicio()" title="Inicio" aria-label="Inicio" data-i18n-title="nav_inicio" data-i18n-aria-label="nav_inicio">
     <span class="icon emoji-dyn"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/></svg></span>
   </button>
-  <button type="button" class="mobile-nav-btn" id="m-btn-discover" onclick="abrirVistaDiscover()" title="Discover" aria-label="Discover" data-i18n-title="nav_discover" data-i18n-aria-label="nav_discover">
+  <button type="button" class="mobile-nav-btn" id="m-btn-discover" onclick="abrirVistaDiscover()" title="Explorar" aria-label="Explorar" data-i18n-title="nav_discover" data-i18n-aria-label="nav_discover">
     <span class="icon emoji-dyn"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg></span>
   </button>
   <button type="button" class="mobile-nav-btn" id="m-btn-listas-ext" onclick="abrirVistaDashboardListas()" title="Listas" aria-label="Listas" data-i18n-title="nav_dashboard_listas" data-i18n-aria-label="nav_dashboard_listas">
@@ -3232,8 +3232,8 @@
   <script defer src="./vendor/flatpickr/flatpickr.min.js"></script>
   <script defer src="./vendor/flatpickr/flatpickr.es.js"></script>
   <script defer src="./js/core/config.js?v=368"></script>
-  <script defer src="./js/i18n/es.js?v=326"></script>
-  <script defer src="./js/i18n/en.js?v=326"></script>
+  <script defer src="./js/i18n/es.js?v=374"></script>
+  <script defer src="./js/i18n/en.js?v=374"></script>
   <script defer src="./js/core/state.js?v=369"></script>
   <script defer src="./js/i18n/i18n.js?v=369"></script>
   <script defer src="./js/core/pwa.js?v=332"></script>
@@ -3251,7 +3251,7 @@
   <script defer src="./js/integrations/lastfm.js"></script>
   <script defer src="./js/integrations/playstation.js?v=368"></script>
   <script defer src="./js/features/navigation.js?v=368"></script>
-  <script defer src="./js/features/catalog.js?v=371"></script>
+  <script defer src="./js/features/catalog.js?v=374"></script>
   <script defer src="./js/features/discover-extra.js?v=369"></script>
   <script defer src="./js/features/calendar.js?v=368"></script>
   <script defer src="./js/main.js?v=330"></script>

@@ -19,7 +19,7 @@ window.MEDIARY_I18N_ES = {
   "nav_perfil": "Perfil",
   "nav_amigos": "Amigos",
   "nav_watchlists": "Mis Watchlists",
-  "nav_discover": "Discover",
+  "nav_discover": "Explorar",
   "home_title": "Inicio",
   "home_subtitle": "Tu centro multimedia personal: registra tus obras, sigue a tus amigos y descubre nuevas recomendaciones.",
   "wl_global_btn": "Ver mis Watchlists y Pendientes",

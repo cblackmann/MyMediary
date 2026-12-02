@@ -19,7 +19,7 @@ window.MEDIARY_I18N_EN = {
   "nav_perfil": "Profile",
   "nav_amigos": "Friends",
   "nav_watchlists": "My Watchlists",
-  "nav_discover": "Discover",
+  "nav_discover": "Explore",
   "home_title": "General Dashboard",
   "home_subtitle": "Exhaustive overview of your habits and favorites",
   "wl_global_btn": "View my Watchlists & Pending Items",

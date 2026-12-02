@@ -1226,6 +1226,7 @@ function abrirVistaDiscover(pushNav = true) {
   if (typeof animarCambioTabVista === 'function') animarCambioTabVista('discover');
   if (typeof renderizarSubcategoriasResumenInicio === 'function') renderizarSubcategoriasResumenInicio();
   actualizarBotonesFiltroDiscoverUI();
+  actualizarPlaceholderBuscadorDiscover();
   if (estado.userEmail && !estado.amigosActividadCargada && (!estado.amigosActividad || !Object.keys(estado.amigosActividad).length)) {
     cargarActividadAmigos();
   }
@@ -1256,6 +1257,18 @@ function formatearMotivoHeroicon(motivo) {
   const iconSvg = (typeof getHeroIcon === 'function') ? getHeroIcon(iconName, '', 12) : '';
   return `${iconSvg} ${txt}`;
 }
+function actualizarPlaceholderBuscadorDiscover() {
+  const inp = document.getElementById('input-search-discover');
+  if (!inp) return;
+  const l = userPrefs.lang || 'es';
+  const cat = estado.discoverIndiceCat || 'Peliculas';
+  const sub = estado.discoverIndiceSub || 'Películas';
+  let subLabel = I18N[l]?.subs?.[sub] || sub || (I18N[l]?.cats?.[cat] || cat);
+  if (cat === 'Musica') {
+    subLabel = l === 'en' ? 'Artists' : 'Artistas';
+  }
+  inp.placeholder = l === 'en' ? `Search ${subLabel}...` : `Buscar ${subLabel}...`;
+}
 function seleccionarIndiceDiscover(cat, sub) {
   estado.discoverIndiceCat = cat;
   estado.discoverIndiceSub = sub;
@@ -1263,11 +1276,9 @@ function seleccionarIndiceDiscover(cat, sub) {
     const match = btn.dataset.dcat === cat && btn.dataset.dsub === sub;
     btn.classList.toggle('active', match);
   });
+  actualizarPlaceholderBuscadorDiscover();
   const inp = document.getElementById('input-search-discover');
   if (inp) {
-    const l = userPrefs.lang || 'es';
-    const subLabel = I18N[l]?.subs?.[sub] || sub || (I18N[l]?.cats?.[cat] || cat);
-    inp.placeholder = l === 'en' ? `Search ${subLabel}...` : `Buscar ${subLabel}...`;
     if (inp.value && inp.value.trim().length >= 2) {
       buscarEnVivoDiscover(inp.value);
     } else {
@@ -2311,15 +2322,15 @@ function renderizarDiscoverVista(forzar = false) {
   if (typeof renderizarColeccionesDiscover === 'function') renderizarColeccionesDiscover();
   box.innerHTML = '';
   const secTitulos = {
-    peliculas: l === 'en' ? '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z"/></svg> Trending & Popular Movies' : '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z"/></svg> Películas en Tendencia y Populares',
-    documentales: l === 'en' ? '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z"/></svg> Featured & Acclaimed Documentaries' : '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z"/></svg> Documentales Destacados y Aclamados',
-    series: l === 'en' ? '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20.25h12m-7.5-3v3m3-3v3m-10.125-3h17.25c.621 0 1.125-.504 1.125-1.125V4.875c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125Z"/></svg> Trending & Acclaimed Series' : '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20.25h12m-7.5-3v3m3-3v3m-10.125-3h17.25c.621 0 1.125-.504 1.125-1.125V4.875c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125Z"/></svg> Series en Tendencia y Aclamadas',
-    docuseries: l === 'en' ? '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z"/></svg> Acclaimed & Popular Docuseries' : '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z"/></svg> Docuseries Aclamadas y Populares',
-    musica: l === 'en' ? '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg> Trending Music & Modern Classics' : '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg> Música en Tendencia y Álbumes Destacados',
-    juegos: l === 'en' ? '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="12" x="2" y="6" rx="6"/><path d="M6 12h4m-2-2v4M15 13h.01M18 11h.01"/></svg> Trending & Acclaimed Games' : '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="12" x="2" y="6" rx="6"/><path d="M6 12h4m-2-2v4M15 13h.01M18 11h.01"/></svg> Juegos en Tendencia y Aclamados',
-    libros: l === 'en' ? '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"/></svg> Bestsellers & Featured Books' : '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"/></svg> Libros Más Leídos y Novedades',
-    comics: l === 'en' ? '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg> Graphic Novels & Comics (Marvel & DC)' : '<svg style="width:14px;height:14px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg> Cómics y Novelas Gráficas (Marvel & DC)',
-    mangas: l === 'en' ? '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.25h18M4.5 8.25h15M7.5 5.25v14.25M16.5 5.25v14.25M5.25 5.25c4.5-1.5 9-1.5 13.5 0"/></svg> Popular & Trending Manga' : '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.25h18M4.5 8.25h15M7.5 5.25v14.25M16.5 5.25v14.25M5.25 5.25c4.5-1.5 9-1.5 13.5 0"/></svg> Mangas Más Leídos y Populares'
+    peliculas: l === 'en' ? 'Trending & Popular Movies' : 'Películas en Tendencia y Populares',
+    documentales: l === 'en' ? 'Featured & Acclaimed Documentaries' : 'Documentales Destacados y Aclamados',
+    series: l === 'en' ? 'Trending & Acclaimed Series' : 'Series en Tendencia y Aclamadas',
+    docuseries: l === 'en' ? 'Acclaimed & Popular Docuseries' : 'Docuseries Aclamadas y Populares',
+    musica: l === 'en' ? 'Trending Music & Modern Classics' : 'Música en Tendencia y Álbumes Destacados',
+    juegos: l === 'en' ? 'Trending & Acclaimed Games' : 'Juegos en Tendencia y Aclamados',
+    libros: l === 'en' ? 'Bestsellers & Featured Books' : 'Libros Más Leídos y Novedades',
+    comics: l === 'en' ? 'Graphic Novels & Comics (Marvel & DC)' : 'Cómics y Novelas Gráficas (Marvel & DC)',
+    mangas: l === 'en' ? 'Popular & Trending Manga' : 'Mangas Más Leídos y Populares'
   };
   const secciones = [
     { key: 'peliculas', titulo: secTitulos.peliculas, cat: 'Peliculas', sub: 'Películas' },
@@ -2386,14 +2397,16 @@ function renderizarDiscoverVista(forzar = false) {
     const secWrapper = document.createElement('div');
     secWrapper.className = 'discover-carousel-wrapper';
 
-    const header = document.createElement('div');
-    header.className = 'discover-carousel-header';
-    header.innerHTML = `
-      <div style="display:flex;align-items:center;gap:10px;">
-        <span class="discover-section-title" style="margin:0;padding:0;">${sec.titulo}</span>
-      </div>
-    `;
-    secWrapper.appendChild(header);
+    if (incluirColecciones) {
+      const mainTitleEl = document.getElementById('discover-main-section-title');
+      if (mainTitleEl) mainTitleEl.textContent = sec.titulo;
+    } else {
+      const header = document.createElement('div');
+      header.className = 'home-clean-section-header';
+      header.style.marginTop = '18px';
+      header.innerHTML = `<div class="home-clean-title" style="margin:0;">${sec.titulo}</div>`;
+      secWrapper.appendChild(header);
+    }
 
     const grid = document.createElement('div');
     grid.className = 'discover-grid-3col';
