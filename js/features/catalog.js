@@ -2091,7 +2091,7 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
                   </div>
                 </div>
               </div>
-              ${enCines ? `<div class="prod-detail-wp-theaters">🎬 ${tLang('Actualmente en cines', 'Currently in theaters')}</div>` : ''}
+              ${enCines ? `<div class="prod-detail-wp-theaters">${tLang('Actualmente en cines', 'Currently in theaters')}</div>` : ''}
               ${subKind ? `<div class="prod-detail-wp-subkind">${esc(subKind)}</div>` : ''}
               ${listToShow.length ? `
                 <div class="prod-detail-wp-row">
@@ -2706,13 +2706,16 @@ function renderizarDiscoverEnCategoria(cat) {
 window.renderizarDiscoverEnCategoria = renderizarDiscoverEnCategoria;
 // --- FUNCIONES WATCHLIST ---
 function obtenerItemsWatchlistActuales() {
+  const sortAlpha = (arr) => [...arr].sort((a, b) =>
+    String(a.titulo || '').localeCompare(String(b.titulo || ''), undefined, { sensitivity: 'base' })
+  );
   if (estado.categoria === 'watchlists') {
     const cat = estado.wlCategoria || 'Peliculas';
     const sub = estado.wlSubcategoria || 'Películas';
-    return (estado.watchlist || []).filter(w => itemPerteneceAWatchlist(w, cat, sub));
+    return sortAlpha((estado.watchlist || []).filter(w => itemPerteneceAWatchlist(w, cat, sub)));
   }
   const c = estado.categoria, s = estado.subcategoria;
-  return (estado.watchlist || []).filter(w => itemPerteneceAWatchlist(w, c, s));
+  return sortAlpha((estado.watchlist || []).filter(w => itemPerteneceAWatchlist(w, c, s)));
 }
 function renderizarWatchlist() { const c = estado.categoria, s = estado.subcategoria; const grid = document.getElementById('grid-watchlist-items'); if (!grid) return; grid.innerHTML = ''; const items = obtenerItemsWatchlistActuales(); const l = userPrefs.lang || 'es';
 const catNom = I18N[l]?.cats?.[c] || CONFIG[c]?.nombre || c; let titNombre = I18N[l]?.subs?.[s] || s; if (s === 'Watchlist') titNombre = `Watchlist: ${catNom}`; const titEl = document.getElementById('titulo-watchlist-nombre'); if (titEl) titEl.textContent = `${titNombre} (${items.length})`; if (!items.length) {
