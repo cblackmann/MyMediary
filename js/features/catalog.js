@@ -1352,14 +1352,7 @@ function mostrarResultadosBuscadorDiscover(items) {
     d.className = 'result-item';
     const crVal = (typeof esCreadorValido === 'function' ? esCreadorValido(it.creador, cat, sub) : it.creador) ? String(it.creador).trim() : '';
     const metaCr = [crVal, it.anio ? '(' + it.anio + ')' : ''].filter(Boolean).join(' ');
-    d.innerHTML = `<img class="result-thumb" loading="lazy" src="${it.poster||'data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'45\' height=\'65\' fill=\'%23334155\'><rect width=\'100%\' height=\'100%\'/></svg>'}" onerror="this.onerror=null;this.src='data:image/svg+xml,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'45\\' height=\\'65\\' fill=\\'%23334155\\'><rect width=\\'100%\\' height=\\'100%\\'/></svg>'"><div style="flex:1;"><div style="font-weight:600;">${it.tituloOriginal || it.titulo || ''}</div>${it.tituloIngles ? `<div style="font-size:.78rem; color:var(--muted); font-style:italic;">(${it.tituloIngles})</div>` : ''}<div style="font-size:.8rem; color:var(--muted);">${metaCr}</div>${obtenerBadgeAmigoActividad(it.tituloOriginal || it.titulo, cat)}</div><button type="button" class="btn-wl-play btn-item-add-wl" style="max-width:90px;">${tLang('+ Lista', '+ List')}</button>`;
-    const btn = d.querySelector('.btn-item-add-wl');
-    if (btn) {
-      btn.onclick = e => {
-        e.stopPropagation();
-        agregarAWatchlistDirecto(itemConCat, btn);
-      };
-    }
+    d.innerHTML = `<img class="result-thumb" loading="lazy" src="${it.poster||'data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'45\' height=\'65\' fill=\'%23334155\'><rect width=\'100%\' height=\'100%\'/></svg>'}" onerror="this.onerror=null;this.src='data:image/svg+xml,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'45\\' height=\\'65\\' fill=\\'%23334155\\'><rect width=\\'100%\\' height=\\'100%\\'/></svg>'"><div style="flex:1;"><div style="font-weight:600;">${it.tituloOriginal || it.titulo || ''}</div>${it.tituloIngles ? `<div style="font-size:.78rem; color:var(--muted); font-style:italic;">(${it.tituloIngles})</div>` : ''}<div style="font-size:.8rem; color:var(--muted);">${metaCr}</div>${obtenerBadgeAmigoActividad(it.tituloOriginal || it.titulo, cat)}</div>`;
     d.onclick = e => {
       e.stopPropagation();
       res.style.display = 'none';

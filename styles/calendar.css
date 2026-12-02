@@ -4141,7 +4141,7 @@ h1, h2, h3, h4,
    ============================================================ */
 html .home-indice-carousel {
   column-gap: 12px !important;
-  row-gap: 38px !important;
+  row-gap: 44px !important;
   padding: 2px 2px 2px !important;
 }
 
@@ -4350,7 +4350,7 @@ html .all-watchlists-bar .wl-cat-pill.active::after {
 @media (max-width: 768px) {
   html .home-indice-carousel {
     column-gap: 10px !important;
-    row-gap: 32px !important;
+    row-gap: 38px !important;
   }
   html .home-indice-btn {
     min-width: 54px !important;
@@ -4418,6 +4418,92 @@ html .all-watchlists-bar .wl-cat-pill.active::after {
     row-gap: 10px !important;
   }
 }
+
+/* ============================================================
+   OCULTAR TODAS LAS BARRAS DE SCROLL HORIZONTAL EN CARRUSELES
+   Y AGREGAR DIFUMINADO EN BORDES
+   ============================================================ */
+.home-en-progreso-carousel,
+.home-indice-carousel,
+.home-live-carousel,
+.home-friend-feed-scroll,
+.home-friend-songs-scroll,
+.discover-carousel-track,
+.discover-collections-grid,
+.all-watchlists-bar,
+.subtabs,
+.subtabs-flat-bar,
+.discover-filter-bar,
+.prod-detail-season-tabs,
+.cal-calendars-bar {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+.home-en-progreso-carousel::-webkit-scrollbar,
+.home-indice-carousel::-webkit-scrollbar,
+.home-live-carousel::-webkit-scrollbar,
+.home-friend-feed-scroll::-webkit-scrollbar,
+.home-friend-songs-scroll::-webkit-scrollbar,
+.discover-carousel-track::-webkit-scrollbar,
+.discover-collections-grid::-webkit-scrollbar,
+.all-watchlists-bar::-webkit-scrollbar,
+.subtabs::-webkit-scrollbar,
+.subtabs-flat-bar::-webkit-scrollbar,
+.discover-filter-bar::-webkit-scrollbar,
+.prod-detail-season-tabs::-webkit-scrollbar,
+.cal-calendars-bar::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+/* Difuminado horizontal en carruseles para elementos que no entran completos */
+.discover-carousel-track,
+.home-live-carousel,
+.home-friend-feed-scroll,
+.home-friend-songs-scroll,
+.all-watchlists-bar,
+.discover-collections-grid {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 28px), transparent 100%);
+  padding-right: 22px !important;
+}
+
+@media (max-width: 768px) {
+  .home-en-progreso-carousel,
+  .home-indice-carousel {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 28px), transparent 100%);
+    padding-right: 22px !important;
+  }
+}
+
+/* ============================================================
+   DIFUMINADO GLOBAL AL HACER SCROLL VERTICAL
+   ============================================================ */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  z-index: 950;
+}
+
+body::before {
+  top: 0;
+  height: 18px;
+  background: linear-gradient(to bottom, var(--bg) 0%, transparent 100%);
+}
+
+body::after {
+  bottom: 0;
+  height: 32px;
+  background: linear-gradient(to top, var(--bg) 0%, transparent 100%);
+}
+
 
 
 

@@ -361,6 +361,11 @@ function inicializarManejoBotonAtras() {
       } finally {
         isHandlingPopState = false;
       }
+      if (typeof actualizarBarraNavegacionMovil === 'function') {
+        actualizarBarraNavegacionMovil('m-btn-inicio');
+        requestAnimationFrame(() => actualizarBarraNavegacionMovil('m-btn-inicio'));
+      }
+      if (typeof actualizarNavWebActiva === 'function') actualizarNavWebActiva();
       return;
     }
 
@@ -1431,6 +1436,9 @@ function cambiarCat(cat, subDestino = null, pushNav = true) {
   if (subDestino && esSubcategoriaWatchlist(subDestino)) {
     return (typeof abrirMenuWatchlistGlobal === 'function' ? abrirMenuWatchlistGlobal(pushNav, cat, subDestino) : null);
   }
+  if (pushNav && CONFIG[cat] && estado.categoria && !CONFIG[estado.categoria]) {
+    window._catReturnView = estado.categoria;
+  }
   if (pushNav) registrarNavegacionApp(cat);
   resetearBuscadoresYFormularios();
   estado.categoria = cat;
@@ -1647,11 +1655,13 @@ if (targetBack) {
   btnBackListas.innerHTML = `<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>`;
   btnBackListas.onclick = () => {
     const vCat = document.getElementById('vista-categoria');
-    const vList = document.getElementById('vista-listas-extendida');
+    const goInicio = window._catReturnView === 'inicio';
+    const vDest = document.getElementById(goInicio ? 'vista-inicio' : 'vista-listas-extendida');
+    const fnDest = goInicio ? () => irInicio() : () => abrirVistaDashboardListas();
     if (typeof animarSalidaVistaAtras === 'function') {
-      animarSalidaVistaAtras(vCat, () => abrirVistaDashboardListas(), vList);
+      animarSalidaVistaAtras(vCat, fnDest, vDest);
     } else {
-      abrirVistaDashboardListas();
+      fnDest();
     }
   };
   targetBack.appendChild(btnBackListas);
