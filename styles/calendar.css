@@ -2254,11 +2254,20 @@ html[data-app-theme="minimalist"] #mobile-bottom-nav.mobile-bottom-nav {
 /* ============================================================
    FUENTE FIJA PARA EL TÍTULO MEDIARY
    ============================================================ */
+html header.app-header-integrated {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 22px) !important;
+  padding-bottom: 16px !important;
+  min-height: 64px !important;
+}
+
 html .app-header-integrated .header-brand-text,
 html[data-app-theme="minimalist"] .app-header-integrated .header-brand-text {
   font-family: 'Fraunces', Georgia, serif !important;
   font-weight: 700 !important;
   letter-spacing: -0.02em !important;
+  line-height: 1.24 !important;
+  padding: 2px 6px !important;
+  display: inline-block;
 }
 
 /* ============================================================
