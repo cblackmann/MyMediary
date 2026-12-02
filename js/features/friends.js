@@ -2573,7 +2573,8 @@ function renderizarListaAmigos(amigos) {
     contenedor.innerHTML = `<div style="color:var(--muted);font-size:0.88rem;padding:20px 0;text-align:center;">${l === 'en' ? 'You have no friends added yet. Share your ID so they can add you!' : 'No tienes amigos agregados aún. ¡Comparte tu ID para que te agreguen!'}</div>`;
     return;
   }
-  contenedor.innerHTML = amigos.map(a => {
+  const amigosOrdenados = [...amigos].sort((a, b) => String(a.nickname || '').localeCompare(String(b.nickname || ''), undefined, { sensitivity: 'base' }));
+  contenedor.innerHTML = amigosOrdenados.map(a => {
     const isImg = a.avatar && (a.avatar.startsWith('http') || a.avatar.startsWith('data:'));
     const avatarHtml = isImg
       ? `<img loading="lazy" decoding="async" src="${a.avatar}" alt="${a.nickname}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
@@ -2611,15 +2612,14 @@ function renderizarListaAmigos(amigos) {
           </div>
 
           <div class="amigo-card-avg-badge" title="${l === 'en' ? 'Average Rating' : 'Calificación Promedio'}">
-            <span class="amigo-card-avg-star">${getHeroIcon('star', '', 13)}</span>
+            <span class="amigo-card-avg-star">${getHeroIcon('star', '', 14)}</span>
             <span class="amigo-card-avg-val">${avgRating}</span>
           </div>
         </div>
 
         <div class="amigo-card-footer">
-          <button type="button" class="btn-today-pill amigo-card-regs-btn" onclick="abrirModalRegistrosAmigo('${emailEscaped}', '${nickEscaped}')" title="${l === 'en' ? 'View friend records' : 'Ver registros de ' + nickEscaped}">
-            <span>${getHeroIcon('book-open', '', 15)}</span>
-            <span>${l === 'en' ? `View Records (${totalRegs})` : `Ver Registros (${totalRegs})`}</span>
+          <button type="button" class="amigo-card-regs-icon-btn" onclick="abrirModalRegistrosAmigo('${emailEscaped}', '${nickEscaped}')" title="${l === 'en' ? `View Records (${totalRegs})` : `Ver Registros (${totalRegs})`}" aria-label="${l === 'en' ? `View Records (${totalRegs})` : `Ver Registros (${totalRegs})`}">
+            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M12 5.9 12.97 8.17 15.42 8.39 13.57 10.01 14.12 12.41 12 11.15 9.88 12.41 10.43 10.01 8.58 8.39 11.03 8.17 12 5.9Z"/></svg>
           </button>
         </div>
       </div>
