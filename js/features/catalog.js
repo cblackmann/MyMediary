@@ -4575,7 +4575,8 @@ l.forEach(reg => {
     : (infoI && (infoF ? (infoI.clave !== infoF.clave) : (infoI.clave !== mesData.clave)));
   const cuadroI = renderizarCuadroFecha(infoI, inicioMesDistinto, mesAnioFin);
   const cuadroF = renderizarCuadroFecha(infoF, inicioMesDistinto, infoI ? infoI.anio : mesAnioFin);
-  const cuadroPendienteHtml = `<div class="m-date-box m-date-box-pending" title="${escAttr ? escAttr(obtenerTextoEnProgreso(c, s) || tLang('En proceso', 'In progress')) : (obtenerTextoEnProgreso(c, s) || tLang('En proceso', 'In progress'))}"><span class="m-date-box-pending-icon">${getHeroIcon('clock', '', 16)}</span></div>`;
+  const cuadroPendienteTitle = String(obtenerTextoEnProgreso(c, s) || tLang('En proceso', 'In progress')).replace(/"/g, '&quot;');
+  const cuadroPendienteHtml = `<div class="m-date-box m-date-box-pending" title="${cuadroPendienteTitle}"><span class="m-date-box-pending-icon">${getHeroIcon('clock', '', 16)}</span></div>`;
   const arrowUpSvg = `<span class="m-date-arrow-vert" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m0 0-5 5m5-5 5 5"/></svg></span>`;
   const arrowDownSvg = `<span class="m-date-arrow-vert" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m0 0 5-5m-5 5-5-5"/></svg></span>`;
   const endBoxHtml = enProg ? cuadroPendienteHtml : cuadroF;
