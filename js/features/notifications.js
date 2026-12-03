@@ -544,17 +544,49 @@ async function verificarLikesRecibidosEnNube() {
   if (!estado.userEmail) return;
   try {
     const rows = await sbFetch_('perfiles?user_email=eq.' + encodeURIComponent(normEm_(estado.userEmail)) + '&select=preferencias', 'GET').catch(() => []);
-    if (rows && rows.length > 0 && rows[0].preferencias) {
-      const p = rows[0].preferencias;
-      if (p.likes_recibidos) {
-        if (!perfilUsuario.preferencias) perfilUsuario.preferencias = {};
-        perfilUsuario.preferencias.likes_recibidos = p.likes_recibidos;
-        guardarPerfilLocal();
-        const prefs = obtenerPreferenciasNotificaciones();
-        if (prefs && prefs.likesAmigos) {
-          verificarNuevosLikesRecibidos(p.likes_recibidos);
+    let prefsObj = (rows && rows.length > 0 && rows[0].preferencias) ? rows[0].preferencias : {};
+    if (typeof prefsObj === 'string') {
+      try { prefsObj = JSON.parse(prefsObj); } catch (e) { prefsObj = {}; }
+    }
+    const likesRec = Object.assign({}, prefsObj.likes_recibidos || {});
+    const amigosEmails = Array.isArray(prefsObj.amigos) ? prefsObj.amigos : (Array.isArray(perfilUsuario?.preferencias?.amigos) ? perfilUsuario.preferencias.amigos : []);
+    const misRegIds = new Set((estado.registros || []).map(r => String(r.id)));
+
+    if (amigosEmails.length > 0 && misRegIds.size > 0) {
+      const aRowsList = await Promise.all(
+        amigosEmails.map(aEm => sbFetch_('perfiles?user_email=eq.' + encodeURIComponent(normEm_(aEm)) + '&select=user_email,preferencias', 'GET').catch(() => []))
+      );
+      aRowsList.forEach((aRows, idx) => {
+        const aEm = normEm_(amigosEmails[idx]);
+        if (!aRows || !aRows.length) return;
+        let aPrefs = aRows[0].preferencias || {};
+        if (typeof aPrefs === 'string') {
+          try { aPrefs = JSON.parse(aPrefs); } catch (e) { aPrefs = {}; }
         }
-      }
+        const dados = Array.isArray(aPrefs.likes_dados) ? new Set(aPrefs.likes_dados.map(String)) : new Set();
+        misRegIds.forEach(regId => {
+          const cur = Array.isArray(likesRec[regId]) ? likesRec[regId].map(e => String(e).toLowerCase()) : [];
+          if (dados.has(regId)) {
+            if (!cur.includes(aEm)) cur.push(aEm);
+            likesRec[regId] = cur;
+          } else if (cur.includes(aEm)) {
+            const next = cur.filter(e => e !== aEm);
+            if (next.length) likesRec[regId] = next;
+            else delete likesRec[regId];
+          }
+        });
+      });
+    }
+
+    if (!perfilUsuario.preferencias) perfilUsuario.preferencias = {};
+    perfilUsuario.preferencias.likes_recibidos = likesRec;
+    guardarPerfilLocal();
+    const prefs = obtenerPreferenciasNotificaciones();
+    if (prefs && prefs.likesAmigos) {
+      verificarNuevosLikesRecibidos(likesRec);
+    }
+    if (typeof filtrarYMostrarHistorial === 'function' && document.getElementById('vista-categoria')?.style.display !== 'none') {
+      filtrarYMostrarHistorial();
     }
   } catch (e) {}
 }

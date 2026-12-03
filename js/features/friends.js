@@ -628,21 +628,39 @@ async function toggleLikeResenaAmigo(regId, amigoEmail, btnEl) {
   }
 
   if (amigoEmail && miEmail && typeof sbFetch_ === 'function') {
+    const amigoEmNorm = (typeof normEm_ === 'function') ? normEm_(amigoEmail) : String(amigoEmail || '').trim().toLowerCase();
     try {
-      const pRows = await sbFetch_('perfiles?user_email=eq.' + encodeURIComponent(amigoEmail) + '&select=*', 'GET').catch(() => []);
+      if (typeof estado !== 'undefined' && Array.isArray(estado.amigosFeedCache)) {
+        estado.amigosFeedCache.forEach(it => {
+          if (it && String(it.id) === idStr) {
+            let arr = Array.isArray(it.likes) ? [...it.likes] : [];
+            if (ahoraLikeado) {
+              if (!arr.includes(miEmail)) arr.push(miEmail);
+            } else {
+              arr = arr.filter(e => String(e).toLowerCase() !== miEmail);
+            }
+            it.likes = arr;
+          }
+        });
+      }
+      const pRows = await sbFetch_('perfiles?user_email=eq.' + encodeURIComponent(amigoEmNorm) + '&select=*', 'GET').catch(() => []);
       if (pRows && pRows.length > 0) {
         const amigoP = pRows[0];
-        const amigoPrefs = amigoP.preferencias || {};
+        let amigoPrefs = amigoP.preferencias || {};
+        if (typeof amigoPrefs === 'string') {
+          try { amigoPrefs = JSON.parse(amigoPrefs); } catch (e) { amigoPrefs = {}; }
+        }
+        if (!amigoPrefs || typeof amigoPrefs !== 'object') amigoPrefs = {};
         if (!amigoPrefs.likes_recibidos) amigoPrefs.likes_recibidos = {};
         let listaQuien = amigoPrefs.likes_recibidos[idStr] || [];
         if (!Array.isArray(listaQuien)) listaQuien = [];
         if (ahoraLikeado) {
-          if (!listaQuien.includes(miEmail)) listaQuien.push(miEmail);
+          if (!listaQuien.some(e => String(e).toLowerCase() === miEmail)) listaQuien.push(miEmail);
         } else {
-          listaQuien = listaQuien.filter(e => e !== miEmail);
+          listaQuien = listaQuien.filter(e => String(e).toLowerCase() !== miEmail);
         }
         amigoPrefs.likes_recibidos[idStr] = listaQuien;
-        sbFetch_('perfiles?user_email=eq.' + encodeURIComponent(amigoEmail), 'PATCH', {
+        await sbFetch_('perfiles?user_email=eq.' + encodeURIComponent(amigoEmNorm), 'PATCH', {
           preferencias: amigoPrefs,
           updated_at: new Date().toISOString()
         }).catch(() => {});

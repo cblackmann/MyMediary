@@ -2296,12 +2296,43 @@ async obtenerFeedAmigos(userEmail, limite = 100) {
     );
 
     const amigosMap = {};
+    const misRegIdsSet = new Set((typeof estado !== 'undefined' && Array.isArray(estado.registros) ? estado.registros : []).map(r => String(r.id)));
+    const likesRecSync = (typeof perfilUsuario !== 'undefined' && perfilUsuario?.preferencias?.likes_recibidos)
+      ? Object.assign({}, perfilUsuario.preferencias.likes_recibidos)
+      : {};
+    let huboCambioLikesRec = false;
     pRowsList.forEach((rows, idx) => {
       const aEmail = amigosEmails[idx];
+      const aEmailNorm = normEm_(aEmail);
       if (rows && rows.length > 0) {
         amigosMap[aEmail] = rows[0];
+        let aPrefs = rows[0].preferencias || {};
+        if (typeof aPrefs === 'string') {
+          try { aPrefs = JSON.parse(aPrefs); } catch (e) { aPrefs = {}; }
+        }
+        if (misRegIdsSet.size > 0 && Array.isArray(aPrefs.likes_dados)) {
+          const dados = new Set(aPrefs.likes_dados.map(String));
+          misRegIdsSet.forEach(regId => {
+            const cur = Array.isArray(likesRecSync[regId]) ? likesRecSync[regId].map(e => String(e).toLowerCase()) : [];
+            if (dados.has(regId) && !cur.includes(aEmailNorm)) {
+              cur.push(aEmailNorm);
+              likesRecSync[regId] = cur;
+              huboCambioLikesRec = true;
+            } else if (!dados.has(regId) && cur.includes(aEmailNorm)) {
+              const next = cur.filter(e => e !== aEmailNorm);
+              if (next.length) likesRecSync[regId] = next;
+              else delete likesRecSync[regId];
+              huboCambioLikesRec = true;
+            }
+          });
+        }
       }
     });
+    if (huboCambioLikesRec && typeof perfilUsuario !== 'undefined' && perfilUsuario) {
+      if (!perfilUsuario.preferencias) perfilUsuario.preferencias = {};
+      perfilUsuario.preferencias.likes_recibidos = likesRecSync;
+      if (typeof guardarPerfilLocal === 'function') guardarPerfilLocal();
+    }
 
     const feedPromises = amigosEmails.map(async aEmail => {
       const p = amigosMap[aEmail];

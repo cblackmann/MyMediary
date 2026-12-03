@@ -4451,21 +4451,25 @@ function generarBadgeLikesResenaHtml(regId) {
   const resolveFn = (typeof obtenerDatosAmigoPorEmail === 'function')
     ? obtenerDatosAmigoPorEmail
     : (em => ({ nickname: em.split('@')[0], avatar: '🦊', email: em }));
-  const amigos = lista.map(em => resolveFn(em));
+  const amigos = lista.map(em => resolveFn(em)).filter(Boolean);
   if (!amigos.length) return '';
-  const primerAmigo = amigos[0];
   const l = userPrefs.lang || 'es';
   const tooltip = amigos.length === 1
-    ? (l === 'en' ? `${primerAmigo.nickname} liked your review` : `A ${primerAmigo.nickname} le ha gustado tu reseña`)
+    ? (l === 'en' ? `${amigos[0].nickname} liked your review` : `A ${amigos[0].nickname} le ha gustado tu reseña`)
     : (l === 'en' ? `${amigos.map(a => a.nickname).join(', ')} liked your review` : `A ${amigos.map(a => a.nickname).join(', ')} les ha gustado tu reseña`);
 
-  const avatarContent = (primerAmigo.avatar && (primerAmigo.avatar.startsWith('http') || primerAmigo.avatar.startsWith('data:')))
-    ? `<img src="${primerAmigo.avatar}" alt="${primerAmigo.nickname}" class="review-like-avatar-img">`
-    : `<span class="review-like-avatar-emoji">${primerAmigo.avatar || '🦊'}</span>`;
+  const visibles = amigos.slice(0, 4);
+  const countClass = visibles.length > 1 ? ` review-like-cycle-${visibles.length}` : '';
+  const bubblesHtml = visibles.map((am, idx) => {
+    const isImg = am.avatar && (am.avatar.startsWith('http') || am.avatar.startsWith('data:'));
+    const avHtml = isImg
+      ? `<img src="${am.avatar}" alt="${am.nickname}" class="review-like-avatar-img">`
+      : `<span class="review-like-avatar-emoji">${am.avatar || '🦊'}</span>`;
+    const delayStyle = visibles.length > 1 ? ` style="animation-delay:${(idx * 2.4).toFixed(1)}s;"` : '';
+    return `<span class="review-like-bubble-item"${delayStyle}>${avHtml}</span>`;
+  }).join('');
 
-  const extraCount = amigos.length > 1 ? `<span class="review-like-extra-count">+${amigos.length - 1}</span>` : '';
-
-  return ` <span class="review-like-avatar-badge" onclick="event.stopPropagation(); mostrarCuadroLikeAmigo('${regId}', event)" title="${tooltip}" aria-label="${tooltip}"><span class="review-like-avatar-inner">${avatarContent}<span class="review-like-heart-pin">${getHeroIcon('heart', '', 10)}</span></span>${extraCount}</span>`;
+  return `<span class="review-like-avatar-badge${countClass}" onclick="event.stopPropagation(); mostrarCuadroLikeAmigo('${regId}', event)" title="${tooltip}" aria-label="${tooltip}"><span class="review-like-avatar-inner">${bubblesHtml}<span class="review-like-heart-pin"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z"/></svg></span></span></span>`;
 }
 window.generarBadgeLikesResenaHtml = generarBadgeLikesResenaHtml;
 
@@ -4539,7 +4543,9 @@ l.forEach(reg => {
   const com = enProg
     ? `<span style="color:var(--muted); font-size:0.8rem; font-style:italic; display:inline-flex; align-items:center; gap:4px;">${getHeroIcon('clock', '', 12)} ${userPrefs.lang === 'en' ? 'Pending' : 'Pendiente'}</span>`
     : (reg.comentario ? `"${reg.comentario}"` : '<span style="color:var(--border)">—</span>');
-  const badgeRwHtml = reg.esRewatch ? `<span class="badge-rewatch">${getHeroIcon('rewatch', '', 13)} ${t('badge_rewatch')}</span>` : '';
+  const iconRwHtml = reg.esRewatch
+    ? `<span class="history-rewatch-icon" title="${t('badge_rewatch')}" aria-label="${t('badge_rewatch')}">${getHeroIcon('rewatch', '', 14)}</span>`
+    : '';
   const fFDisplay = enProg
     ? `<span class="badge-en-progreso" style="background:rgba(56,189,248,0.12); color:var(--accent); font-weight:700; padding:2px 8px; border-radius:2px; font-size:0.75rem; border:1px solid rgba(56,189,248,0.3); white-space:nowrap;display:inline-flex;align-items:center;gap:3px;">${getHeroIcon('clock', '', 12)} ${obtenerTextoEnProgreso(c, s) || tLang('Aún viendo', 'Still watching')}</span>`
     : fF;
@@ -4582,13 +4588,13 @@ l.forEach(reg => {
   const tEliminarReg = tLang('Eliminar registro', 'Delete record');
   const tEliminarShort = tLang('Eliminar', 'Delete');
   const badgeLikesHtml = generarBadgeLikesResenaHtml(reg.id);
-  tr.innerHTML = ` ${r ? `<td><div class="editable-cell col-fecha" onclick="abrirEditorFecha('${reg.id}')" title="${fI}">${cuadroI}</div></td><td><div class="editable-cell col-fecha" onclick="abrirEditorFecha('${reg.id}')" title="${fF}">${enProg ? fFDisplay : cuadroF}</div></td>` : `<td><div class="editable-cell col-fecha" onclick="abrirEditorFecha('${reg.id}')" title="${fI}">${cuadroI}</div></td>`} ${isJ ? `<td><div class="editable-cell col-horas" onclick="abrirEditorHoras('${reg.id}')">${reg.horas || '—'}</div></td>` : ''} <td><div class="col-titulo-wrapper clickable-title" title="${tVerFichaFull}" onclick="abrirFichaTecnica('${reg.id}')"><img class="col-thumb" loading="lazy" decoding="async" src="${optimizarUrlPoster(reg.poster, 'thumb')||'data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'36\' height=\'50\' fill=\'%23334155\'><rect width=\'100%\' height=\'100%\'/></svg>'}"><div><div class="col-main-title">${reg.titulo}${badgeRwHtml}</div>${titEnDesktopHtml}<div class="col-sub-meta">${meta}</div></div></div></td> <td><div class="editable-cell" onclick="abrirEditorCalificacion('${reg.id}')">${stars}</div></td> <td><div class="editable-cell col-comment" onclick="abrirEditorComentario('${reg.id}')">${com}${badgeLikesHtml}</div></td> <td style="text-align:center; white-space:nowrap;">${enProg ? `<button type="button" class="btn-delete" onclick="event.stopPropagation(); abrirModalTerminarObra('${reg.id}')" title="${userPrefs.lang === 'en' ? 'Mark as finished & review' : 'Completar y calificar obra'}" aria-label="${userPrefs.lang === 'en' ? 'Finish' : 'Terminar'}" style="margin-right:6px; color:#10b981;">${getHeroIcon('check-circle', '', 16)}</button>` : ''}<button type="button" class="btn-delete" title="${tEditarFull}" style="margin-right:6px; color:var(--accent);" onclick="abrirEditorRegistroCompleto('${reg.id}')"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/></svg></button><button type="button" class="btn-delete" title="${tEliminarReg}" onclick="confirmarEliminar('${reg.id}')"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6l12 12"/></svg></button></td>`;
+  tr.innerHTML = ` ${r ? `<td><div class="editable-cell col-fecha" onclick="abrirEditorFecha('${reg.id}')" title="${fI}">${cuadroI}</div></td><td><div class="editable-cell col-fecha" onclick="abrirEditorFecha('${reg.id}')" title="${fF}">${enProg ? fFDisplay : cuadroF}</div></td>` : `<td><div class="editable-cell col-fecha" onclick="abrirEditorFecha('${reg.id}')" title="${fI}">${cuadroI}</div></td>`} ${isJ ? `<td><div class="editable-cell col-horas" onclick="abrirEditorHoras('${reg.id}')">${reg.horas || '—'}</div></td>` : ''} <td><div class="col-titulo-wrapper clickable-title" title="${tVerFichaFull}" onclick="abrirFichaTecnica('${reg.id}')"><img class="col-thumb" loading="lazy" decoding="async" src="${optimizarUrlPoster(reg.poster, 'thumb')||'data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'36\' height=\'50\' fill=\'%23334155\'><rect width=\'100%\' height=\'100%\'/></svg>'}"><div><div class="col-main-title">${reg.titulo}${iconRwHtml}</div>${titEnDesktopHtml}<div class="col-sub-meta">${meta}</div></div></div></td> <td><div class="editable-cell" onclick="abrirEditorCalificacion('${reg.id}')">${stars}</div></td> <td><div class="editable-cell col-comment" onclick="abrirEditorComentario('${reg.id}')">${com}</div></td> <td style="text-align:center; white-space:nowrap;">${enProg ? `<button type="button" class="btn-delete" onclick="event.stopPropagation(); abrirModalTerminarObra('${reg.id}')" title="${userPrefs.lang === 'en' ? 'Mark as finished & review' : 'Completar y calificar obra'}" aria-label="${userPrefs.lang === 'en' ? 'Finish' : 'Terminar'}" style="margin-right:6px; color:#10b981;">${getHeroIcon('check-circle', '', 16)}</button>` : ''}<button type="button" class="btn-delete" title="${tEditarFull}" style="margin-right:6px; color:var(--accent);" onclick="abrirEditorRegistroCompleto('${reg.id}')"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/></svg></button><button type="button" class="btn-delete" title="${tEliminarReg}" onclick="confirmarEliminar('${reg.id}')"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6l12 12"/></svg></button>${badgeLikesHtml ? `<div style="margin-top:4px; display:flex; justify-content:center;">${badgeLikesHtml}</div>` : ''}</td>`;
   tbFrag.appendChild(tr);
 
   const m = document.createElement('div'); m.className = 'mobile-history-card'; m.id = `card-${reg.id}`;
   const tieneHoras = (isJ || reg.categoria === 'Juegos' || reg.horas) && reg.horas && reg.horas !== '—' && reg.horas !== '0' && String(reg.horas).trim() !== '';
   const horasHtml = tieneHoras
-    ? `<div class="m-card-horas editable-cell" onclick="abrirEditorHoras('${reg.id}')" title="${tLang('Editar horas', 'Edit hours')}"><span class="emoji-dyn">${getHeroIcon('clock', '', 12)} </span>${reg.horas}</div>`
+    ? `<span class="m-card-horas editable-cell" onclick="abrirEditorHoras('${reg.id}')" title="${tLang('Editar horas', 'Edit hours')}">${reg.horas}</span>`
     : '';
 
   m.innerHTML = `
@@ -4596,23 +4602,23 @@ l.forEach(reg => {
       <button type="button" class="m-card-btn-action btn-m-delete" title="${tEliminarShort}" onclick="confirmarEliminar('${reg.id}')"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6l12 12"/></svg></button>
       <button type="button" class="m-card-btn-action btn-m-edit" title="${tEditarFull}" onclick="abrirEditorRegistroCompleto('${reg.id}')"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/></svg></button>
       ${enProg ? `<button type="button" class="m-card-btn-action btn-m-finish" title="${userPrefs.lang === 'en' ? 'Mark as finished & review' : 'Completar y calificar obra'}" aria-label="${userPrefs.lang === 'en' ? 'Finish' : 'Terminar'}" onclick="event.stopPropagation(); abrirModalTerminarObra('${reg.id}')">${getHeroIcon('check-circle', '', 15)}</button>` : ''}
+      ${badgeLikesHtml}
     </div>
     <div class="m-card-top">
       <img class="m-card-thumb" loading="lazy" decoding="async" style="cursor:pointer;" title="${tVerFicha}" onclick="abrirFichaTecnica('${reg.id}')" src="${optimizarUrlPoster(reg.poster, 'thumb')||'data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'50\' height=\'72\' fill=\'%23334155\'><rect width=\'100%\' height=\'100%\'/></svg>'}">
       <div class="m-card-info">
-        <div class="m-card-title" title="${tVerFicha}" onclick="abrirFichaTecnica('${reg.id}')">${reg.titulo}</div>
+        <div class="m-card-title" title="${tVerFicha}" onclick="abrirFichaTecnica('${reg.id}')">${reg.titulo}${iconRwHtml}</div>
         ${titEnMobileHtml}
         ${meta ? `<div class="m-card-meta">${meta}</div>` : ''}
         <div class="m-card-date-row">
           <div class="m-card-dates editable-cell" onclick="abrirEditorFecha('${reg.id}')" title="${tituloFechaHover}">${fechasMobileHtml}</div>
           ${horasHtml}
-          ${badgeRwHtml}
         </div>
       </div>
     </div>
     <div class="m-card-bottom">
       <div class="m-card-rating editable-cell" onclick="abrirEditorCalificacion('${reg.id}')">${stars}</div>
-      <div class="m-card-comment editable-cell" onclick="abrirEditorComentario('${reg.id}')">${com}${badgeLikesHtml}</div>
+      <div class="m-card-comment editable-cell" onclick="abrirEditorComentario('${reg.id}')">${com}</div>
     </div>
   `;
   mBoxFrag.appendChild(m); }); tb.appendChild(tbFrag); mBox.appendChild(mBoxFrag); aplicarEstilosGlobales();
