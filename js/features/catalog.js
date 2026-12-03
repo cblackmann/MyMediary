@@ -2573,6 +2573,7 @@ function renderizarDiscoverVista(forzar = false) {
       const itemConCat = { ...it, categoria: it.categoria || sec.cat, subcategoria: it.subcategoria || sec.sub };
       const admiteLib = typeof admiteLibreriaItem === 'function' && admiteLibreriaItem(itemConCat);
       const yaEnLib = admiteLib && typeof estaEnLibreria === 'function' && estaEnLibreria(itemConCat);
+      const yaRegistrada = typeof buscarRegistroUsuarioParaProducto === 'function' && Boolean(buscarRegistroUsuarioParaProducto(itemConCat));
       const creadorLimpio = (it.creador && it.creador !== 'Desconocido') ? String(it.creador).trim() : '';
       const metaTexto = [creadorLimpio, it.anio].filter(Boolean).join(', ');
       const btnWlTitle = yaEnLista ? tLang('En tu Watchlist', 'In your Watchlist') : tLang('Agregar a Watchlist', 'Add to Watchlist');
@@ -2596,7 +2597,7 @@ function renderizarDiscoverVista(forzar = false) {
             </button>
             ` : ''}
           </div>
-          <button type="button" class="btn-discover-poster-icon btn-discover-quick-icon" title="${btnQuickTitle}" aria-label="${btnQuickTitle}">
+          <button type="button" class="btn-discover-poster-icon btn-discover-quick-icon ${yaRegistrada ? 'logged' : ''}" title="${btnQuickTitle}" aria-label="${btnQuickTitle}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
           </button>
         </div>

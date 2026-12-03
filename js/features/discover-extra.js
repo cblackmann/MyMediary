@@ -1232,6 +1232,20 @@ function renderizarTarjetaSwipeActual() {
             ${(current.tituloIngles && current.tituloIngles.toLowerCase() !== String(current.tituloOriginal || current.titulo || '').toLowerCase()) ? `<div style="font-size:0.86rem;color:rgba(255,255,255,0.78);margin:-2px 0 4px;">(${esc(current.tituloIngles)})</div>` : ''}
             <div class="swipe-card-meta" id="swipe-card-meta">${esc(current.creador || (current.idRef ? '...' : tLang('Creador desconocido', 'Unknown creator')))}${current.anio ? ` · ${esc(current.anio)}` : ''}</div>
           </div>
+          <div class="swipe-controls-bar">
+            <button type="button" class="swipe-btn swipe-btn-no" id="btn-swipe-no" title="${tLang('No me interesa', 'Not interested')}" aria-label="${tLang('No me interesa', 'Not interested')}">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6l12 12"/></svg>
+            </button>
+            <button type="button" class="swipe-btn swipe-btn-skip" id="btn-swipe-skip" title="${tLang('Saltar', 'Skip')}" aria-label="${tLang('Saltar', 'Skip')}">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z"/><path d="M19.5 5.25v13.5"/></svg>
+            </button>
+            <button type="button" class="swipe-btn swipe-btn-quick" id="btn-swipe-quick-log" title="${tLang('Registro rápido', 'Quick log')}" aria-label="${tLang('Registro rápido', 'Quick log')}">
+              <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
+            </button>
+            <button type="button" class="swipe-btn swipe-btn-yes" id="btn-swipe-yes" title="${tLang('Agregar a Watchlist', 'Add to Watchlist')}" aria-label="${tLang('Agregar a Watchlist', 'Add to Watchlist')}">
+              <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
+            </button>
+          </div>
         </div>
       ` : `
         <div class="swipe-empty-box">
@@ -1240,23 +1254,6 @@ function renderizarTarjetaSwipeActual() {
         </div>
       `}
     </div>
-
-    ${current ? `
-      <div class="swipe-controls-bar">
-        <button type="button" class="swipe-btn swipe-btn-no" id="btn-swipe-no" title="${tLang('No me interesa', 'Not interested')}">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6l12 12"/></svg>
-        </button>
-        <button type="button" class="swipe-btn swipe-btn-skip" id="btn-swipe-skip" title="${tLang('Saltar', 'Skip')}">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z"/><path d="M19.5 5.25v13.5"/></svg>
-        </button>
-        <button type="button" class="swipe-btn swipe-btn-quick" id="btn-swipe-quick-log" title="${tLang('Registro rápido', 'Quick log')}">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
-        </button>
-        <button type="button" class="swipe-btn swipe-btn-yes" id="btn-swipe-yes" title="${tLang('Agregar a Watchlist', 'Add to Watchlist')}">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5v15m7.5-7.5h-15"/></svg>
-        </button>
-      </div>
-    ` : ''}
   `;
 
   const btnBack = document.getElementById('btn-swipe-volver');
@@ -1302,10 +1299,10 @@ function renderizarTarjetaSwipeActual() {
   const btnSkip = document.getElementById('btn-swipe-skip');
   const btnQuick = document.getElementById('btn-swipe-quick-log');
   const btnYes = document.getElementById('btn-swipe-yes');
-  if (btnNo) btnNo.onclick = () => swipeAccionDislike();
-  if (btnSkip) btnSkip.onclick = () => swipeAccionSkip();
-  if (btnQuick) btnQuick.onclick = () => abrirModalRegistroRapidoSwipe(current);
-  if (btnYes) btnYes.onclick = () => swipeAccionLike();
+  if (btnNo) btnNo.onclick = e => { e.stopPropagation(); swipeAccionDislike(); };
+  if (btnSkip) btnSkip.onclick = e => { e.stopPropagation(); swipeAccionSkip(); };
+  if (btnQuick) btnQuick.onclick = e => { e.stopPropagation(); abrirModalRegistroRapidoSwipe(current); };
+  if (btnYes) btnYes.onclick = e => { e.stopPropagation(); swipeAccionLike(); };
 
   const card = document.getElementById('swipe-active-card');
   const stampNo = document.getElementById('swipe-stamp-no');
@@ -1361,16 +1358,23 @@ function renderizarTarjetaSwipeActual() {
     };
 
     card.addEventListener('touchstart', e => {
+      if (e.target && e.target.closest('.swipe-controls-bar')) return;
       e.stopPropagation();
       if (e.touches && e.touches[0]) onStart(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
     card.addEventListener('touchmove', e => {
+      if (!dragging) return;
       e.stopPropagation();
       if (e.touches && e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
-    card.addEventListener('touchend', e => { e.stopPropagation(); onEnd(); }, { passive: true });
+    card.addEventListener('touchend', e => {
+      if (!dragging) return;
+      e.stopPropagation();
+      onEnd();
+    }, { passive: true });
 
     card.addEventListener('pointerdown', e => {
+      if (e.target && e.target.closest('.swipe-controls-bar')) return;
       if (e.pointerType === 'mouse') onStart(e.clientX, e.clientY);
     });
     window.addEventListener('pointermove', e => {
