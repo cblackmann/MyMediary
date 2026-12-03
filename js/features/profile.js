@@ -379,13 +379,18 @@ function seleccionarPortadaPerfil(idCover) {
   mostrarToastPersonalizado(userPrefs.lang === 'en' ? `Cover "${pNom}" applied` : `Portada "${pNom}" aplicada`);
 
   if (typeof SERVER_API !== 'undefined' && SERVER_API.guardarPerfilUsuario && estado.userEmail) {
-    SERVER_API.guardarPerfilUsuario(perfilUsuario, estado.userEmail);
+    Promise.resolve(SERVER_API.guardarPerfilUsuario(perfilUsuario, estado.userEmail))
+      .then(() => {
+        if (typeof sincronizarPreferenciasYAppsHaciaNube === 'function') {
+          sincronizarPreferenciasYAppsHaciaNube(true);
+        }
+      })
+      .catch(() => {});
+  } else if (typeof sincronizarPreferenciasYAppsHaciaNube === 'function') {
+    sincronizarPreferenciasYAppsHaciaNube(true);
   }
   if (window.google?.script?.run) {
     google.script.run.guardarPerfilUsuario(perfilUsuario, estado.userEmail);
-  }
-  if (typeof sincronizarPreferenciasYAppsHaciaNube === 'function') {
-    sincronizarPreferenciasYAppsHaciaNube(true);
   }
 }
 

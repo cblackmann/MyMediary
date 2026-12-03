@@ -5,7 +5,7 @@ const uuid_ = () => (crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxx
 window.uuid_ = uuid_;
 const normEm_ = em => String(em || '').trim().toLowerCase(); const hashP_ = async raw => { if (!raw) return ''; const buf = new TextEncoder().encode(String(raw) + '_mb_salt_v1'); const dig = await crypto.subtle.digest('SHA-256', buf);
 return Array.from(new Uint8Array(dig)).map(b => ('0' + b.toString(16)).slice(-2)).join(''); }; const sbFetch_ = async (endpoint, method = 'GET', payload = null, prefer = 'return=representation') => {
-const opts = { method: method.toUpperCase(), headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'Prefer': prefer } }; if (payload !== null) opts.body = JSON.stringify(payload); const r = await fetch(`${SB_URL}/${endpoint}`, opts);
+const opts = { method: method.toUpperCase(), cache: 'no-store', headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'Prefer': prefer } }; if (payload !== null) opts.body = JSON.stringify(payload); const r = await fetch(`${SB_URL}/${endpoint}`, opts);
 const txt = await r.text(); if (r.ok) { if (!txt) return []; try { return JSON.parse(txt); } catch (e) { return []; } }
 throw new Error(`Supabase (${r.status}): ${txt}`); }; const fmtFecha_ = v => { if (!v || v === 'Sin fecha' || v === '' || v === 'undefined') return 'Sin fecha'; if (v instanceof Date) return `${String(v.getDate()).padStart(2,'0')}/${String(v.getMonth()+1).padStart(2,'0')}/${v.getFullYear()}`; const s = String(v).trim(); if (s === 'Sin fecha') return 'Sin fecha';
 if (s.startsWith('Aún ') || s.startsWith('Aun ') || s.startsWith('Still ') || s.includes('viendo') || s.includes('escuchando') || s.includes('jugando') || s.includes('leyendo')) return s;
@@ -67,10 +67,32 @@ amigosRowsList.forEach((rows, idx) => {
       promedio: (!priv.ocultarCalificaciones && numC) ? (sumC / numC).toFixed(1) : null,
       topCat: topCatName
     };
-    let portAmigo = p.portada || pPrefs.portada || pFavs.portada || pPrefs.cover || 'predeterminada';
+    let portAmigo = pPrefs.portada || pFavs.portada || p.portada || pPrefs.cover || 'predeterminada';
     if (typeof portAmigo === 'string' && portAmigo.startsWith('cover-')) portAmigo = portAmigo.replace(/^cover-/, '');
     const songFav = pFavs.cancionFavorita || pPrefs.cancionFavorita || null;
     amigosData.push({ email: p.user_email || aEmail, nickname: p.nickname || (p.user_email || aEmail).split('@')[0], bio: p.bio || '', avatar: p.avatar || '🦊', userId: pPrefs.userId || aEmail, portada: portAmigo, cancionFavorita: songFav, stats: stats });
+    if (typeof estado !== 'undefined' && Array.isArray(estado.registros) && estado.registros.length && Array.isArray(pPrefs.likes_dados) && typeof perfilUsuario !== 'undefined' && perfilUsuario) {
+      const dados = new Set(pPrefs.likes_dados.map(String));
+      const aEmNorm = normEm_(p.user_email || aEmail);
+      if (!perfilUsuario.preferencias) perfilUsuario.preferencias = {};
+      if (!perfilUsuario.preferencias.likes_recibidos) perfilUsuario.preferencias.likes_recibidos = {};
+      let chg = false;
+      estado.registros.forEach(r => {
+        const rid = String(r.id);
+        const cur = Array.isArray(perfilUsuario.preferencias.likes_recibidos[rid]) ? perfilUsuario.preferencias.likes_recibidos[rid].map(e => String(e).toLowerCase()) : [];
+        if (dados.has(rid) && !cur.includes(aEmNorm)) {
+          cur.push(aEmNorm);
+          perfilUsuario.preferencias.likes_recibidos[rid] = cur;
+          chg = true;
+        } else if (!dados.has(rid) && cur.includes(aEmNorm)) {
+          const next = cur.filter(e => e !== aEmNorm);
+          if (next.length) perfilUsuario.preferencias.likes_recibidos[rid] = next;
+          else delete perfilUsuario.preferencias.likes_recibidos[rid];
+          chg = true;
+        }
+      });
+      if (chg && typeof guardarPerfilLocal === 'function') guardarPerfilLocal();
+    }
   } else if (aEmail) {
     amigosData.push({ email: aEmail, nickname: aEmail.split('@')[0], bio: '', avatar: '🦊', userId: aEmail, portada: 'predeterminada', cancionFavorita: null, stats: null });
   }

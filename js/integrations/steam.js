@@ -1263,7 +1263,8 @@ function actualizarUISteam() {
     const gCount = stats?.gamesCount || user?.gamesCount || 0;
     if (subEl) {
       if (gCount || totalH) {
-        subEl.textContent = `${gCount ? gCount + tLang(' juegos', ' games') : tLang('Conectado', 'Connected')} · ${totalH ? totalH + tLang(' hrs en Steam', ' hrs on Steam') : 'Steam'}`;
+        const totalHFmt = totalH ? (typeof formatearDuracionHm === 'function' ? formatearDuracionHm(totalH, true) : `${totalH}h00m`) : '';
+        subEl.textContent = `${gCount ? gCount + tLang(' juegos', ' games') : tLang('Conectado', 'Connected')} · ${totalHFmt ? totalHFmt + tLang(' en Steam', ' on Steam') : 'Steam'}`;
       } else {
         subEl.textContent = steamId ? `ID: ${steamId}` : tLang('Conectado', 'Connected');
       }

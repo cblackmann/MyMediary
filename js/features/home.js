@@ -324,6 +324,10 @@ function normalizarTiempoLectura(t) {
 
 function formatTiempoPill(txt) {
   if (!txt) return '';
+  if (typeof formatearDuracionHm === 'function') {
+    const fmt = formatearDuracionHm(txt);
+    if (fmt) return fmt;
+  }
   return String(txt)
     .replace(' minutos', 'm')
     .replace(' minuto', 'm')
@@ -584,13 +588,14 @@ function parsearTiempoLecturaAMinutos(tiempo) {
 window.parsearTiempoLecturaAMinutos = parsearTiempoLecturaAMinutos;
 
 function formatearMinutosLecturaTotal(totalMin) {
+  if (typeof formatearDuracionMinutosHm === 'function') {
+    return formatearDuracionMinutosHm(totalMin);
+  }
   const mins = Math.max(0, Math.round(Number(totalMin) || 0));
   if (mins <= 0) return '';
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  if (h > 0 && m > 0) return `${h} h ${m} min`;
-  if (h > 0) return `${h} h`;
-  return `${m} min`;
+  return `${h}h${String(m).padStart(2, '0')}m`;
 }
 window.formatearMinutosLecturaTotal = formatearMinutosLecturaTotal;
 

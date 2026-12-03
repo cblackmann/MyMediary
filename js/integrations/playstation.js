@@ -282,13 +282,14 @@ function actualizarUIPlayStation() {
     const totalHours = stats?.totalHours || 0;
     const trophies = user?.trophies;
     if (subEl) {
+      const totalHFmt = typeof formatearDuracionHm === 'function' ? formatearDuracionHm(totalHours, true) : `${totalHours}h00m`;
       if (trophies && trophies.platinum != null) {
         subEl.textContent = tLang(
-          `${trophies.platinum} Platinos · ${trophies.gold} Oro · ${trophies.silver} Plata · ${totalHours} hrs`,
-          `${trophies.platinum} Platinum · ${trophies.gold} Gold · ${trophies.silver} Silver · ${totalHours} hrs`
+          `${trophies.platinum} Platinos · ${trophies.gold} Oro · ${trophies.silver} Plata · ${totalHFmt}`,
+          `${trophies.platinum} Platinum · ${trophies.gold} Gold · ${trophies.silver} Silver · ${totalHFmt}`
         );
       } else if (totalHours > 0) {
-        subEl.textContent = tLang(`${totalHours} hrs en PlayStation`, `${totalHours} hrs on PlayStation`);
+        subEl.textContent = tLang(`${totalHFmt} en PlayStation`, `${totalHFmt} on PlayStation`);
       } else {
         subEl.textContent = tLang('Conectado', 'Connected');
       }

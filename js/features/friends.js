@@ -419,6 +419,9 @@ function cargarAmigosYSolicitudes(mostrarToast = false) {
     }
     cargarActividadAmigos();
     cargarFeedActividadAmigos();
+    if (typeof verificarLikesRecibidosEnNube === 'function') {
+      verificarLikesRecibidosEnNube();
+    }
     if (typeof verificarNuevosAmigosYSolicitudes === 'function') {
       verificarNuevosAmigosYSolicitudes(res.solicitudes || [], res.amigos || []);
     }
@@ -761,13 +764,18 @@ function escHtmlFeed_(str) {
 }
 function limpiarTextoHoras(val) {
   if (!val) return '';
+  if (typeof formatearDuracionHm === 'function') {
+    return formatearDuracionHm(val);
+  }
   const str = String(val).trim();
   if (!str || str === '0' || str === '0 hrs' || str === '0h' || str === 'Sin horas') return '';
   const clean = str.replace(/hrs?/gi, '').replace(/horas?/gi, '').trim();
   const match = clean.match(/\d+(?:[.,]\d+)?/);
   if (!match) return '';
-  if (parseFloat(match[0].replace(',', '.')) <= 0) return '';
-  return `${match[0]} hrs`;
+  const num = parseFloat(match[0].replace(',', '.'));
+  if (num <= 0) return '';
+  const mins = Math.round(num * 60);
+  return `${Math.floor(mins / 60)}h${String(mins % 60).padStart(2, '0')}m`;
 }
 window.limpiarTextoHoras = limpiarTextoHoras;
 
@@ -2897,9 +2905,9 @@ function abrirVistaPerfilAmigo(emailAmigo, pushNav = true) {
     const totalRegs = res.metricas?.total || 0;
     document.getElementById('amigo-stat-total').textContent = totalRegs;
     document.getElementById('amigo-stat-promedio').innerHTML = `${getHeroIcon('star', '', 14)} ${(res.metricas?.promedio || 0).toFixed(1)}`;
-    document.getElementById('amigo-stat-horas').textContent = `${res.metricas?.horasJuegos || 0} hrs`;
+    document.getElementById('amigo-stat-horas').textContent = typeof formatearDuracionHm === 'function' ? formatearDuracionHm(res.metricas?.horasJuegos || 0, true) : `${res.metricas?.horasJuegos || 0}h00m`;
     const elAmigoWatched = document.getElementById('amigo-stat-watched-horas');
-    if (elAmigoWatched) elAmigoWatched.textContent = `${res.metricas?.horasVistas || 0} hrs`;
+    if (elAmigoWatched) elAmigoWatched.textContent = typeof formatearDuracionHm === 'function' ? formatearDuracionHm(res.metricas?.horasVistas || 0, true) : `${res.metricas?.horasVistas || 0}h00m`;
 
     // Actualizar texto del botón Ver Registros con el conteo
     const txtRegsBtn = document.getElementById('txt-ver-regs-amigo-btn');

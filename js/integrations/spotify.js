@@ -1222,7 +1222,7 @@ function renderizarContenidoModalSpotifyStats() {
   const syncTimeEl = document.getElementById('spotify-stats-sync-time');
 
   if (stats) {
-    if (minEl) minEl.textContent = stats.recentMinutes ? `${stats.recentMinutes} min` : (stats.recentHours ? `${stats.recentHours} hrs` : '--');
+    if (minEl) minEl.textContent = stats.recentMinutes ? (typeof formatearDuracionMinutosHm === 'function' ? formatearDuracionMinutosHm(stats.recentMinutes, true) : `${stats.recentMinutes}m`) : (stats.recentHours ? (typeof formatearDuracionHm === 'function' ? formatearDuracionHm(stats.recentHours, true) : `${stats.recentHours}h00m`) : '--');
     if (countEl) countEl.textContent = (stats.topTracks?.length || 0) + (stats.topArtists?.length || 0);
     const topG = stats.topArtists?.[0]?.genres?.[0];
     if (genreEl) genreEl.textContent = topG ? (topG.charAt(0).toUpperCase() + topG.slice(1)) : tLang('Música Variada', 'Varied Music');

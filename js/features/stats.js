@@ -473,11 +473,11 @@ function obtenerFechaObjetoStats_(r) {
 
 function formatearHorasStats_(h) {
   const num = Number(h) || 0;
-  if (num === 0) return '0 hrs';
-  if (num < 1) return `${Math.round(num * 60)} min`;
-  if (num < 48) return `${num.toFixed(1).replace('.0','')} hrs`;
-  const dias = (num / 24).toFixed(1).replace('.0','');
-  return `${num.toFixed(1).replace('.0','')} hrs (${dias} d)`;
+  if (typeof formatearDuracionHm === 'function') {
+    return formatearDuracionHm(num, true);
+  }
+  const mins = Math.max(0, Math.round(num * 60));
+  return `${Math.floor(mins / 60)}h${String(mins % 60).padStart(2, '0')}m`;
 }
 
 function calcularHorasObraStats_(r, seriesConTemporadas) {
@@ -1866,7 +1866,7 @@ function renderizarStatsJuegos_(ctx) {
           <img loading="lazy" decoding="async" src="${escHtmlStats_(j.poster || '')}" onerror="this.src='./icon.png'" style="width:38px; height:52px; border-radius:4px; object-fit:cover; background:var(--card); flex-shrink:0;">
           <div style="flex:1; min-width:0;">
             <strong style="font-size:0.86rem; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block;">${escHtmlStats_(j.titulo)}</strong>
-            <span style="font-size:0.74rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block;">${escHtmlStats_(j.creador || tLang('Estudio', 'Studio'))} ${j.horas ? `· ${j.horas}` : ''}</span>
+            <span style="font-size:0.74rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block;">${escHtmlStats_(j.creador || tLang('Estudio', 'Studio'))} ${j.horas ? `· ${escHtmlStats_(typeof formatearDuracionHm === 'function' ? (formatearDuracionHm(j.horas) || j.horas) : j.horas)}` : ''}</span>
           </div>
           <div style="font-weight:700; font-size:0.84rem; color:var(--star-active, #c8955a); flex-shrink:0; display:inline-flex; align-items:center; gap:3px;">${getHeroIcon('star', '', 12)} ${Number(j.calificacion) ? Number(j.calificacion).toFixed(1) : '—'}</div>
         </div>
@@ -1935,13 +1935,13 @@ function renderizarStatsLecturas_(ctx) {
     const hrs = min / 60;
     let disp = '-';
     if (min > 0) {
-      disp = min >= 60 ? (hrs % 1 === 0 ? `${hrs}h` : `${hrs.toFixed(1)}h`) : `${min}m`;
+      disp = typeof formatearDuracionMinutosHm === 'function' ? formatearDuracionMinutosHm(min) : `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}m`;
     }
     return {
       label: d.label,
       valor: min,
       displayVal: disp,
-      sublabel: `${d.fullLabel}: ${disp === '-' ? '0 min' : disp}`
+      sublabel: `${d.fullLabel}: ${disp === '-' ? '0h00m' : disp}`
     };
   });
 
@@ -1974,13 +1974,13 @@ function renderizarStatsLecturas_(ctx) {
     const hrs = min / 60;
     let disp = '-';
     if (min > 0) {
-      disp = hrs >= 1 ? `${hrs.toFixed(1)}h` : `${min}m`;
+      disp = typeof formatearDuracionMinutosHm === 'function' ? formatearDuracionMinutosHm(min) : `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}m`;
     }
     return {
       label: lbl,
       valor: Math.round(hrs * 10) / 10,
       displayVal: disp,
-      sublabel: `${lbl}: ${disp === '-' ? '0 min' : disp}`
+      sublabel: `${lbl}: ${disp === '-' ? '0h00m' : disp}`
     };
   });
 

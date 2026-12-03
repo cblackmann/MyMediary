@@ -203,7 +203,7 @@ function actualizarUILastFm() {
     const totalH = stats?.horasTotal || 0;
     if (subEl) {
       if (totalScrobbles) {
-        subEl.textContent = `${totalScrobbles.toLocaleString()} scrobbles · ${totalH ? totalH + ' hrs' : 'Last.fm'}`;
+        subEl.textContent = `${totalScrobbles.toLocaleString()} scrobbles · ${totalH ? (typeof formatearDuracionHm === 'function' ? formatearDuracionHm(totalH, true) : `${totalH}h00m`) : 'Last.fm'}`;
       } else {
         subEl.textContent = username ? `@${username}` : tLang('Conectado', 'Connected');
       }

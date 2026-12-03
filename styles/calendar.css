@@ -4127,8 +4127,8 @@ svg.active-liked {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 410px;
-  padding: 8px 0 18px;
+  min-height: 0;
+  padding: 8px 0 12px;
   overflow: hidden;
 }
 
@@ -4139,7 +4139,7 @@ svg.active-liked {
   aspect-ratio: 2 / 3;
   border-radius: 14px;
   overflow: hidden;
-  background: var(--card);
+  background: #0b0e14;
   border: 1px solid var(--border);
   box-shadow: 0 16px 38px rgba(0, 0, 0, 0.38);
   touch-action: none;
@@ -4152,6 +4152,8 @@ svg.active-liked {
 }
 
 .swipe-card-poster {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
