@@ -243,9 +243,48 @@
   align-items: center;
   cursor: pointer;
 }
+.mobile-history-card .m-card-dates-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.m-date-arrow-vert {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  line-height: 1;
+}
+.m-date-arrow-vert svg {
+  width: 12px;
+  height: 12px;
+}
+.m-date-box.m-date-box-pending {
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.1);
+  color: var(--accent);
+}
+.m-date-box-pending-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+}
+.m-card-rating-time-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
 
 .mobile-history-card .m-card-horas {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   background: transparent;
   color: var(--muted);
   font-size: 0.76rem;
@@ -255,6 +294,11 @@
   border: none;
   height: auto;
   margin-top: 0;
+}
+.m-card-horas-clock {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
 }
 
 [data-theme$="-light"] .mobile-history-card .m-card-horas {
@@ -288,10 +332,11 @@
   font-size: 0.8rem;
   color: var(--muted);
   font-style: italic;
-  flex: 1;
+  width: 100%;
   word-break: break-word;
-  text-align: right !important;
-  margin-left: auto;
+  text-align: left !important;
+  margin-left: 0 !important;
+  margin-top: 4px;
 }
 
 @media (max-width: 520px) {

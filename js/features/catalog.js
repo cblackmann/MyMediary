@@ -4575,8 +4575,12 @@ l.forEach(reg => {
     : (infoI && (infoF ? (infoI.clave !== infoF.clave) : (infoI.clave !== mesData.clave)));
   const cuadroI = renderizarCuadroFecha(infoI, inicioMesDistinto, mesAnioFin);
   const cuadroF = renderizarCuadroFecha(infoF, inicioMesDistinto, infoI ? infoI.anio : mesAnioFin);
+  const cuadroPendienteHtml = `<div class="m-date-box m-date-box-pending" title="${escAttr ? escAttr(obtenerTextoEnProgreso(c, s) || tLang('En proceso', 'In progress')) : (obtenerTextoEnProgreso(c, s) || tLang('En proceso', 'In progress'))}"><span class="m-date-box-pending-icon">${getHeroIcon('clock', '', 16)}</span></div>`;
+  const arrowUpSvg = `<span class="m-date-arrow-vert" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m0 0-5 5m5-5 5 5"/></svg></span>`;
+  const arrowDownSvg = `<span class="m-date-arrow-vert" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m0 0 5-5m-5 5-5-5"/></svg></span>`;
+  const endBoxHtml = enProg ? cuadroPendienteHtml : cuadroF;
   const fechasMobileHtml = r
-    ? (enProg ? `${cuadroI}<span class="m-date-arrow">➔</span>${fFDisplay}` : `${cuadroI}<span class="m-date-arrow">➔</span>${cuadroF}`)
+    ? (esDesc ? `${endBoxHtml}${arrowUpSvg}${cuadroI}` : `${cuadroI}${arrowDownSvg}${endBoxHtml}`)
     : cuadroI;
   const tituloFechaHover = r ? `${fI} ➔ ${fF}` : fI;
 
@@ -4595,7 +4599,7 @@ l.forEach(reg => {
   const m = document.createElement('div'); m.className = 'mobile-history-card'; m.id = `card-${reg.id}`;
   const tieneHoras = (isJ || reg.categoria === 'Juegos' || reg.horas) && reg.horas && reg.horas !== '—' && reg.horas !== '0' && String(reg.horas).trim() !== '';
   const horasHtml = tieneHoras
-    ? `<span class="m-card-horas editable-cell" onclick="abrirEditorHoras('${reg.id}')" title="${tLang('Editar horas', 'Edit hours')}">${horasFmt}</span>`
+    ? `<span class="m-card-horas editable-cell" onclick="abrirEditorHoras('${reg.id}')" title="${tLang('Editar horas', 'Edit hours')}"><svg class="h-icon m-card-horas-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>${horasFmt}</span>`
     : '';
 
   m.innerHTML = `
@@ -4606,20 +4610,18 @@ l.forEach(reg => {
       ${badgeLikesHtml}
     </div>
     <div class="m-card-top">
-      <img class="m-card-thumb" loading="lazy" decoding="async" style="cursor:pointer;" title="${tVerFicha}" onclick="abrirFichaTecnica('${reg.id}')" src="${optimizarUrlPoster(reg.poster, 'thumb')||'data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'50\' height=\'72\' fill=\'%23334155\'><rect width=\'100%\' height=\'100%\'/></svg>'}">
+      <div class="m-card-dates m-card-dates-col editable-cell" onclick="abrirEditorFecha('${reg.id}')" title="${tituloFechaHover}">${fechasMobileHtml}</div>
+      <img class="m-card-thumb" loading="lazy" decoding="async" style="cursor:pointer;" title="${tVerFicha}" onclick="abrirFichaTecnica('${reg.id}')" src="${optimizarUrlPoster(reg.poster, 'thumb')||'data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'64\' height=\'94\' fill=\'%23334155\'><rect width=\'100%\' height=\'100%\'/></svg>'}">
       <div class="m-card-info">
         <div class="m-card-title" title="${tVerFicha}" onclick="abrirFichaTecnica('${reg.id}')">${reg.titulo}${iconRwHtml}</div>
         ${titEnMobileHtml}
         ${meta ? `<div class="m-card-meta">${meta}</div>` : ''}
-        <div class="m-card-date-row">
-          <div class="m-card-dates editable-cell" onclick="abrirEditorFecha('${reg.id}')" title="${tituloFechaHover}">${fechasMobileHtml}</div>
+        <div class="m-card-rating-time-row">
+          <div class="m-card-rating editable-cell" onclick="abrirEditorCalificacion('${reg.id}')">${stars}</div>
           ${horasHtml}
         </div>
+        <div class="m-card-comment editable-cell" onclick="abrirEditorComentario('${reg.id}')">${com}</div>
       </div>
-    </div>
-    <div class="m-card-bottom">
-      <div class="m-card-rating editable-cell" onclick="abrirEditorCalificacion('${reg.id}')">${stars}</div>
-      <div class="m-card-comment editable-cell" onclick="abrirEditorComentario('${reg.id}')">${com}</div>
     </div>
   `;
   mBoxFrag.appendChild(m); }); tb.appendChild(tbFrag); mBox.appendChild(mBoxFrag); aplicarEstilosGlobales();
