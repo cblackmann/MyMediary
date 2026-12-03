@@ -263,8 +263,8 @@
   height: 10px;
 }
 .m-date-box.m-date-box-pending {
-  border-color: rgba(56, 189, 248, 0.45);
-  background: rgba(56, 189, 248, 0.1);
+  border: none;
+  background: transparent;
   color: var(--accent);
 }
 .m-date-box-pending-icon {
@@ -415,12 +415,12 @@
 }
 
 .m-date-box {
-  min-width: 26px;
-  height: 26px;
-  padding: 1px 4px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 5px;
+  min-width: 24px;
+  height: auto;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -428,14 +428,13 @@
   box-sizing: border-box;
   line-height: 1;
   text-align: center;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+  box-shadow: none;
+  transition: color 0.15s ease, transform 0.1s ease;
 }
 
 .m-card-dates:hover .m-date-box,
 .col-fecha:hover .m-date-box {
-  border-color: var(--accent);
-  background: var(--card-hover);
+  color: var(--accent);
 }
 
 .m-card-dates:active .m-date-box,
@@ -444,13 +443,13 @@
 }
 
 .m-date-box.m-date-box-with-month {
-  min-width: 30px;
-  height: 28px;
-  padding: 1px 4px;
+  min-width: 28px;
+  height: auto;
+  padding: 0;
 }
 
 .m-date-box-month {
-  font-size: 0.5rem;
+  font-size: 0.54rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.4px;
@@ -460,24 +459,24 @@
 }
 
 .m-date-box-day {
-  font-size: 0.84rem;
-  font-weight: 600;
+  font-size: 1.08rem;
+  font-weight: 700;
   color: var(--text);
-  line-height: 1;
+  line-height: 1.05;
 }
 
 .m-date-box.m-date-box-with-month .m-date-box-day {
-  font-size: 0.76rem;
+  font-size: 0.96rem;
 }
 
 .m-date-box.m-date-box-empty {
-  min-width: 26px;
-  height: 26px;
+  min-width: 24px;
+  height: auto;
 }
 
 .m-date-box.m-date-box-empty .m-date-box-day {
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: 0.9rem;
 }
 
 .m-date-box.m-date-box-text {
