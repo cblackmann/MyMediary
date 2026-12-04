@@ -1190,6 +1190,130 @@ function abrirModalRegistroRapidoSwipe(item, onSavedCallback = null) {
   modal.style.display = 'flex';
 }
 
+function abrirModalVistoSwipe(item) {
+  if (!item) return;
+  const modal = document.getElementById('modal-edicion');
+  const tituloEl = document.getElementById('modal-titulo');
+  const contEl = document.getElementById('modal-contenido');
+  const btnConfirm = document.getElementById('btn-modal-confirmar');
+  if (!modal || !tituloEl || !contEl || !btnConfirm) return;
+
+  const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const tit = item.tituloOriginal || item.titulo || '';
+
+  tituloEl.textContent = tLang('Calificar', 'Rate');
+  contEl.innerHTML = `
+    <div style="margin-bottom:16px;">
+      <div style="font-size:0.95rem; font-weight:700; color:var(--text);">${esc(tit)}</div>
+      <div style="font-size:0.78rem; color:var(--muted);">${esc(item.creador || '')}${item.anio ? ` (${esc(item.anio)})` : ''}</div>
+    </div>
+
+    <div style="margin-bottom:6px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+        <label style="font-size:0.86rem; color:var(--muted); font-weight:600; margin:0;">${tLang('¿Qué calificación le das?', 'How would you rate it?')}</label>
+        <span id="swipe-visto-rating-label" style="font-size:0.88rem; font-weight:700; color:var(--accent);">0.0 / 5</span>
+      </div>
+      <div id="swipe-visto-stars" style="display:flex; gap:10px; align-items:center; justify-content:center; padding:6px 0;"></div>
+    </div>
+  `;
+
+  let califActual = 0;
+  const starsEl = document.getElementById('swipe-visto-stars');
+  const ratingLbl = document.getElementById('swipe-visto-rating-label');
+  const renderStars = (val) => {
+    if (!starsEl) return;
+    starsEl.innerHTML = '';
+    for (let i = 1; i <= 5; i++) {
+      const s = document.createElement('span');
+      s.className = 'star';
+      s.style.cursor = 'pointer';
+      s.style.fontSize = '2.05rem';
+      s.style.lineHeight = '1';
+      const fillPct = val >= i ? 100 : (val >= i - 0.5 ? 50 : 0);
+      s.innerHTML = fillPct === 100
+        ? '<span style="color:var(--accent);">★</span>'
+        : (fillPct === 50
+          ? '<span style="background:linear-gradient(90deg,var(--accent) 50%, var(--muted) 50%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">★</span>'
+          : '<span style="color:var(--muted);opacity:0.45;">★</span>');
+      s.onclick = e => {
+        const rect = s.getBoundingClientRect();
+        const nextVal = (e.clientX - rect.left < rect.width / 2) ? i - 0.5 : i;
+        califActual = (califActual === nextVal) ? 0 : nextVal;
+        renderStars(califActual);
+        if (ratingLbl) ratingLbl.textContent = `${califActual.toFixed(1)} / 5`;
+      };
+      starsEl.appendChild(s);
+    }
+  };
+  renderStars(0);
+
+  btnConfirm.textContent = tLang('Guardar', 'Save');
+  btnConfirm.disabled = false;
+  btnConfirm.onclick = () => {
+    const c = item.categoria || _swipeState.cat || 'Peliculas';
+    const s = item.subcategoria || _swipeState.sub || 'Películas';
+    const savedId = typeof window.uuid_ === 'function' ? window.uuid_() : (`reg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`);
+
+    const payload = {
+      id: savedId,
+      categoria: c,
+      subcategoria: s,
+      titulo: tit,
+      tituloBase: tit,
+      subtitulo: item.tituloIngles || '',
+      creador: item.creador || '',
+      anio: item.anio || '',
+      fechaInicio: 'Sin fecha',
+      fechaFin: 'Sin fecha',
+      calificacion: Number(califActual) || 0,
+      comentario: '',
+      poster: item.poster || '',
+      horas: '',
+      esTemporadaUnica: !!item.esTemporadaUnica,
+      numTempActual: item.numTempActual || '',
+      totalTempOficiales: item.totalTempOficiales || '',
+      esRewatch: false
+    };
+
+    btnConfirm.disabled = true;
+    btnConfirm.textContent = tLang('Guardando...', 'Saving...');
+
+    const finalizar = (res) => {
+      btnConfirm.disabled = false;
+      btnConfirm.textContent = tLang('Guardar cambios', 'Save changes');
+      if (res?.exito === false) {
+        if (typeof mostrarToastPersonalizado === 'function') mostrarToastPersonalizado(res.error || tLang('Error al guardar', 'Save error'));
+        return;
+      }
+      if (Array.isArray(estado.registros) && !estado.registros.some(r => r.id === (res?.id || savedId))) {
+        estado.registros.unshift({ ...payload, id: res?.id || savedId });
+      }
+      const delta = payload.calificacion >= 4 ? 4 : (payload.calificacion > 0 && payload.calificacion < 2.5 ? -2 : 2);
+      actualizarAlgoritmoSwipePorCreador(item.creador, delta);
+
+      if (typeof cerrarModal === 'function') cerrarModal();
+      else modal.style.display = 'none';
+
+      const idx = _swipeState.deck.findIndex(x => _normSwipeKey(x.tituloOriginal || x.titulo) === _normSwipeKey(tit));
+      if (idx >= 0) _swipeState.deck.splice(idx, 1);
+      if (_swipeState.deck.length < 3) recargarMasParaSwipe();
+      renderizarTarjetaSwipeActual();
+
+      if (typeof mostrarToastPersonalizado === 'function') {
+        mostrarToastPersonalizado(tLang('¡Guardado con calificación!', 'Saved with rating!'));
+      }
+    };
+
+    if (typeof google !== 'undefined' && google?.script?.run) {
+      google.script.run.withSuccessHandler(finalizar).guardarRegistro(payload, estado.userEmail);
+    } else {
+      finalizar({ exito: true, id: savedId });
+    }
+  };
+
+  modal.style.display = 'flex';
+}
+
 function obtenerPosterAltaResSwipe(url) {
   const u = String(url || '').trim();
   if (!u) return '';
@@ -1239,8 +1363,8 @@ function renderizarTarjetaSwipeActual() {
             <button type="button" class="swipe-btn swipe-btn-skip" id="btn-swipe-skip" title="${tLang('Saltar', 'Skip')}" aria-label="${tLang('Saltar', 'Skip')}">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z"/><path d="M19.5 5.25v13.5"/></svg>
             </button>
-            <button type="button" class="swipe-btn swipe-btn-quick" id="btn-swipe-quick-log" title="${tLang('Registro rápido', 'Quick log')}" aria-label="${tLang('Registro rápido', 'Quick log')}">
-              <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
+            <button type="button" class="swipe-btn swipe-btn-quick" id="btn-swipe-quick-log" title="${tLang('Marcar como visto', 'Mark as seen')}" aria-label="${tLang('Marcar como visto', 'Mark as seen')}">
+              <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z"/><path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
             </button>
             <button type="button" class="swipe-btn swipe-btn-yes" id="btn-swipe-yes" title="${tLang('Agregar a Watchlist', 'Add to Watchlist')}" aria-label="${tLang('Agregar a Watchlist', 'Add to Watchlist')}">
               <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
@@ -1301,7 +1425,7 @@ function renderizarTarjetaSwipeActual() {
   const btnYes = document.getElementById('btn-swipe-yes');
   if (btnNo) btnNo.onclick = e => { e.stopPropagation(); swipeAccionDislike(); };
   if (btnSkip) btnSkip.onclick = e => { e.stopPropagation(); swipeAccionSkip(); };
-  if (btnQuick) btnQuick.onclick = e => { e.stopPropagation(); abrirModalRegistroRapidoSwipe(current); };
+  if (btnQuick) btnQuick.onclick = e => { e.stopPropagation(); abrirModalVistoSwipe(current); };
   if (btnYes) btnYes.onclick = e => { e.stopPropagation(); swipeAccionLike(); };
 
   const card = document.getElementById('swipe-active-card');
