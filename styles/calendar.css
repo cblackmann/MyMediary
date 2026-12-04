@@ -4206,8 +4206,8 @@ svg.active-liked {
 }
 .swipe-stamp-yes {
   left: 18px;
-  color: #22c55e;
-  border: 2.5px solid #22c55e;
+  color: #f59e0b;
+  border: 2.5px solid #f59e0b;
   background: rgba(0, 0, 0, 0.45);
   transform: rotate(-12deg);
 }
@@ -4262,6 +4262,75 @@ svg.active-liked {
 .swipe-empty-box {
   text-align: center;
   padding: 40px 20px;
+}
+
+.swipe-ultra-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.swipe-ultra-panel {
+  width: 100%;
+  max-width: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.swipe-ultra-stars {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+}
+
+.swipe-ultra-comment {
+  width: 100%;
+  min-height: 76px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(15, 23, 42, 0.65);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.9rem;
+  resize: none;
+  outline: none;
+  box-sizing: border-box;
+}
+.swipe-ultra-comment::placeholder {
+  color: rgba(255, 255, 255, 0.55);
+}
+.swipe-ultra-comment:focus {
+  border-color: var(--accent);
+}
+
+.swipe-ultra-save {
+  padding: 9px 26px;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s ease, opacity 0.14s ease;
+}
+.swipe-ultra-save:active {
+  transform: scale(0.96);
+}
+.swipe-ultra-save:disabled {
+  opacity: 0.65;
+  cursor: default;
 }
 
 /* Calendarios de próximos estrenos y compartidos */

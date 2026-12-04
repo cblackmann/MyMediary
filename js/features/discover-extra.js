@@ -1192,34 +1192,36 @@ function abrirModalRegistroRapidoSwipe(item, onSavedCallback = null) {
 
 function abrirModalVistoSwipe(item) {
   if (!item) return;
-  const modal = document.getElementById('modal-edicion');
-  const tituloEl = document.getElementById('modal-titulo');
-  const contEl = document.getElementById('modal-contenido');
-  const btnConfirm = document.getElementById('btn-modal-confirmar');
-  if (!modal || !tituloEl || !contEl || !btnConfirm) return;
+  const prev = document.getElementById('swipe-ultra-overlay');
+  if (prev) prev.remove();
 
-  const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const tit = item.tituloOriginal || item.titulo || '';
-
-  tituloEl.textContent = tLang('Calificar', 'Rate');
-  contEl.innerHTML = `
-    <div style="margin-bottom:16px;">
-      <div style="font-size:0.95rem; font-weight:700; color:var(--text);">${esc(tit)}</div>
-      <div style="font-size:0.78rem; color:var(--muted);">${esc(item.creador || '')}${item.anio ? ` (${esc(item.anio)})` : ''}</div>
-    </div>
-
-    <div style="margin-bottom:6px;">
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-        <label style="font-size:0.86rem; color:var(--muted); font-weight:600; margin:0;">${tLang('¿Qué calificación le das?', 'How would you rate it?')}</label>
-        <span id="swipe-visto-rating-label" style="font-size:0.88rem; font-weight:700; color:var(--accent);">0.0 / 5</span>
-      </div>
-      <div id="swipe-visto-stars" style="display:flex; gap:10px; align-items:center; justify-content:center; padding:6px 0;"></div>
+  const overlay = document.createElement('div');
+  overlay.id = 'swipe-ultra-overlay';
+  overlay.className = 'swipe-ultra-overlay';
+  overlay.innerHTML = `
+    <div class="swipe-ultra-panel" id="swipe-ultra-panel">
+      <div class="swipe-ultra-stars" id="swipe-visto-stars"></div>
+      <textarea id="swipe-visto-comentario" class="swipe-ultra-comment" rows="3" placeholder="${tLang('Comentario (opcional)...', 'Comment (optional)...')}"></textarea>
+      <button type="button" class="swipe-ultra-save" id="btn-swipe-visto-save">${tLang('Guardar', 'Save')}</button>
     </div>
   `;
+  document.body.appendChild(overlay);
+
+  const cerrarOverlay = () => {
+    document.removeEventListener('keydown', onKey);
+    overlay.remove();
+  };
+  const onKey = (e) => {
+    if (e.key === 'Escape') cerrarOverlay();
+  };
+  document.addEventListener('keydown', onKey);
+  overlay.onclick = (e) => {
+    if (e.target === overlay) cerrarOverlay();
+  };
 
   let califActual = 0;
   const starsEl = document.getElementById('swipe-visto-stars');
-  const ratingLbl = document.getElementById('swipe-visto-rating-label');
   const renderStars = (val) => {
     if (!starsEl) return;
     starsEl.innerHTML = '';
@@ -1227,91 +1229,90 @@ function abrirModalVistoSwipe(item) {
       const s = document.createElement('span');
       s.className = 'star';
       s.style.cursor = 'pointer';
-      s.style.fontSize = '2.05rem';
+      s.style.fontSize = '2.25rem';
       s.style.lineHeight = '1';
       const fillPct = val >= i ? 100 : (val >= i - 0.5 ? 50 : 0);
       s.innerHTML = fillPct === 100
-        ? '<span style="color:var(--accent);">★</span>'
+        ? '<span style="color:#f59e0b;">★</span>'
         : (fillPct === 50
-          ? '<span style="background:linear-gradient(90deg,var(--accent) 50%, var(--muted) 50%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">★</span>'
-          : '<span style="color:var(--muted);opacity:0.45;">★</span>');
+          ? '<span style="background:linear-gradient(90deg,#f59e0b 50%, rgba(255,255,255,0.32) 50%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">★</span>'
+          : '<span style="color:rgba(255,255,255,0.32);">★</span>');
       s.onclick = e => {
         const rect = s.getBoundingClientRect();
         const nextVal = (e.clientX - rect.left < rect.width / 2) ? i - 0.5 : i;
         califActual = (califActual === nextVal) ? 0 : nextVal;
         renderStars(califActual);
-        if (ratingLbl) ratingLbl.textContent = `${califActual.toFixed(1)} / 5`;
       };
       starsEl.appendChild(s);
     }
   };
   renderStars(0);
 
-  btnConfirm.textContent = tLang('Guardar', 'Save');
-  btnConfirm.disabled = false;
-  btnConfirm.onclick = () => {
-    const c = item.categoria || _swipeState.cat || 'Peliculas';
-    const s = item.subcategoria || _swipeState.sub || 'Películas';
-    const savedId = typeof window.uuid_ === 'function' ? window.uuid_() : (`reg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`);
+  const btnSave = document.getElementById('btn-swipe-visto-save');
+  if (btnSave) {
+    btnSave.onclick = () => {
+      const rawCom = (document.getElementById('swipe-visto-comentario')?.value || '').trim();
+      const comFinal = rawCom && typeof asegurarPuntoFinal === 'function' ? asegurarPuntoFinal(rawCom) : rawCom;
+      const c = item.categoria || _swipeState.cat || 'Peliculas';
+      const s = item.subcategoria || _swipeState.sub || 'Películas';
+      const savedId = typeof window.uuid_ === 'function' ? window.uuid_() : (`reg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`);
 
-    const payload = {
-      id: savedId,
-      categoria: c,
-      subcategoria: s,
-      titulo: tit,
-      tituloBase: tit,
-      subtitulo: item.tituloIngles || '',
-      creador: item.creador || '',
-      anio: item.anio || '',
-      fechaInicio: 'Sin fecha',
-      fechaFin: 'Sin fecha',
-      calificacion: Number(califActual) || 0,
-      comentario: '',
-      poster: item.poster || '',
-      horas: '',
-      esTemporadaUnica: !!item.esTemporadaUnica,
-      numTempActual: item.numTempActual || '',
-      totalTempOficiales: item.totalTempOficiales || '',
-      esRewatch: false
+      const payload = {
+        id: savedId,
+        categoria: c,
+        subcategoria: s,
+        titulo: tit,
+        tituloBase: tit,
+        subtitulo: item.tituloIngles || '',
+        creador: item.creador || '',
+        anio: item.anio || '',
+        fechaInicio: 'Sin fecha',
+        fechaFin: 'Sin fecha',
+        calificacion: Number(califActual) || 0,
+        comentario: comFinal,
+        poster: item.poster || '',
+        horas: '',
+        esTemporadaUnica: !!item.esTemporadaUnica,
+        numTempActual: item.numTempActual || '',
+        totalTempOficiales: item.totalTempOficiales || '',
+        esRewatch: false
+      };
+
+      btnSave.disabled = true;
+      btnSave.textContent = tLang('Guardando...', 'Saving...');
+
+      const finalizar = (res) => {
+        if (res?.exito === false) {
+          btnSave.disabled = false;
+          btnSave.textContent = tLang('Guardar', 'Save');
+          if (typeof mostrarToastPersonalizado === 'function') mostrarToastPersonalizado(res.error || tLang('Error al guardar', 'Save error'));
+          return;
+        }
+        if (Array.isArray(estado.registros) && !estado.registros.some(r => r.id === (res?.id || savedId))) {
+          estado.registros.unshift({ ...payload, id: res?.id || savedId });
+        }
+        const delta = payload.calificacion >= 4 ? 4 : (payload.calificacion > 0 && payload.calificacion < 2.5 ? -2 : 2);
+        actualizarAlgoritmoSwipePorCreador(item.creador, delta);
+
+        cerrarOverlay();
+
+        const idx = _swipeState.deck.findIndex(x => _normSwipeKey(x.tituloOriginal || x.titulo) === _normSwipeKey(tit));
+        if (idx >= 0) _swipeState.deck.splice(idx, 1);
+        if (_swipeState.deck.length < 3) recargarMasParaSwipe();
+        renderizarTarjetaSwipeActual();
+
+        if (typeof mostrarToastPersonalizado === 'function') {
+          mostrarToastPersonalizado(tLang('¡Guardado!', 'Saved!'));
+        }
+      };
+
+      if (typeof google !== 'undefined' && google?.script?.run) {
+        google.script.run.withSuccessHandler(finalizar).guardarRegistro(payload, estado.userEmail);
+      } else {
+        finalizar({ exito: true, id: savedId });
+      }
     };
-
-    btnConfirm.disabled = true;
-    btnConfirm.textContent = tLang('Guardando...', 'Saving...');
-
-    const finalizar = (res) => {
-      btnConfirm.disabled = false;
-      btnConfirm.textContent = tLang('Guardar cambios', 'Save changes');
-      if (res?.exito === false) {
-        if (typeof mostrarToastPersonalizado === 'function') mostrarToastPersonalizado(res.error || tLang('Error al guardar', 'Save error'));
-        return;
-      }
-      if (Array.isArray(estado.registros) && !estado.registros.some(r => r.id === (res?.id || savedId))) {
-        estado.registros.unshift({ ...payload, id: res?.id || savedId });
-      }
-      const delta = payload.calificacion >= 4 ? 4 : (payload.calificacion > 0 && payload.calificacion < 2.5 ? -2 : 2);
-      actualizarAlgoritmoSwipePorCreador(item.creador, delta);
-
-      if (typeof cerrarModal === 'function') cerrarModal();
-      else modal.style.display = 'none';
-
-      const idx = _swipeState.deck.findIndex(x => _normSwipeKey(x.tituloOriginal || x.titulo) === _normSwipeKey(tit));
-      if (idx >= 0) _swipeState.deck.splice(idx, 1);
-      if (_swipeState.deck.length < 3) recargarMasParaSwipe();
-      renderizarTarjetaSwipeActual();
-
-      if (typeof mostrarToastPersonalizado === 'function') {
-        mostrarToastPersonalizado(tLang('¡Guardado con calificación!', 'Saved with rating!'));
-      }
-    };
-
-    if (typeof google !== 'undefined' && google?.script?.run) {
-      google.script.run.withSuccessHandler(finalizar).guardarRegistro(payload, estado.userEmail);
-    } else {
-      finalizar({ exito: true, id: savedId });
-    }
-  };
-
-  modal.style.display = 'flex';
+  }
 }
 
 function obtenerPosterAltaResSwipe(url) {
