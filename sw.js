@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mediary-pwa-v416';
+const CACHE_NAME = 'mediary-pwa-v417';
 const IMAGE_CACHE_NAME = 'mediary-images-v1';
 const MAX_IMAGE_ENTRIES = 120;
 
@@ -52,7 +52,9 @@ const ASSETS = [
 
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(CACHE_NAME).then(c => c.addAll(ASSETS))
+    caches.open(CACHE_NAME)
+      .then(c => Promise.all(ASSETS.map(u => fetch(u, { cache: 'no-cache' }).then(res => (res && res.ok) ? c.put(u, res) : null).catch(() => null))))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -125,7 +127,7 @@ self.addEventListener('fetch', e => {
   const esNavegacion = e.request.mode === 'navigate' || url.endsWith('/index.html') || url === self.location.origin + '/' || url === self.location.origin || url.includes('colecciones.json');
   if (esNavegacion) {
     e.respondWith(
-      fetch(e.request).then(res => {
+      fetch(e.request, { cache: 'no-cache' }).then(res => {
         if (res && res.status === 200) {
           const resClone = res.clone();
           caches.open(CACHE_NAME).then(c => c.put(e.request, resClone));
@@ -136,12 +138,12 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // Recursos estáticos del mismo origen: Stale-While-Revalidate para arranque instantáneo
+  // Recursos estáticos del mismo origen: Stale-While-Revalidate sin caché HTTP
   if (url.startsWith(self.location.origin)) {
     e.respondWith(
       caches.open(CACHE_NAME).then(async cache => {
         const cached = await cache.match(e.request);
-        const networkPromise = fetch(e.request).then(res => {
+        const networkPromise = fetch(e.request, { cache: 'no-cache' }).then(res => {
           if (res && res.status === 200) {
             cache.put(e.request, res.clone());
           }
