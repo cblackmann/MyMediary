@@ -4597,19 +4597,15 @@ l.forEach(reg => {
   tr.innerHTML = ` ${r ? `<td><div class="editable-cell col-fecha" onclick="abrirEditorFecha('${reg.id}')" title="${fI}">${cuadroI}</div></td><td><div class="editable-cell col-fecha" onclick="abrirEditorFecha('${reg.id}')" title="${fF}">${enProg ? fFDisplay : cuadroF}</div></td>` : `<td><div class="editable-cell col-fecha" onclick="abrirEditorFecha('${reg.id}')" title="${fI}">${cuadroI}</div></td>`} ${isJ ? `<td><div class="editable-cell col-horas" onclick="abrirEditorHoras('${reg.id}')">${horasFmt}</div></td>` : ''} <td><div class="col-titulo-wrapper clickable-title" title="${tVerFichaFull}" onclick="abrirFichaTecnica('${reg.id}')"><img class="col-thumb" loading="lazy" decoding="async" src="${optimizarUrlPoster(reg.poster, 'thumb')||'data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'36\' height=\'50\' fill=\'%23334155\'><rect width=\'100%\' height=\'100%\'/></svg>'}"><div><div class="col-main-title">${reg.titulo}${iconRwHtml}</div>${titEnDesktopHtml}<div class="col-sub-meta">${meta}</div></div></div></td> <td><div class="editable-cell" onclick="abrirEditorCalificacion('${reg.id}')">${stars}</div></td> <td><div class="editable-cell col-comment" onclick="abrirEditorComentario('${reg.id}')">${com}</div></td> <td style="text-align:center; white-space:nowrap;">${enProg ? `<button type="button" class="btn-delete" onclick="event.stopPropagation(); abrirModalTerminarObra('${reg.id}')" title="${userPrefs.lang === 'en' ? 'Mark as finished & review' : 'Completar y calificar obra'}" aria-label="${userPrefs.lang === 'en' ? 'Finish' : 'Terminar'}" style="margin-right:6px; color:#10b981;">${getHeroIcon('check-circle', '', 16)}</button>` : ''}<button type="button" class="btn-delete" title="${tEditarFull}" style="margin-right:6px; color:var(--accent);" onclick="abrirEditorRegistroCompleto('${reg.id}')"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/></svg></button><button type="button" class="btn-delete" title="${tEliminarReg}" onclick="confirmarEliminar('${reg.id}')"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6l12 12"/></svg></button>${badgeLikesHtml ? `<div style="margin-top:4px; display:flex; justify-content:center;">${badgeLikesHtml}</div>` : ''}</td>`;
   tbFrag.appendChild(tr);
 
-  const m = document.createElement('div'); m.className = 'mobile-history-card'; m.id = `card-${reg.id}`;
+  const m = document.createElement('div'); m.className = `mobile-history-card${badgeLikesHtml ? ' has-likes' : ''}`; m.id = `card-${reg.id}`;
   const tieneHoras = (isJ || reg.categoria === 'Juegos' || reg.horas) && reg.horas && reg.horas !== '—' && reg.horas !== '0' && String(reg.horas).trim() !== '';
   const horasHtml = tieneHoras
     ? `<span class="m-card-horas editable-cell" onclick="abrirEditorHoras('${reg.id}')" title="${tLang('Editar horas', 'Edit hours')}"><svg class="h-icon m-card-horas-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>${horasFmt}</span>`
     : '';
 
   m.innerHTML = `
-    <div class="m-card-actions-col">
-      <button type="button" class="m-card-btn-action btn-m-delete" title="${tEliminarShort}" onclick="confirmarEliminar('${reg.id}')"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6l12 12"/></svg></button>
-      <button type="button" class="m-card-btn-action btn-m-edit" title="${tEditarFull}" onclick="abrirEditorRegistroCompleto('${reg.id}')"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/></svg></button>
-      ${enProg ? `<button type="button" class="m-card-btn-action btn-m-finish" title="${userPrefs.lang === 'en' ? 'Mark as finished & review' : 'Completar y calificar obra'}" aria-label="${userPrefs.lang === 'en' ? 'Finish' : 'Terminar'}" onclick="event.stopPropagation(); abrirModalTerminarObra('${reg.id}')">${getHeroIcon('check-circle', '', 15)}</button>` : ''}
-      ${badgeLikesHtml}
-    </div>
+    ${badgeLikesHtml ? `<div class="m-card-actions-col">${badgeLikesHtml}</div>` : ''}
+    <button type="button" class="m-card-btn-action btn-m-edit m-card-edit-bottom-right" title="${tEditarFull}" aria-label="${tEditarFull}" onclick="abrirEditorRegistroCompleto('${reg.id}')"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"/></svg></button>
     <div class="m-card-top">
       <div class="m-card-dates m-card-dates-col editable-cell" onclick="abrirEditorFecha('${reg.id}')" title="${tituloFechaHover}">${fechasMobileHtml}</div>
       <img class="m-card-thumb" loading="lazy" decoding="async" style="cursor:pointer;" title="${tVerFicha}" onclick="abrirFichaTecnica('${reg.id}')" src="${optimizarUrlPoster(reg.poster, 'thumb')||'data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'64\' height=\'94\' fill=\'%23334155\'><rect width=\'100%\' height=\'100%\'/></svg>'}">
@@ -4621,7 +4617,10 @@ l.forEach(reg => {
           <div class="m-card-rating editable-cell" onclick="abrirEditorCalificacion('${reg.id}')">${stars}</div>
           ${horasHtml}
         </div>
-        <div class="m-card-comment editable-cell" onclick="abrirEditorComentario('${reg.id}')">${com}</div>
+        <div class="m-card-comment-row">
+          <div class="m-card-comment editable-cell" onclick="abrirEditorComentario('${reg.id}')">${com}</div>
+          ${enProg ? `<button type="button" class="m-card-btn-action btn-m-finish" title="${userPrefs.lang === 'en' ? 'Mark as finished & review' : 'Completar y calificar obra'}" aria-label="${userPrefs.lang === 'en' ? 'Finish' : 'Terminar'}" onclick="event.stopPropagation(); abrirModalTerminarObra('${reg.id}')">${getHeroIcon('check-circle', '', 16)}</button>` : ''}
+        </div>
       </div>
     </div>
   `;
@@ -4630,7 +4629,12 @@ if (estado.ultimoRegistroGuardadoId) {
   desplazarHaciaRegistroGuardado(estado.ultimoRegistroGuardadoId);
 }
 }
-const cerrarModal = () => { document.getElementById('modal-edicion').style.display = 'none'; document.getElementById('modal-contenido').innerHTML = ''; };
+const cerrarModal = () => {
+  document.getElementById('modal-edicion').style.display = 'none';
+  document.getElementById('modal-contenido').innerHTML = '';
+  const btnDel = document.getElementById('btn-modal-edicion-eliminar');
+  if (btnDel) { btnDel.style.display = 'none'; btnDel.onclick = null; }
+};
 let califSeleccionadaTerminar = 5;
 let regIdParaTerminar = null;
 let fpTerminarFin = null;
@@ -4999,6 +5003,12 @@ function abrirEditorRegistroCompleto(id) {
   const lblEnProgresoTxt = (typeof obtenerTextoEnProgreso === 'function' ? obtenerTextoEnProgreso(c, s) : '') || (l === 'en' ? 'In progress' : 'En curso');
 
   document.getElementById('modal-titulo').textContent = l === 'en' ? 'Edit Entry' : 'Editar Registro';
+  const btnDelModal = document.getElementById('btn-modal-edicion-eliminar');
+  if (btnDelModal) {
+    btnDelModal.style.display = 'inline-flex';
+    btnDelModal.title = l === 'en' ? 'Delete entry' : 'Eliminar registro';
+    btnDelModal.onclick = () => { cerrarModal(); confirmarEliminar(reg.id); };
+  }
 
   const crValEdit = (typeof esCreadorValido === 'function' ? esCreadorValido(reg.creador, c, s) : reg.creador) ? String(reg.creador).trim() : '';
   const crMetaEdit = [crValEdit, reg.anio ? reg.anio : ''].filter(Boolean).join(', ');

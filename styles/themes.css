@@ -198,14 +198,49 @@
   border-color: rgba(16, 185, 129, 0.4);
 }
 
+.m-card-edit-bottom-right {
+  position: absolute;
+  bottom: 8px;
+  right: 2px;
+  z-index: 3;
+}
+.btn-modal-delete-corner {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 4;
+  transition: color 0.16s ease, transform 0.16s ease;
+}
+.btn-modal-delete-corner:hover {
+  color: #ef4444;
+  transform: scale(1.1);
+}
+.btn-modal-delete-corner svg {
+  width: 17px;
+  height: 17px;
+}
+
 .mobile-history-card .m-card-info {
   flex: 1;
   min-width: 0;
-  padding-right: 28px !important;
+  padding-right: 4px !important;
   padding-left: 2px !important;
   display: flex;
   flex-direction: column;
   gap: 5px;
+}
+.mobile-history-card.has-likes .m-card-info {
+  padding-right: 28px !important;
 }
 
 .mobile-history-card .m-card-title {
@@ -253,8 +288,8 @@
   align-items: center;
   justify-content: center;
   align-self: center;
-  gap: 2px;
-  width: 24px;
+  gap: 1px;
+  width: 20px;
   flex-shrink: 0;
 }
 .m-date-arrow-vert {
@@ -265,8 +300,8 @@
   line-height: 1;
 }
 .m-date-arrow-vert svg {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
 }
 .m-date-box.m-date-box-pending {
   border: none;
@@ -334,15 +369,25 @@
   align-items: center;
 }
 
+.m-card-comment-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  margin-top: 2px;
+  padding-right: 26px;
+}
 .mobile-history-card .m-card-comment {
   font-size: 0.8rem;
   color: var(--muted);
   font-style: italic;
-  width: 100%;
+  flex: 0 1 auto;
+  min-width: 0;
   word-break: break-word;
   text-align: left !important;
   margin-left: 0 !important;
-  margin-top: 4px;
+  margin-top: 0;
+  line-height: 1.38;
 }
 
 @media (max-width: 520px) {
@@ -421,7 +466,7 @@
 }
 
 .m-date-box {
-  min-width: 24px;
+  min-width: 18px;
   height: auto;
   padding: 0;
   background: transparent;
@@ -432,7 +477,7 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  line-height: 1;
+  line-height: 0.95;
   text-align: center;
   box-shadow: none;
   transition: color 0.15s ease, transform 0.1s ease;
@@ -449,30 +494,30 @@
 }
 
 .m-date-box.m-date-box-with-month {
-  min-width: 28px;
+  min-width: 20px;
   height: auto;
   padding: 0;
 }
 
 .m-date-box-month {
-  font-size: 0.54rem;
+  font-size: 0.48rem;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.3px;
   color: var(--accent);
-  line-height: 1;
-  margin-bottom: 1px;
+  line-height: 0.95;
+  margin-bottom: 0;
 }
 
 .m-date-box-day {
-  font-size: 1.08rem;
+  font-size: 1rem;
   font-weight: 700;
   color: var(--text);
-  line-height: 1.05;
+  line-height: 0.95;
 }
 
 .m-date-box.m-date-box-with-month .m-date-box-day {
-  font-size: 0.96rem;
+  font-size: 0.88rem;
 }
 
 .m-date-box.m-date-box-empty {
