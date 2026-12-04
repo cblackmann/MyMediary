@@ -1202,7 +1202,7 @@ function abrirModalVistoSwipe(item) {
   overlay.innerHTML = `
     <div class="swipe-ultra-panel" id="swipe-ultra-panel">
       <div class="swipe-ultra-stars" id="swipe-visto-stars"></div>
-      <textarea id="swipe-visto-comentario" class="swipe-ultra-comment" rows="3" placeholder="${tLang('Comentario (opcional)...', 'Comment (optional)...')}"></textarea>
+      <textarea id="swipe-visto-comentario" class="swipe-ultra-comment" rows="2" placeholder="${tLang('Comentario (opcional)...', 'Comment (optional)...')}"></textarea>
       <button type="button" class="swipe-ultra-save" id="btn-swipe-visto-save">${tLang('Guardar', 'Save')}</button>
     </div>
   `;
@@ -1229,14 +1229,14 @@ function abrirModalVistoSwipe(item) {
       const s = document.createElement('span');
       s.className = 'star';
       s.style.cursor = 'pointer';
-      s.style.fontSize = '2.25rem';
+      s.style.fontSize = '2.1rem';
       s.style.lineHeight = '1';
       const fillPct = val >= i ? 100 : (val >= i - 0.5 ? 50 : 0);
       s.innerHTML = fillPct === 100
         ? '<span style="color:#f59e0b;">★</span>'
         : (fillPct === 50
-          ? '<span style="background:linear-gradient(90deg,#f59e0b 50%, rgba(255,255,255,0.32) 50%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">★</span>'
-          : '<span style="color:rgba(255,255,255,0.32);">★</span>');
+          ? '<span style="background:linear-gradient(90deg,#f59e0b 50%, var(--muted) 50%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">★</span>'
+          : '<span style="color:var(--muted);opacity:0.4;">★</span>');
       s.onclick = e => {
         const rect = s.getBoundingClientRect();
         const nextVal = (e.clientX - rect.left < rect.width / 2) ? i - 0.5 : i;
