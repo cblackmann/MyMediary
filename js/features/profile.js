@@ -485,9 +485,8 @@ function renderizarCancionFavorita() {
 
   if (!song || !song.titulo) {
     cont.innerHTML = `
-      <button type="button" class="hero-corner-empty hero-corner-empty-left" onclick="abrirModalSeleccionarCancionFavorita()" title="${l === 'en' ? 'Choose favorite song' : 'Elegir canción favorita'}">
-        <span class="hero-corner-empty-icon">${getHeroIcon('musical-note', '', 16)}</span>
-        <span class="hero-corner-empty-lbl">${l === 'en' ? 'Favorite song' : 'Canción favorita'}</span>
+      <button type="button" class="hero-corner-empty hero-corner-empty-left" onclick="abrirModalSeleccionarCancionFavorita()" title="${l === 'en' ? 'Choose favorite song' : 'Elegir canción favorita'}" aria-label="${l === 'en' ? 'Choose favorite song' : 'Elegir canción favorita'}">
+        <span class="hero-corner-empty-icon">${getHeroIcon('musical-note', '', 18)}</span>
       </button>
     `;
     return;
@@ -506,17 +505,13 @@ function renderizarCancionFavorita() {
   }
   const esImg = urlPosterCancion && (urlPosterCancion.startsWith('http') || urlPosterCancion.startsWith('data:'));
   cont.innerHTML = `
-    <div class="profile-fav-song-card hero-corner-item hero-corner-song" onclick="abrirModalSeleccionarCancionFavorita()" title="${song.titulo}${song.artista ? ' · ' + song.artista : ''}">
-      <div class="hero-corner-thumb hero-corner-thumb-song">
-        ${esImg ? `<img loading="lazy" decoding="async" src="${urlPosterCancion}" alt="${song.titulo}" onerror="this.onerror=null;this.parentElement.innerHTML='🎵';">` : `<span class="hero-corner-fallback-ico">${getHeroIcon('musical-note', '', 16)}</span>`}
-      </div>
-      <div class="hero-corner-text">
-        <div class="hero-corner-title">${song.titulo}</div>
-        ${song.artista ? `<div class="hero-corner-sub">${song.artista}</div>` : ''}
+    <div class="profile-fav-song-card hero-corner-item hero-corner-song" title="${song.titulo}${song.artista ? ' · ' + song.artista : ''}">
+      <div class="hero-corner-thumb hero-corner-thumb-song" onclick="abrirModalSeleccionarCancionFavorita()">
+        ${esImg ? `<img loading="lazy" decoding="async" src="${urlPosterCancion}" alt="${song.titulo}" onerror="this.onerror=null;this.parentElement.innerHTML='🎵';">` : `<span class="hero-corner-fallback-ico">${getHeroIcon('musical-note', '', 18)}</span>`}
       </div>
       ${song.previewUrl ? `
         <button type="button" class="btn-song-action-icon btn-song-play-main hero-corner-play-btn" onclick="event.stopPropagation(); toggleReproducirMuestraCancion('${song.previewUrl}', this)" title="${l === 'en' ? 'Play sample' : 'Reproducir muestra'}" aria-label="Reproducir muestra">
-          <svg class="icon-play-state" viewBox="0 0 24 24" fill="currentColor" style="width:14px;height:14px;"><path d="M8 5v14l11-7z"/></svg>
+          <svg class="icon-play-state" viewBox="0 0 24 24" fill="currentColor" style="width:18px;height:18px;"><path d="M8 5v14l11-7z"/></svg>
         </button>
       ` : ''}
     </div>
@@ -1593,7 +1588,7 @@ function renderizarFavoritosPerfil() {
           <span class="fav-slot-subcat-icon" title="${subLabel}">${item.emoji}</span>
           ${fav ? `
             <button type="button" class="fav-slot-edit-btn" onclick="event.stopPropagation(); abrirSelectorFavoritoSub('${item.cat}', '${item.sub}')" title="${tLang('Cambiar favorito', 'Change favorite')}" aria-label="${tLang('Editar favorito', 'Edit favorite')}">
-              <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"/></svg>
+              <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"/></svg>
             </button>
           ` : ''}
           ${fav?.poster ? `<img loading="lazy" decoding="async" src="${fav.poster}" alt="${fav.titulo}">` : `
@@ -1601,6 +1596,14 @@ function renderizarFavoritosPerfil() {
               <span class="fav-empty-plus">+</span>
             </div>
           `}
+        </div>
+        <div class="fav-individual-shelf" aria-hidden="true">
+          <svg viewBox="0 0 120 12" preserveAspectRatio="none" class="fav-shelf-svg">
+            <rect x="0" y="1" width="120" height="4" rx="1.5" fill="currentColor" opacity="0.32"/>
+            <line x1="2" y1="1.5" x2="118" y2="1.5" stroke="currentColor" stroke-width="1" opacity="0.5"/>
+            <path d="M14 5 L18 11 L22 5 Z" fill="currentColor" opacity="0.22"/>
+            <path d="M98 5 L102 11 L106 5 Z" fill="currentColor" opacity="0.22"/>
+          </svg>
         </div>
         <div class="fav-slot-info">
           <div class="fav-slot-title" title="${fav ? fav.titulo : subLabel}">${fav ? fav.titulo : `<span style="opacity:0.4;">${subLabel}</span>`}</div>
@@ -1610,11 +1613,6 @@ function renderizarFavoritosPerfil() {
     });
 
     shelfGroup.appendChild(shelfGrid);
-
-    const ledge = document.createElement('div');
-    ledge.className = 'fav-shelf-ledge';
-    shelfGroup.appendChild(ledge);
-
     favFrag.appendChild(shelfGroup);
   });
 
