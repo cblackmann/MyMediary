@@ -36,7 +36,7 @@ window.MEDIARY_I18N_EN = {
   "btn_enviar_solicitud": "Send Request",
   "btn_edit": "Edit",
   "profile_title": "Profile & Statistics",
-  "profile_favs_title": "My Favorites by Category",
+  "profile_favs_title": "Favorites",
   "profile_fav_song_title": "Favorite Song",
   "profile_fav_char_title": "Favorite Character",
   "btn_cfg_favs": "Configure",
