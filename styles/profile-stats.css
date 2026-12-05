@@ -105,13 +105,13 @@
   border: 1.5px solid var(--border) !important;
   border-radius: 12px !important;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18) !important;
-  padding: 24px 20px 14px 20px !important;
-  min-height: 210px !important;
-  margin-bottom: 24px !important;
+  padding: 20px 18px 14px 18px !important;
+  min-height: 0 !important;
+  margin-bottom: 22px !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
-  justify-content: space-between !important;
+  justify-content: flex-start !important;
   text-align: center !important;
   width: 100% !important;
   box-sizing: border-box !important;
@@ -124,8 +124,8 @@
 @media (max-width: 600px) {
   #vista-perfil #perfil-hero-card,
   .profile-hero-card {
-    padding: 20px 14px 12px 14px !important;
-    min-height: 190px !important;
+    padding: 18px 14px 12px 14px !important;
+    min-height: 0 !important;
     border-radius: 10px !important;
   }
 }
@@ -146,7 +146,7 @@
   gap: 0 !important;
   position: relative !important;
   z-index: 2 !important;
-  margin: auto 0 !important;
+  margin: 0 !important;
 }
 #vista-perfil .profile-avatar-box,
 #vista-perfil-amigo .profile-avatar-box,
@@ -227,10 +227,10 @@
 #vista-perfil .profile-bio-txt,
 #vista-perfil-amigo .profile-bio-txt,
 #modal-perfil-amigo .profile-bio-txt {
-  font-size: 0.88rem !important;
+  font-size: 0.86rem !important;
   color: var(--muted) !important;
-  line-height: 1.45 !important;
-  margin: 4px auto 10px auto !important;
+  line-height: 1.4 !important;
+  margin: 2px auto 0 auto !important;
   text-align: center !important;
   max-width: 480px !important;
 }
@@ -238,17 +238,16 @@
 /* ESQUINAS INFERIORES DE LA TARJETA DE PERFIL: CANCIÓN (IZQ) Y PERSONAJE (DER) */
 #vista-perfil .profile-hero-bottom-highlights {
   display: flex !important;
-  align-items: flex-end !important;
+  align-items: center !important;
   justify-content: space-between !important;
   gap: 12px !important;
   width: 100% !important;
-  margin-top: 18px !important;
+  margin-top: 12px !important;
   position: relative !important;
   z-index: 3 !important;
 }
 #vista-perfil .profile-hero-corner-slot {
   min-width: 0 !important;
-  max-width: 48% !important;
   display: flex !important;
   align-items: center !important;
 }
@@ -261,12 +260,20 @@
   text-align: right !important;
   margin-left: auto !important;
 }
-.hero-corner-item {
+#vista-perfil .hero-corner-item,
+#vista-perfil .profile-fav-char-card.hero-corner-item,
+#vista-perfil .profile-fav-song-card.hero-corner-item {
   display: inline-flex !important;
   align-items: center !important;
   gap: 8px !important;
   max-width: 100% !important;
   min-width: 0 !important;
+  width: auto !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
   cursor: pointer !important;
   transition: opacity 0.16s ease, transform 0.16s ease !important;
 }
@@ -278,9 +285,9 @@
   flex-direction: row-reverse !important;
 }
 .hero-corner-thumb {
-  width: 42px !important;
-  height: 42px !important;
-  min-width: 42px !important;
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
   overflow: hidden !important;
   flex-shrink: 0 !important;
   display: grid !important;
@@ -505,8 +512,8 @@
   text-shadow: 0 1px 5px rgba(0, 0, 0, 0.9) !important;
 }
 #vista-perfil #perfil-hero-card.has-custom-cover .hero-corner-play-btn {
-  color: #34d399 !important;
-  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.85)) !important;
+  color: #ffffff !important;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.9)) !important;
 }
 #vista-perfil-amigo #amigo-modal-hero-card.has-custom-cover #amigo-modal-id-badge,
 #modal-perfil-amigo #amigo-modal-hero-card.has-custom-cover #amigo-modal-id-badge,
@@ -938,20 +945,20 @@
 #perfil-favoritos-grid.favs-shelves-wrap {
   display: grid !important;
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  gap: 16px 12px !important;
+  gap: 12px 10px !important;
   width: 100% !important;
   box-sizing: border-box !important;
-  margin-bottom: 14px !important;
+  margin-bottom: 12px !important;
 }
 @media (max-width: 600px) {
   #perfil-favoritos-grid.favs-shelves-wrap {
-    gap: 14px 8px !important;
+    gap: 10px 8px !important;
   }
 }
 #perfil-favoritos-grid .fav-slot-info {
   width: 100% !important;
-  margin-top: 6px !important;
-  margin-bottom: 2px !important;
+  margin-top: 4px !important;
+  margin-bottom: 0 !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
@@ -959,16 +966,22 @@
   padding: 0 2px !important;
 }
 #perfil-favoritos-grid .fav-slot-title {
-  font-size: 0.72rem !important;
+  font-size: 0.7rem !important;
   font-weight: 700 !important;
   text-align: center !important;
-  line-height: 1.25 !important;
-  min-height: 2.5em !important;
+  line-height: 1.2 !important;
+  min-height: 0 !important;
+  display: block !important;
+  -webkit-line-clamp: unset !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  width: 100% !important;
 }
 .fav-individual-shelf {
   width: 100% !important;
   height: 10px !important;
-  margin-top: 1px !important;
+  margin-top: 2px !important;
   color: var(--muted) !important;
   display: flex !important;
   align-items: flex-start !important;
