@@ -11,8 +11,8 @@
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  color: var(--muted) !important;
-  opacity: 0.55 !important;
+  color: var(--text) !important;
+  opacity: 1 !important;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -97,7 +97,7 @@
   }
 }
 
-/* TARJETA HERO DEL PERFIL: MÁS GRANDE, CON CANCIÓN Y PERSONAJE EN ESQUINAS INFERIORES */
+/* TARJETA HERO DEL PERFIL: COMPACTA, CON CANCIÓN Y PERSONAJE EN ESQUINAS INFERIORES */
 #vista-perfil #perfil-hero-card,
 .profile-hero-card {
   position: relative !important;
@@ -105,9 +105,9 @@
   border: 1.5px solid var(--border) !important;
   border-radius: 12px !important;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18) !important;
-  padding: 42px 24px 18px 24px !important;
-  min-height: 295px !important;
-  margin-bottom: 26px !important;
+  padding: 24px 20px 14px 20px !important;
+  min-height: 210px !important;
+  margin-bottom: 24px !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
@@ -124,8 +124,8 @@
 @media (max-width: 600px) {
   #vista-perfil #perfil-hero-card,
   .profile-hero-card {
-    padding: 36px 16px 14px 16px !important;
-    min-height: 265px !important;
+    padding: 20px 14px 12px 14px !important;
+    min-height: 190px !important;
     border-radius: 10px !important;
   }
 }
@@ -151,11 +151,11 @@
 #vista-perfil .profile-avatar-box,
 #vista-perfil-amigo .profile-avatar-box,
 #modal-perfil-amigo .profile-avatar-box {
-  width: 92px !important;
-  height: 92px !important;
-  min-width: 92px !important;
-  max-width: 92px !important;
-  margin: 0 auto 12px auto !important;
+  width: 78px !important;
+  height: 78px !important;
+  min-width: 78px !important;
+  max-width: 78px !important;
+  margin: 0 auto 10px auto !important;
   border-radius: 50% !important;
   border: 3px solid var(--accent) !important;
   box-shadow: 0 0 20px rgba(56, 189, 248, 0.28) !important;
@@ -166,7 +166,7 @@
   display: grid !important;
   place-items: center !important;
   line-height: 1 !important;
-  font-size: 2.3rem !important;
+  font-size: 2.1rem !important;
   flex-shrink: 0 !important;
   transition: transform 0.2s ease !important;
 }
@@ -179,12 +179,12 @@
   #vista-perfil .profile-avatar-box,
   #vista-perfil-amigo .profile-avatar-box,
   #modal-perfil-amigo .profile-avatar-box {
-    width: 82px !important;
-    height: 82px !important;
-    min-width: 82px !important;
-    max-width: 82px !important;
-    font-size: 2.1rem !important;
-    margin-bottom: 10px !important;
+    width: 70px !important;
+    height: 70px !important;
+    min-width: 70px !important;
+    max-width: 70px !important;
+    font-size: 1.9rem !important;
+    margin-bottom: 8px !important;
   }
 }
 #vista-perfil .profile-info-col,
@@ -933,64 +933,42 @@
 }
 
 /* ==========================================================================
-   SISTEMA DE REPISAS INDIVIDUALES POR CATEGORÍA (4 COLUMNAS) PARA FAVORITOS
+   SISTEMA DE REPISAS INDIVIDUALES (4 COLUMNAS UNIFICADAS) PARA FAVORITOS
    ========================================================================== */
 #perfil-favoritos-grid.favs-shelves-wrap {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 24px !important;
-  width: 100% !important;
-  box-sizing: border-box !important;
-  margin-bottom: 12px !important;
-}
-.fav-shelf-group {
-  display: flex !important;
-  flex-direction: column !important;
-  width: 100% !important;
-  box-sizing: border-box !important;
-}
-.fav-shelf-header {
-  display: flex !important;
-  align-items: center !important;
-  gap: 7px !important;
-  margin-bottom: 10px !important;
-  padding-left: 2px !important;
-}
-.fav-shelf-cat-icon {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  color: var(--accent) !important;
-  font-size: 1rem !important;
-}
-.fav-shelf-cat-icon svg {
-  width: 15px !important;
-  height: 15px !important;
-}
-.fav-shelf-cat-name {
-  font-size: 0.78rem !important;
-  font-weight: 700 !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.06em !important;
-  color: var(--muted) !important;
-}
-.fav-shelf-grid {
   display: grid !important;
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  gap: 14px 12px !important;
+  gap: 16px 12px !important;
   width: 100% !important;
   box-sizing: border-box !important;
-  padding: 0 2px !important;
+  margin-bottom: 14px !important;
 }
 @media (max-width: 600px) {
-  .fav-shelf-grid {
-    gap: 12px 8px !important;
+  #perfil-favoritos-grid.favs-shelves-wrap {
+    gap: 14px 8px !important;
   }
+}
+#perfil-favoritos-grid .fav-slot-info {
+  width: 100% !important;
+  margin-top: 6px !important;
+  margin-bottom: 2px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
+  padding: 0 2px !important;
+}
+#perfil-favoritos-grid .fav-slot-title {
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  text-align: center !important;
+  line-height: 1.25 !important;
+  min-height: 2.5em !important;
 }
 .fav-individual-shelf {
   width: 100% !important;
   height: 10px !important;
-  margin-top: -1px !important;
+  margin-top: 1px !important;
   color: var(--muted) !important;
   display: flex !important;
   align-items: flex-start !important;

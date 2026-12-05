@@ -848,9 +848,8 @@ function renderizarPersonajeFavorito() {
 
   if (!char || !char.nombre) {
     cont.innerHTML = `
-      <button type="button" class="hero-corner-empty hero-corner-empty-right" onclick="abrirModalSeleccionarPersonaje()" title="${l === 'en' ? 'Choose favorite character' : 'Elegir personaje favorito'}">
-        <span class="hero-corner-empty-lbl">${l === 'en' ? 'Favorite character' : 'Personaje favorito'}</span>
-        <span class="hero-corner-empty-icon">${getHeroIcon('user', '', 16)}</span>
+      <button type="button" class="hero-corner-empty hero-corner-empty-right" onclick="abrirModalSeleccionarPersonaje()" title="${l === 'en' ? 'Choose favorite character' : 'Elegir personaje favorito'}" aria-label="${l === 'en' ? 'Choose favorite character' : 'Elegir personaje favorito'}">
+        <span class="hero-corner-empty-icon">${getHeroIcon('user', '', 18)}</span>
       </button>
     `;
     return;
@@ -858,13 +857,9 @@ function renderizarPersonajeFavorito() {
 
   const esImg = char.imagen && (char.imagen.startsWith('http') || char.imagen.startsWith('data:'));
   cont.innerHTML = `
-    <div class="profile-fav-char-card hero-corner-item hero-corner-char" onclick="abrirModalSeleccionarPersonaje()" title="${char.nombre}${char.obra ? ' · ' + char.obra : ''}">
+    <div class="profile-fav-char-card hero-corner-item hero-corner-char" onclick="abrirModalSeleccionarPersonaje()" aria-label="${l === 'en' ? 'Favorite character' : 'Personaje favorito'}">
       <div class="hero-corner-thumb hero-corner-thumb-char">
-        ${esImg ? `<img loading="lazy" decoding="async" src="${char.imagen}" alt="${char.nombre}" onerror="this.onerror=null;this.parentElement.innerHTML='👤';">` : `<span class="hero-corner-fallback-ico">${char.imagen || '👤'}</span>`}
-      </div>
-      <div class="hero-corner-text hero-corner-text-right">
-        <div class="hero-corner-title">${char.nombre}</div>
-        ${char.obra ? `<div class="hero-corner-sub">${char.obra}</div>` : ''}
+        ${esImg ? `<img loading="lazy" decoding="async" src="${char.imagen}" alt="" onerror="this.onerror=null;this.parentElement.innerHTML='👤';">` : `<span class="hero-corner-fallback-ico">${char.imagen || '👤'}</span>`}
       </div>
     </div>
   `;
@@ -1544,76 +1539,45 @@ function renderizarFavoritosPerfil() {
   if (!perfilUsuario.favoritosOcultos) perfilUsuario.favoritosOcultos = {};
   const subs = obtenerTodasLasSubcategoriasFavoritos();
   const l = userPrefs.lang || 'es';
+  const favFrag = document.createDocumentFragment();
 
-  const gruposMap = new Map();
   subs.forEach(item => {
     const keyFav = `${item.cat}__${item.sub}`;
     if (perfilUsuario.favoritosOcultos[keyFav]) return;
-    if (!gruposMap.has(item.cat)) {
-      gruposMap.set(item.cat, []);
-    }
-    gruposMap.get(item.cat).push(item);
-  });
 
-  const favFrag = document.createDocumentFragment();
-  gruposMap.forEach((itemsCat, catKey) => {
-    const shelfGroup = document.createElement('div');
-    shelfGroup.className = 'fav-shelf-group';
-    shelfGroup.setAttribute('data-cat', catKey);
+    const fav = perfilUsuario.favoritos?.[keyFav] || null;
+    const subLabel = I18N[l]?.subs?.[item.sub] || item.subNombre;
+    const card = document.createElement('div');
+    card.className = 'fav-slot-card';
+    card.onclick = () => abrirSelectorFavoritoSub(item.cat, item.sub);
 
-    const catLabel = (typeof traducirNombreCat === 'function') ? traducirNombreCat(catKey) : (CONFIG[catKey]?.nombre || catKey);
-    const catEmoji = CONFIG[catKey]?.emoji || '';
-
-    const header = document.createElement('div');
-    header.className = 'fav-shelf-header';
-    header.innerHTML = `
-      <span class="fav-shelf-cat-icon">${catEmoji}</span>
-      <span class="fav-shelf-cat-name">${catLabel}</span>
+    card.innerHTML = `
+      <div class="fav-slot-poster" title="${fav ? fav.titulo : tLang('Elegir ', 'Choose ') + subLabel}">
+        <span class="fav-slot-subcat-icon" title="${subLabel}">${item.emoji}</span>
+        ${fav ? `
+          <button type="button" class="fav-slot-edit-btn" onclick="event.stopPropagation(); abrirSelectorFavoritoSub('${item.cat}', '${item.sub}')" title="${tLang('Cambiar favorito', 'Change favorite')}" aria-label="${tLang('Editar favorito', 'Edit favorite')}">
+            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"/></svg>
+          </button>
+        ` : ''}
+        ${fav?.poster ? `<img loading="lazy" decoding="async" src="${fav.poster}" alt="${fav.titulo}">` : `
+          <div class="fav-slot-empty-wrap">
+            <span class="fav-empty-plus">+</span>
+          </div>
+        `}
+      </div>
+      <div class="fav-slot-info">
+        <div class="fav-slot-title" title="${fav ? fav.titulo : subLabel}">${fav ? fav.titulo : `<span style="opacity:0.4;">${subLabel}</span>`}</div>
+      </div>
+      <div class="fav-individual-shelf" aria-hidden="true">
+        <svg viewBox="0 0 120 12" preserveAspectRatio="none" class="fav-shelf-svg">
+          <rect x="0" y="1" width="120" height="4" rx="1.5" fill="currentColor" opacity="0.32"/>
+          <line x1="2" y1="1.5" x2="118" y2="1.5" stroke="currentColor" stroke-width="1" opacity="0.5"/>
+          <path d="M14 5 L18 11 L22 5 Z" fill="currentColor" opacity="0.22"/>
+          <path d="M98 5 L102 11 L106 5 Z" fill="currentColor" opacity="0.22"/>
+        </svg>
+      </div>
     `;
-    shelfGroup.appendChild(header);
-
-    const shelfGrid = document.createElement('div');
-    shelfGrid.className = 'fav-shelf-grid';
-
-    itemsCat.forEach(item => {
-      const keyFav = `${item.cat}__${item.sub}`;
-      const fav = perfilUsuario.favoritos?.[keyFav] || null;
-      const subLabel = I18N[l]?.subs?.[item.sub] || item.subNombre;
-      const card = document.createElement('div');
-      card.className = 'fav-slot-card';
-      card.onclick = () => abrirSelectorFavoritoSub(item.cat, item.sub);
-
-      card.innerHTML = `
-        <div class="fav-slot-poster" title="${fav ? fav.titulo : tLang('Elegir ', 'Choose ') + subLabel}">
-          <span class="fav-slot-subcat-icon" title="${subLabel}">${item.emoji}</span>
-          ${fav ? `
-            <button type="button" class="fav-slot-edit-btn" onclick="event.stopPropagation(); abrirSelectorFavoritoSub('${item.cat}', '${item.sub}')" title="${tLang('Cambiar favorito', 'Change favorite')}" aria-label="${tLang('Editar favorito', 'Edit favorite')}">
-              <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"/></svg>
-            </button>
-          ` : ''}
-          ${fav?.poster ? `<img loading="lazy" decoding="async" src="${fav.poster}" alt="${fav.titulo}">` : `
-            <div class="fav-slot-empty-wrap">
-              <span class="fav-empty-plus">+</span>
-            </div>
-          `}
-        </div>
-        <div class="fav-individual-shelf" aria-hidden="true">
-          <svg viewBox="0 0 120 12" preserveAspectRatio="none" class="fav-shelf-svg">
-            <rect x="0" y="1" width="120" height="4" rx="1.5" fill="currentColor" opacity="0.32"/>
-            <line x1="2" y1="1.5" x2="118" y2="1.5" stroke="currentColor" stroke-width="1" opacity="0.5"/>
-            <path d="M14 5 L18 11 L22 5 Z" fill="currentColor" opacity="0.22"/>
-            <path d="M98 5 L102 11 L106 5 Z" fill="currentColor" opacity="0.22"/>
-          </svg>
-        </div>
-        <div class="fav-slot-info">
-          <div class="fav-slot-title" title="${fav ? fav.titulo : subLabel}">${fav ? fav.titulo : `<span style="opacity:0.4;">${subLabel}</span>`}</div>
-        </div>
-      `;
-      shelfGrid.appendChild(card);
-    });
-
-    shelfGroup.appendChild(shelfGrid);
-    favFrag.appendChild(shelfGroup);
+    favFrag.appendChild(card);
   });
 
   grid.appendChild(favFrag);
