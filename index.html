@@ -163,7 +163,7 @@
   <link rel="stylesheet" href="./vendor/flatpickr/flatpickr.dark.min.css">
   <link rel="stylesheet" href="./styles/base.css?v=416">
   <link rel="stylesheet" href="./styles/integrations.css?v=369">
-  <link rel="stylesheet" href="./styles/features.css?v=422">
+  <link rel="stylesheet" href="./styles/features.css?v=424">
   <link rel="stylesheet" href="./styles/modern-ui.css?v=414">
   <link rel="stylesheet" href="./styles/minimalist.css?v=369">
   <link rel="stylesheet" href="./styles/responsive.css?v=365">
@@ -2414,21 +2414,12 @@
 <!-- MODAL TIEMPO DE LECTURA (RACHA) -->
 <div id="modal-tiempo-lectura" class="modal-overlay" style="display:none; z-index:2200;" onclick="if(event.target===this) cerrarModalTiempoLectura()">
   <div class="modal-box reading-time-modal-box">
-    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; gap:10px;">
-      <div style="display:flex; align-items:center; gap:10px;">
-        <span class="reading-time-icon-badge"><svg style="width:18px;height:18px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"/></svg></span>
-        <div>
-          <h3 style="margin:0; font-size:1.05rem; font-weight:700; color:var(--text); line-height:1.2;" data-i18n="read_streak_modal_title">Racha de lectura</h3>
-          <p style="margin:2px 0 0; font-size:0.75rem; color:var(--muted); line-height:1.2;" data-i18n="read_streak_modal_q">¿Cuánto tiempo leíste hoy?</p>
-        </div>
-      </div>
-      <button type="button" class="btn-close-form" onclick="cerrarModalTiempoLectura()" style="position:static;" title="Cerrar" data-i18n-title="btn_close_plain">
-        <svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6l12 12"/></svg>
-      </button>
+    <div style="margin-bottom:10px; text-align:center;">
+      <h3 style="margin:0; font-size:1.08rem; font-weight:700; color:var(--text); line-height:1.2;" data-i18n="read_streak_modal_title">Racha de lectura</h3>
+      <p id="reading-time-header-sub" style="margin:3px 0 0; font-size:0.76rem; color:var(--muted); line-height:1.25;" data-i18n="read_streak_modal_q">Agrega tiempo a tu lectura de hoy</p>
     </div>
 
     <div class="reading-time-display-card">
-      <span class="reading-time-display-clock"><svg style="width:22px;height:22px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg></span>
       <div style="text-align:center;">
         <div id="reading-time-val-display" class="reading-time-val-text" data-i18n="read_streak_default_val">30 minutos</div>
         <div id="reading-time-sub-display" class="reading-time-sub-text" data-i18n="read_streak_default_sub">¡Buen ritmo de lectura hoy!</div>
@@ -2449,16 +2440,17 @@
     </div>
 
     <div class="reading-time-actions">
-      <button type="button" id="btn-confirmar-tiempo-lectura" class="btn-reading-time-confirm" onclick="confirmarTiempoLectura()">
-        <svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg>
-        <span id="btn-confirmar-tiempo-txt" data-i18n="read_streak_confirm_default">Confirmar lectura (30 minutos)</span>
+      <button type="button" id="btn-cronometro-lectura" class="btn-reading-time-timer" onclick="toggleCronometroLectura()">
+        <svg id="icon-cronometro-lectura" style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+        <span id="btn-cronometro-lectura-txt" data-i18n="read_streak_timer_start">Iniciar cronómetro</span>
       </button>
-      <div style="display:flex; gap:8px; width:100%;">
-        <button type="button" class="btn-reading-time-cancel" onclick="cerrarModalTiempoLectura()" data-i18n="btn_cancel_plain">
-          Cancelar
+      <div class="reading-time-bottom-row">
+        <button type="button" id="btn-desmarcar-lectura" class="btn-reading-time-unmark" onclick="desmarcarLecturaHoy()" data-i18n="read_streak_unmark">
+          Desmarcar
         </button>
-        <button type="button" id="btn-desmarcar-lectura" class="btn-reading-time-unmark" onclick="desmarcarLecturaHoy()" style="display:none;" data-i18n="read_streak_unmark">
-          Desmarcar de hoy
+        <button type="button" id="btn-confirmar-tiempo-lectura" class="btn-reading-time-confirm" onclick="confirmarTiempoLectura()">
+          <svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg>
+          <span id="btn-confirmar-tiempo-txt" data-i18n="read_streak_confirm_default">Confirmar</span>
         </button>
       </div>
     </div>
@@ -3202,7 +3194,7 @@
   <script defer src="./js/features/friends.js?v=409"></script>
   <script defer src="./js/features/notifications.js?v=408"></script>
   <script defer src="./js/features/roulette.js?v=326"></script>
-  <script defer src="./js/features/home.js?v=409"></script>
+  <script defer src="./js/features/home.js?v=424"></script>
   <script defer src="./js/features/stats.js?v=409"></script>
   <script defer src="./js/features/settings.js?v=369"></script>
   <script defer src="./js/integrations/spotify.js?v=409"></script>
