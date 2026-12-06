@@ -495,23 +495,72 @@ function formatearMinutosCompactoLectura(totalMin) {
   return m > 0 ? `${h}h${m}m` : `${h}h`;
 }
 
+const COLORES_TIEMPO_LECTURA = [
+  '#38bdf8', // 10m
+  '#22d3ee', // 15m
+  '#2dd4bf', // 20m
+  '#10b981', // 30m
+  '#84cc16', // 45m
+  '#eab308', // 1h
+  '#f59e0b', // 1h30
+  '#f97316', // 2h
+  '#ef4444', // 3h
+  '#ec4899'  // 4h
+];
+
+let _arrastreLineaTiempoActivo = false;
+
+function actualizarTiempoPorPosicionX(clientX, wrapEl) {
+  const wrap = wrapEl || document.getElementById('reading-time-track-wrap');
+  if (!wrap) return;
+  const rect = wrap.getBoundingClientRect();
+  if (!rect.width) return;
+  const rel = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+  const idx = Math.round(rel * (LISTA_TIEMPOS_LECTURA.length - 1));
+  const target = LISTA_TIEMPOS_LECTURA[idx] || '30 minutos';
+  if (target !== tiempoLecturaSeleccionadoActual) {
+    seleccionarTiempoLectura(target);
+  }
+}
+
+function conectarArrastreLineaTiempoLectura() {
+  const wrap = document.getElementById('reading-time-track-wrap');
+  if (!wrap || wrap.dataset.dragBound === '1') return;
+  wrap.dataset.dragBound = '1';
+
+  wrap.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    _arrastreLineaTiempoActivo = true;
+    try { wrap.setPointerCapture(e.pointerId); } catch (_) {}
+    actualizarTiempoPorPosicionX(e.clientX, wrap);
+  });
+
+  wrap.addEventListener('pointermove', (e) => {
+    if (!_arrastreLineaTiempoActivo) return;
+    e.stopPropagation();
+    actualizarTiempoPorPosicionX(e.clientX, wrap);
+  });
+
+  const endDrag = (e) => {
+    if (!_arrastreLineaTiempoActivo) return;
+    _arrastreLineaTiempoActivo = false;
+    try { wrap.releasePointerCapture(e.pointerId); } catch (_) {}
+  };
+  wrap.addEventListener('pointerup', endDrag);
+  wrap.addEventListener('pointercancel', endDrag);
+
+  wrap.addEventListener('touchstart', (e) => { e.stopPropagation(); }, { passive: true });
+  wrap.addEventListener('touchmove', (e) => {
+    e.stopPropagation();
+    if (e.touches && e.touches[0]) {
+      actualizarTiempoPorPosicionX(e.touches[0].clientX, wrap);
+    }
+  }, { passive: true });
+}
+
 function abrirModalTiempoLectura() {
   try {
-    const yaLeyo = (typeof haLeidoHoy === 'function') ? haLeidoHoy() : false;
-    const acumMin = yaLeyo ? obtenerTiempoAcumuladoHoyMinutos() : 0;
-    const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
-
     tiempoLecturaSeleccionadoActual = '30 minutos';
-
-    const headerSub = document.getElementById('reading-time-header-sub');
-    if (headerSub) {
-      if (acumMin > 0) {
-        const acumTxt = formatearMinutosCompactoLectura(acumMin);
-        headerSub.textContent = isEn ? `Logged today: ${acumTxt} · Add more time` : `Acumulado hoy: ${acumTxt} · Agrega más tiempo`;
-      } else {
-        headerSub.textContent = isEn ? "Add time to today's reading" : 'Agrega tiempo a tu lectura de hoy';
-      }
-    }
 
     const trackWrap = document.getElementById('reading-time-track-wrap');
     const labelsWrap = document.getElementById('reading-time-line-labels');
@@ -525,9 +574,10 @@ function abrirModalTiempoLectura() {
     };
     if (trackWrap) {
       const nodesHtml = LISTA_TIEMPOS_LECTURA.map((t, idx) =>
-        `<div class="size-line-node" data-tiempo="${t}" data-idx="${idx}" onclick="event.stopPropagation(); seleccionarTiempoLectura('${t}')"></div>`
+        `<div class="size-line-node" data-tiempo="${t}" data-idx="${idx}"></div>`
       ).join('');
       trackWrap.innerHTML = `<div class="size-line-track-bg"></div><div class="size-line-track-fill" id="reading-time-line-fill"></div>${nodesHtml}`;
+      conectarArrastreLineaTiempoLectura();
     }
     if (labelsWrap) {
       labelsWrap.innerHTML = LISTA_TIEMPOS_LECTURA.map(t =>
@@ -569,6 +619,11 @@ window.abrirModalTiempoLectura = abrirModalTiempoLectura;
 
 function actualizarLineaTiempoLecturaUI(tiempo) {
   const idx = Math.max(0, LISTA_TIEMPOS_LECTURA.indexOf(tiempo));
+  const colorActual = COLORES_TIEMPO_LECTURA[idx] || '#10b981';
+  const modalBox = document.querySelector('#modal-tiempo-lectura .reading-time-modal-box');
+  if (modalBox) {
+    modalBox.style.setProperty('--rt-color', colorActual);
+  }
   const fillEl = document.getElementById('reading-time-line-fill');
   if (fillEl) {
     const pct = LISTA_TIEMPOS_LECTURA.length > 1 ? (idx / (LISTA_TIEMPOS_LECTURA.length - 1)) * 100 : 0;
@@ -576,6 +631,8 @@ function actualizarLineaTiempoLecturaUI(tiempo) {
   }
   document.querySelectorAll('#reading-time-track-wrap .size-line-node').forEach(node => {
     const nIdx = Number(node.dataset.idx);
+    const nColor = COLORES_TIEMPO_LECTURA[nIdx] || colorActual;
+    node.style.setProperty('--node-color', nColor);
     node.classList.toggle('active', nIdx === idx);
     node.classList.toggle('reached', nIdx <= idx);
   });
@@ -585,14 +642,7 @@ function actualizarLineaTiempoLecturaUI(tiempo) {
 }
 
 function clickEnLineaTiempoLectura(e) {
-  const wrap = e.currentTarget;
-  if (!wrap) return;
-  const rect = wrap.getBoundingClientRect();
-  if (!rect.width) return;
-  const rel = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-  const idx = Math.round(rel * (LISTA_TIEMPOS_LECTURA.length - 1));
-  const target = LISTA_TIEMPOS_LECTURA[idx] || '30 minutos';
-  seleccionarTiempoLectura(target);
+  actualizarTiempoPorPosicionX(e.clientX, e.currentTarget);
 }
 window.clickEnLineaTiempoLectura = clickEnLineaTiempoLectura;
 
