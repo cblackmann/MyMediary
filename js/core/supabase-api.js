@@ -2803,13 +2803,15 @@ async guardarCalendariosEstrenosUsuario(userEmail, calendarios) {
 async obtenerCalendariosEstrenosPropiosYCompartidos(userEmail) {
   try {
     const email = normEm_(userEmail);
-    if (!email) return { exito: false, propios: [], compartidos: [] };
+    if (!email) return { exito: false, propios: [], compartidos: [], invitaciones: [] };
     const myRows = await sbFetch_('perfiles?user_email=eq.' + encodeURIComponent(email) + '&select=preferencias,nickname', 'GET').catch(() => []);
     let myPrefs = myRows?.[0]?.preferencias || {};
     if (typeof myPrefs === 'string') { try { myPrefs = JSON.parse(myPrefs); } catch { myPrefs = {}; } }
     const propios = Array.isArray(myPrefs.calendariosEstrenos) ? myPrefs.calendariosEstrenos : [];
+    const nombreCalendarioPersonal = typeof myPrefs.nombreCalendarioPersonal === 'string' ? myPrefs.nombreCalendarioPersonal : '';
     const amigosEmails = Array.isArray(myPrefs.amigos) ? myPrefs.amigos.map(normEm_).filter(Boolean) : [];
     const compartidos = [];
+    const invitaciones = [];
     if (amigosEmails.length) {
       const friendRowsList = await Promise.all(
         amigosEmails.map(aEm => sbFetch_('perfiles?user_email=eq.' + encodeURIComponent(aEm) + '&select=user_email,nickname,avatar,preferencias', 'GET').catch(() => []))
@@ -2820,23 +2822,78 @@ async obtenerCalendariosEstrenosPropiosYCompartidos(userEmail) {
         let fPrefs = p.preferencias || {};
         if (typeof fPrefs === 'string') { try { fPrefs = JSON.parse(fPrefs); } catch { fPrefs = {}; } }
         const fCals = Array.isArray(fPrefs.calendariosEstrenos) ? fPrefs.calendariosEstrenos : [];
+        const ownerEmail = normEm_(p.user_email || amigosEmails[idx]);
+        const ownerNombre = p.nickname || ownerEmail.split('@')[0];
+        const ownerAvatar = p.avatar || '';
         fCals.forEach(c => {
           const sharedList = Array.isArray(c.compartidoCon) ? c.compartidoCon.map(normEm_) : [];
+          const pendingList = Array.isArray(c.invitacionesPendientes) ? c.invitacionesPendientes.map(normEm_) : [];
           if (sharedList.includes(email)) {
             compartidos.push({
               ...c,
-              propietarioEmail: normEm_(p.user_email || amigosEmails[idx]),
-              propietarioNombre: p.nickname || (p.user_email || amigosEmails[idx]).split('@')[0],
-              propietarioAvatar: p.avatar || '🦊',
+              propietarioEmail: ownerEmail,
+              propietarioNombre: ownerNombre,
+              propietarioAvatar: ownerAvatar,
               esCompartido: true
+            });
+          } else if (pendingList.includes(email)) {
+            invitaciones.push({
+              ...c,
+              propietarioEmail: ownerEmail,
+              propietarioNombre: ownerNombre,
+              propietarioAvatar: ownerAvatar,
+              esInvitacion: true
             });
           }
         });
       });
     }
-    return { exito: true, propios, compartidos };
+    return { exito: true, propios, compartidos, invitaciones, nombreCalendarioPersonal };
   } catch (e) {
-    return { exito: false, propios: [], compartidos: [], error: e.toString() };
+    return { exito: false, propios: [], compartidos: [], invitaciones: [], error: e.toString() };
+  }
+},
+async responderInvitacionCalendario(ownerEmail, calId, aceptar, userEmail) {
+  try {
+    const owner = normEm_(ownerEmail);
+    const me = normEm_(userEmail);
+    if (!owner || !me || !calId) return { exito: false, error: 'Missing data' };
+    const rows = await sbFetch_('perfiles?user_email=eq.' + encodeURIComponent(owner) + '&select=preferencias', 'GET').catch(() => []);
+    let prefs = rows?.[0]?.preferencias || {};
+    if (typeof prefs === 'string') { try { prefs = JSON.parse(prefs); } catch { prefs = {}; } }
+    const cals = Array.isArray(prefs.calendariosEstrenos) ? prefs.calendariosEstrenos : [];
+    const target = cals.find(c => String(c.id) === String(calId));
+    if (!target) return { exito: false, error: 'Calendar not found' };
+    target.invitacionesPendientes = (Array.isArray(target.invitacionesPendientes) ? target.invitacionesPendientes : [])
+      .map(normEm_)
+      .filter(e => e && e !== me);
+    if (!Array.isArray(target.compartidoCon)) target.compartidoCon = [];
+    if (aceptar) {
+      const normShared = target.compartidoCon.map(normEm_);
+      if (!normShared.includes(me)) target.compartidoCon.push(me);
+    } else {
+      target.compartidoCon = target.compartidoCon.map(normEm_).filter(e => e && e !== me);
+    }
+    target.updatedAt = new Date().toISOString();
+    prefs.calendariosEstrenos = cals;
+    await sbFetch_('perfiles?user_email=eq.' + encodeURIComponent(owner), 'PATCH', { preferencias: prefs, updated_at: new Date().toISOString() });
+    return { exito: true, calendar: target };
+  } catch (e) {
+    return { exito: false, error: e.toString() };
+  }
+},
+async guardarNombreCalendarioPersonal(userEmail, nombre) {
+  try {
+    const email = normEm_(userEmail);
+    if (!email) return { exito: false };
+    const rows = await sbFetch_('perfiles?user_email=eq.' + encodeURIComponent(email) + '&select=preferencias', 'GET').catch(() => []);
+    let prefs = rows?.[0]?.preferencias || {};
+    if (typeof prefs === 'string') { try { prefs = JSON.parse(prefs); } catch { prefs = {}; } }
+    prefs.nombreCalendarioPersonal = String(nombre || '').trim();
+    await sbFetch_('perfiles?user_email=eq.' + encodeURIComponent(email), 'PATCH', { preferencias: prefs, updated_at: new Date().toISOString() });
+    return { exito: true };
+  } catch (e) {
+    return { exito: false, error: e.toString() };
   }
 },
 async actualizarCalendarioCompartido(ownerEmail, calId, action, itemPayload) {

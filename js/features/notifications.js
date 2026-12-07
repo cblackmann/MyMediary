@@ -350,7 +350,8 @@ function renderizarListaNotificacionesModal() {
 
   cont.innerHTML = lista.map(n => {
     const timeStr = formatearTiempoNotif(n.fecha);
-    const tipoVal = ['racha', 'like', 'amigo', 'solicitud', 'sistema'].includes(n.tipo) ? n.tipo : 'sistema';
+    const tipoVal = ['racha', 'like', 'amigo', 'solicitud', 'sistema'].includes(n.tipo) ? n.tipo : (n.tipo === 'calendario_invitacion' ? 'solicitud' : 'sistema');
+    const isCalInv = n.tipo === 'calendario_invitacion' && n.calId && n.ownerEmail;
     return `
       <div class="notif-card ${n.leida ? '' : 'unread'}" onclick="clickEnNotificacion('${n.id}')">
         <div class="notif-card-icon-box ${tipoVal}">
@@ -368,6 +369,16 @@ function renderizarListaNotificacionesModal() {
             </div>
           </div>
           <p class="notif-card-msg">${escapeHtmlNotif(n.mensaje)}</p>
+          ${isCalInv ? `
+            <div style="display:flex; gap:6px; margin-top:8px;" onclick="event.stopPropagation()">
+              <button type="button" class="btn-modal-save" style="padding:5px 10px; font-size:0.74rem; display:inline-flex; align-items:center; gap:4px;" onclick="responderInvitacionCalendarioDesdeNotif('${escapeHtmlNotif(n.id)}', '${escapeHtmlNotif(n.ownerEmail)}', '${escapeHtmlNotif(n.calId)}', true)">
+                ${getHeroIcon('check', '', 13)} <span>${tLang('Aceptar', 'Accept')}</span>
+              </button>
+              <button type="button" class="btn-modal-cancel" style="padding:5px 10px; font-size:0.74rem; display:inline-flex; align-items:center; gap:4px;" onclick="responderInvitacionCalendarioDesdeNotif('${escapeHtmlNotif(n.id)}', '${escapeHtmlNotif(n.ownerEmail)}', '${escapeHtmlNotif(n.calId)}', false)">
+                ${getHeroIcon('x-mark', '', 13)} <span>${tLang('Rechazar', 'Decline')}</span>
+              </button>
+            </div>
+          ` : ''}
         </div>
       </div>
     `;
@@ -767,6 +778,49 @@ function inicializarSistemaNotificaciones() {
   }
 }
 
+function verificarInvitacionesCalendarioNotif(invitaciones) {
+  if (!Array.isArray(invitaciones)) return;
+  const bandeja = obtenerBandejaNotificaciones();
+  const activeIds = new Set(invitaciones.map(c => 'cal_invite_' + c.id));
+  const filtrada = bandeja.filter(n => n.tipo !== 'calendario_invitacion' || activeIds.has(n.id));
+  let changed = filtrada.length !== bandeja.length;
+
+  for (const inv of invitaciones) {
+    const id = 'cal_invite_' + inv.id;
+    if (!filtrada.some(n => n.id === id)) {
+      const ownerNom = inv.propietarioNombre || inv.propietarioEmail || '';
+      filtrada.unshift({
+        id,
+        tipo: 'calendario_invitacion',
+        icono: 'calendar',
+        titulo: tLang('Invitación a calendario', 'Calendar invitation'),
+        mensaje: tLang(
+          `${ownerNom} te invitó a compartir "${inv.nombre}".`,
+          `${ownerNom} invited you to share "${inv.nombre}".`
+        ),
+        calId: inv.id,
+        ownerEmail: inv.propietarioEmail,
+        fecha: new Date().toISOString(),
+        leida: false
+      });
+      changed = true;
+    }
+  }
+  if (changed) {
+    guardarBandejaNotificaciones(filtrada);
+    renderizarListaNotificacionesModal();
+  }
+}
+
+async function responderInvitacionCalendarioDesdeNotif(notifId, ownerEmail, calId, aceptar) {
+  if (typeof responderInvitacionCalendario === 'function') {
+    await responderInvitacionCalendario(ownerEmail, calId, aceptar);
+  }
+  const lista = obtenerBandejaNotificaciones().filter(n => n.id !== notifId);
+  guardarBandejaNotificaciones(lista);
+  renderizarListaNotificacionesModal();
+}
+
 window.abrirModalNotificaciones = abrirModalNotificaciones;
 window.cerrarModalNotificaciones = cerrarModalNotificaciones;
 window.cambiarTabNotificaciones = cambiarTabNotificaciones;
@@ -782,5 +836,7 @@ window.verificarNuevosLikesRecibidos = verificarNuevosLikesRecibidos;
 window.verificarLikesRecibidosEnNube = verificarLikesRecibidosEnNube;
 window.verificarNuevosAmigosYSolicitudes = verificarNuevosAmigosYSolicitudes;
 window.verificarAmigosYSolicitudesEnNube = verificarAmigosYSolicitudesEnNube;
+window.verificarInvitacionesCalendarioNotif = verificarInvitacionesCalendarioNotif;
+window.responderInvitacionCalendarioDesdeNotif = responderInvitacionCalendarioDesdeNotif;
 window.inicializarSistemaNotificaciones = inicializarSistemaNotificaciones;
 

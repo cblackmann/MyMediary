@@ -169,7 +169,7 @@
   <link rel="stylesheet" href="./styles/responsive.css?v=365">
   <link rel="stylesheet" href="./styles/themes.css?v=435">
   <link rel="stylesheet" href="./styles/profile-stats.css?v=435">
-  <link rel="stylesheet" href="./styles/calendar.css?v=436">
+  <link rel="stylesheet" href="./styles/calendar.css?v=437">
 </head>
 <body>
 <header class="app-header-integrated">
@@ -838,6 +838,7 @@
 
     <!-- 3. SUBVISTA: LISTA DE PRÓXIMOS ESTRENOS -->
     <div id="cal-subvista-estrenos" style="display:none;">
+      <div id="cal-pending-invites-banner" class="cal-pending-invites-banner" style="display:none;"></div>
       <div id="cal-calendars-bar-wrap" class="cal-calendars-bar-wrap">
         <div class="cal-calendars-bar" id="cal-calendars-bar">
           <!-- Renderizado dinámicamente -->
@@ -1067,10 +1068,22 @@
       <div class="form-group">
         <label data-i18n="estreno_lbl_calendar">Calendario: *</label>
         <div style="display:flex; gap:8px; align-items:center;">
-          <select id="estreno-select-calendario" class="form-input" style="flex:1; min-width:0;">
-            <option value="personal">Mi Calendario</option>
-          </select>
-          <button type="button" class="btn-modal-cancel" style="padding:8px 12px; white-space:nowrap; font-size:0.82rem;" onclick="crearCalendarioEstrenoRapido()" title="Crear nuevo calendario">+ Nuevo</button>
+          <div class="cal-custom-dropdown" id="cal-dd-estreno-cal" style="flex:1; min-width:0;">
+            <button type="button" class="cal-dd-trigger cal-estreno-dd-trigger" id="cal-trigger-estreno-cal" onclick="event.stopPropagation(); toggleDropdownCalEstreno(event)" aria-haspopup="listbox" aria-expanded="false">
+              <span id="cal-lbl-estreno-cal" style="display:inline-flex; align-items:center; gap:6px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Mi Calendario</span>
+              <svg class="h-icon cal-dd-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;flex-shrink:0;"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+            </button>
+            <div class="cal-dd-menu cal-estreno-dd-menu" id="cal-menu-estreno-cal" role="listbox"></div>
+          </div>
+          <input type="hidden" id="estreno-select-calendario" value="personal">
+          <button type="button" class="btn-modal-cancel" style="padding:8px 12px; white-space:nowrap; font-size:0.82rem; display:inline-flex; align-items:center; gap:4px;" onclick="toggleInlineNuevoCalendarioEstreno()" title="Crear nuevo calendario">
+            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M12 4.5v15m7.5-7.5h-15"/></svg>
+            <span data-i18n="cal_btn_new_short">Nuevo</span>
+          </button>
+        </div>
+        <div id="cal-quick-create-inline" style="display:none; margin-top:8px; gap:6px; align-items:center;">
+          <input type="text" id="input-quick-nuevo-cal-estreno" class="form-input" placeholder="Nombre del calendario..." autocomplete="off" style="flex:1;" onkeydown="if(event.key==='Enter'){event.preventDefault(); confirmarCrearCalendarioRapidoInline();}">
+          <button type="button" class="btn-modal-save" style="padding:8px 12px; white-space:nowrap; font-size:0.82rem;" onclick="confirmarCrearCalendarioRapidoInline()" data-i18n="cal_btn_create">Crear</button>
         </div>
       </div>
 
@@ -1088,16 +1101,15 @@
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
       <h3 style="margin:0; display:flex; align-items:center; gap:8px;">
         <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;color:var(--accent);"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg>
-        <span>Calendarios de Estrenos</span>
+        <span data-i18n="cal_manage_title">Calendarios</span>
       </h3>
-      <button type="button" class="modal-close-btn" onclick="cerrarModalGestionarCalendarios()">✕</button>
+      <button type="button" class="btn-close-form" onclick="cerrarModalGestionarCalendarios()" style="position:static;" title="Cerrar" data-i18n-title="btn_close_plain"><svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6l12 12"/></svg></button>
     </div>
 
-    <div class="form-group" style="margin-bottom:14px;">
-      <label for="input-nuevo-cal-estreno">Crear nuevo calendario:</label>
+    <div class="form-group" style="margin-bottom:12px;">
       <div style="display:flex; gap:8px;">
-        <input type="text" id="input-nuevo-cal-estreno" class="form-input" placeholder="Ej: Cine 2026 con amigos..." autocomplete="off">
-        <button type="button" class="btn-modal-save" style="white-space:nowrap; padding:8px 14px;" onclick="crearCalendarioEstrenoDesdeModal()">Crear</button>
+        <input type="text" id="input-nuevo-cal-estreno" class="form-input" placeholder="Nuevo calendario..." autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault(); crearCalendarioEstrenoDesdeModal();}">
+        <button type="button" class="btn-modal-save" style="white-space:nowrap; padding:8px 14px;" onclick="crearCalendarioEstrenoDesdeModal()" data-i18n="cal_btn_create">Crear</button>
       </div>
     </div>
 
@@ -3201,16 +3213,16 @@
   <script defer src="./vendor/flatpickr/flatpickr.min.js"></script>
   <script defer src="./vendor/flatpickr/flatpickr.es.js"></script>
   <script defer src="./js/core/config.js?v=409"></script>
-  <script defer src="./js/i18n/es.js?v=400"></script>
-  <script defer src="./js/i18n/en.js?v=400"></script>
+  <script defer src="./js/i18n/es.js?v=437"></script>
+  <script defer src="./js/i18n/en.js?v=437"></script>
   <script defer src="./js/core/state.js?v=435"></script>
   <script defer src="./js/i18n/i18n.js?v=369"></script>
   <script defer src="./js/core/pwa.js?v=417"></script>
-  <script defer src="./js/core/supabase-api.js?v=409"></script>
+  <script defer src="./js/core/supabase-api.js?v=437"></script>
   <script defer src="./js/features/auth.js"></script>
   <script defer src="./js/features/profile.js?v=435"></script>
   <script defer src="./js/features/friends.js?v=435"></script>
-  <script defer src="./js/features/notifications.js?v=408"></script>
+  <script defer src="./js/features/notifications.js?v=437"></script>
   <script defer src="./js/features/roulette.js?v=326"></script>
   <script defer src="./js/features/home.js?v=428"></script>
   <script defer src="./js/features/stats.js?v=435"></script>
@@ -3222,7 +3234,7 @@
   <script defer src="./js/features/navigation.js?v=435"></script>
   <script defer src="./js/features/catalog.js?v=428"></script>
   <script defer src="./js/features/discover-extra.js?v=421"></script>
-  <script defer src="./js/features/calendar.js?v=368"></script>
+  <script defer src="./js/features/calendar.js?v=437"></script>
   <script defer src="./js/main.js?v=330"></script>
 </body>
 </html>

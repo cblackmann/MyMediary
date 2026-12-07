@@ -4518,16 +4518,25 @@ svg.active-liked {
 .cal-manage-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  max-height: 52vh;
+  gap: 0;
+  max-height: 54vh;
   overflow-y: auto;
+  border-top: 1px solid var(--border);
 }
 
-.cal-manage-card {
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 10px 12px;
-  background: rgba(128, 128, 128, 0.05);
+.cal-manage-row {
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+}
+
+.cal-manage-section-lbl {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  padding: 12px 2px 4px;
 }
 
 .cal-manage-card-head {
@@ -4535,18 +4544,21 @@ svg.active-liked {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 6px;
 }
 
 .cal-manage-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   color: var(--text);
 }
 
 .cal-manage-card-meta {
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   color: var(--muted);
+  margin-top: 2px;
 }
 
 .cal-manage-actions {
@@ -4560,11 +4572,15 @@ svg.active-liked {
   border: 1px solid var(--border);
   background: transparent;
   color: var(--text);
-  border-radius: 8px;
-  padding: 4px 7px;
+  border-radius: 4px;
+  padding: 5px 7px;
   font-size: 0.76rem;
   cursor: pointer;
-  line-height: 1.2;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.15s ease, color 0.15s ease;
 }
 
 .cal-manage-icon-btn:hover {
@@ -4572,31 +4588,143 @@ svg.active-liked {
   color: var(--accent);
 }
 
-.cal-manage-share-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 6px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: rgba(128, 128, 128, 0.08);
-  color: var(--text);
-  font-size: 0.76rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.cal-manage-share-btn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+.cal-btn-action.cal-btn-action-danger.is-confirming {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: #ef4444;
+  color: #ef4444;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 4px;
 }
 
 .cal-share-friends-list {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+}
+
+.cal-share-friend-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 2px;
+}
+
+.cal-share-friend-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-share-status-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.cal-share-status-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.cal-share-status-btn.is-shared {
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.cal-share-status-btn.is-pending {
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.cal-pending-invites-banner {
+  display: flex;
+  flex-direction: column;
   gap: 6px;
-  margin-top: 8px;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--card);
+}
+
+.cal-invite-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cal-invite-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cal-invite-ico {
+  color: var(--accent);
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.cal-invite-txt {
+  font-size: 0.8rem;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-invite-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.cal-invite-btn-accept,
+.cal-invite-btn-decline {
+  padding: 4px 9px !important;
+  font-size: 0.74rem !important;
+  border-radius: 4px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+}
+
+.cal-pill-ico {
+  display: inline-flex;
+  align-items: center;
+}
+
+.cal-calendar-pill,
+.cal-calendars-icon-btn,
+#vista-calendario .cal-grid-wrapper,
+#vista-calendario .cal-day-detail-box,
+#modal-agregar-estreno .modal-box,
+#modal-gestionar-calendarios .modal-box {
+  border-radius: 4px !important;
 }
 
 .cal-share-friend-chip {

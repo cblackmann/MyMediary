@@ -12,6 +12,38 @@ let calBusquedaEstrenos = '';
 let calCalendarioActivo = 'todos'; // 'todos' | 'personal' | <calendarId>
 let calCalendariosLista = []; // Calendarios personalizados propios
 let calCalendariosCompartidos = []; // Calendarios compartidos por amigos
+let calCalendariosInvitaciones = []; // Invitaciones pendientes de amigos
+let calRenamingId = null; // ID de calendario en edición inline ('personal' o cal.id)
+let calConfirmDeleteId = null; // Confirmación inline 2-pasos para eliminar calendario
+
+function obtenerNombreCalendarioPersonal() {
+  const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
+  const custom = (typeof userPrefs !== 'undefined' && userPrefs && typeof userPrefs.nombreCalendarioPersonal === 'string')
+    ? userPrefs.nombreCalendarioPersonal.trim()
+    : '';
+  if (custom) return custom;
+  try {
+    const saved = localStorage.getItem('mediary_cal_personal_name');
+    if (saved && saved.trim()) return saved.trim();
+  } catch (_) {}
+  return isEn ? 'My Calendar' : 'Mi Calendario';
+}
+window.obtenerNombreCalendarioPersonal = obtenerNombreCalendarioPersonal;
+
+function guardarNombreCalendarioPersonalLocalYNube(nuevoNombre) {
+  const limpio = String(nuevoNombre || '').trim();
+  if (typeof userPrefs !== 'undefined' && userPrefs) {
+    userPrefs.nombreCalendarioPersonal = limpio;
+  }
+  try {
+    if (limpio) localStorage.setItem('mediary_cal_personal_name', limpio);
+    else localStorage.removeItem('mediary_cal_personal_name');
+  } catch (_) {}
+  const email = (typeof estado !== 'undefined' && estado && estado.userEmail) ? String(estado.userEmail).toLowerCase() : '';
+  if (email && typeof SERVER_API !== 'undefined' && typeof SERVER_API.guardarNombreCalendarioPersonal === 'function') {
+    SERVER_API.guardarNombreCalendarioPersonal(email, limpio).catch(() => {});
+  }
+}
 
 function escapeHtmlCal(str) {
   if (!str) return '';
@@ -149,11 +181,22 @@ async function sincronizarCalendariosEstrenosServidor() {
   try {
     const res = await SERVER_API.obtenerCalendariosEstrenosPropiosYCompartidos(email);
     if (res && res.exito) {
-      if (Array.isArray(res.propios) && res.propios.length > 0) {
+      if (Array.isArray(res.propios) && (res.propios.length > 0 || !calCalendariosLista.length)) {
         calCalendariosLista = res.propios;
         guardarCalendariosEstrenosStorage(false);
       }
+      if (res.nombreCalendarioPersonal && typeof userPrefs !== 'undefined' && userPrefs) {
+        userPrefs.nombreCalendarioPersonal = res.nombreCalendarioPersonal;
+        try { localStorage.setItem('mediary_cal_personal_name', res.nombreCalendarioPersonal); } catch (_) {}
+      }
       calCalendariosCompartidos = Array.isArray(res.compartidos) ? res.compartidos : [];
+      calCalendariosInvitaciones = Array.isArray(res.invitaciones) ? res.invitaciones : [];
+      if (typeof verificarInvitacionesCalendarioNotif === 'function') {
+        verificarInvitacionesCalendarioNotif(calCalendariosInvitaciones);
+      }
+      if (typeof renderizarBannerInvitacionesCalendario === 'function') {
+        renderizarBannerInvitacionesCalendario();
+      }
       actualizarContadorEstrenosUI();
       if (estado.categoria === 'calendario') {
         renderizarVistaCalendarioCompleta();
@@ -166,8 +209,7 @@ async function sincronizarCalendariosEstrenosServidor() {
 window.sincronizarCalendariosEstrenosServidor = sincronizarCalendariosEstrenosServidor;
 
 function obtenerTodosLosEstrenosVisibles() {
-  const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
-  const personalLabel = isEn ? 'My Calendar' : 'Mi Calendario';
+  const personalLabel = obtenerNombreCalendarioPersonal();
   const result = [];
 
   const personales = Array.isArray(estado.proximosEstrenos) ? estado.proximosEstrenos : [];
@@ -175,7 +217,7 @@ function obtenerTodosLosEstrenosVisibles() {
     result.push({
       ...e,
       calendarioId: e.calendarioId || 'personal',
-      calendarioNombre: e.calendarioNombre || personalLabel,
+      calendarioNombre: personalLabel,
       esCompartido: false
     });
   }
@@ -1068,7 +1110,7 @@ function renderizarListaEstrenos() {
         const mostrarCal = (calCalendarioActivo === 'todos' || e.esCompartido) && e.calendarioNombre;
         const metaParts = [nomCat, fechaHumana, countdown.texto];
         if (e.creador) metaParts.push(e.creador);
-        if (mostrarCal) metaParts.push((e.esCompartido ? '🤝 ' : '') + e.calendarioNombre);
+        if (mostrarCal) metaParts.push(e.calendarioNombre);
 
         return `
           <div class="cal-estreno-row">
@@ -1225,12 +1267,84 @@ function formatearKeyADmy(keyStr) {
   return `${d}/${m}/${y}`;
 }
 
+function renderizarBannerInvitacionesCalendario() {
+  const banner = document.getElementById('cal-pending-invites-banner');
+  if (!banner) return;
+  const invs = Array.isArray(calCalendariosInvitaciones) ? calCalendariosInvitaciones : [];
+  if (!invs.length) {
+    banner.style.display = 'none';
+    banner.innerHTML = '';
+    return;
+  }
+  const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
+  banner.style.display = 'flex';
+  banner.innerHTML = invs.map(inv => {
+    const owner = inv.propietarioNombre || inv.propietarioEmail || '';
+    return `
+      <div class="cal-invite-row">
+        <div class="cal-invite-info">
+          <span class="cal-invite-ico">${getHeroIcon('users', '', 15)}</span>
+          <span class="cal-invite-txt">
+            <strong>${escapeHtmlCal(inv.nombre)}</strong> · ${escapeHtmlCal(owner)}
+          </span>
+        </div>
+        <div class="cal-invite-actions">
+          <button type="button" class="btn-modal-save cal-invite-btn-accept" onclick="responderInvitacionCalendario('${escapeHtmlCal(inv.propietarioEmail)}', '${escapeHtmlCal(inv.id)}', true)">
+            ${getHeroIcon('check', '', 13)} <span>${isEn ? 'Accept' : 'Aceptar'}</span>
+          </button>
+          <button type="button" class="btn-modal-cancel cal-invite-btn-decline" onclick="responderInvitacionCalendario('${escapeHtmlCal(inv.propietarioEmail)}', '${escapeHtmlCal(inv.id)}', false)">
+            ${getHeroIcon('x-mark', '', 13)}
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+window.renderizarBannerInvitacionesCalendario = renderizarBannerInvitacionesCalendario;
+
+async function responderInvitacionCalendario(ownerEmail, calId, aceptar) {
+  const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
+  const myEmail = (estado && estado.userEmail) ? String(estado.userEmail).toLowerCase() : '';
+  if (!myEmail || !ownerEmail || !calId) return;
+
+  const invObj = (calCalendariosInvitaciones || []).find(c => String(c.id) === String(calId));
+  calCalendariosInvitaciones = (calCalendariosInvitaciones || []).filter(c => String(c.id) !== String(calId));
+  if (aceptar && invObj) {
+    if (!calCalendariosCompartidos.some(c => String(c.id) === String(calId))) {
+      calCalendariosCompartidos.push({ ...invObj, esCompartido: true });
+    }
+  }
+  renderizarBannerInvitacionesCalendario();
+  renderizarListaGestionCalendarios();
+  renderizarVistaCalendarioCompleta();
+
+  if (typeof SERVER_API !== 'undefined' && typeof SERVER_API.responderInvitacionCalendario === 'function') {
+    try {
+      await SERVER_API.responderInvitacionCalendario(ownerEmail, calId, aceptar, myEmail);
+      await sincronizarCalendariosEstrenosServidor();
+    } catch (e) {
+      console.warn('Error respondiendo invitación calendario:', e);
+    }
+  }
+
+  if (typeof mostrarToastPersonalizado === 'function') {
+    mostrarToastPersonalizado(
+      aceptar
+        ? (isEn ? 'Calendar accepted and synced' : 'Calendario aceptado y sincronizado')
+        : (isEn ? 'Invitation declined' : 'Invitación rechazada')
+    );
+  }
+}
+window.responderInvitacionCalendario = responderInvitacionCalendario;
+
 function renderizarBarraCalendariosEstrenos() {
+  renderizarBannerInvitacionesCalendario();
   const bar = document.getElementById('cal-calendars-bar');
   if (!bar) return;
   const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
   const totalTodos = obtenerTodosLosEstrenosVisibles().length;
   const totalPersonal = (Array.isArray(estado.proximosEstrenos) ? estado.proximosEstrenos : []).length;
+  const personalLabel = obtenerNombreCalendarioPersonal();
 
   let html = `
     <button type="button" class="cal-calendar-pill ${calCalendarioActivo === 'todos' ? 'active' : ''}" onclick="seleccionarCalendarioEstreno('todos')">
@@ -1238,7 +1352,8 @@ function renderizarBarraCalendariosEstrenos() {
       <span class="cal-calendar-pill-badge">${totalTodos}</span>
     </button>
     <button type="button" class="cal-calendar-pill ${calCalendarioActivo === 'personal' ? 'active' : ''}" onclick="seleccionarCalendarioEstreno('personal')">
-      <span>📅 ${isEn ? 'My Calendar' : 'Mi Calendario'}</span>
+      <span class="cal-pill-ico">${getHeroIcon('calendar', '', 13)}</span>
+      <span>${escapeHtmlCal(personalLabel)}</span>
       <span class="cal-calendar-pill-badge">${totalPersonal}</span>
     </button>
   `;
@@ -1246,9 +1361,11 @@ function renderizarBarraCalendariosEstrenos() {
   for (const cal of (calCalendariosLista || [])) {
     const count = Array.isArray(cal.items) ? cal.items.length : 0;
     const sharedCount = Array.isArray(cal.compartidoCon) ? cal.compartidoCon.length : 0;
+    const ico = sharedCount > 0 ? getHeroIcon('users', '', 13) : getHeroIcon('calendar', '', 13);
     html += `
       <button type="button" class="cal-calendar-pill ${calCalendarioActivo === cal.id ? 'active' : ''}" onclick="seleccionarCalendarioEstreno('${escapeHtmlCal(cal.id)}')">
-        <span>${sharedCount > 0 ? '👥 ' : '🗓️ '}${escapeHtmlCal(cal.nombre)}</span>
+        <span class="cal-pill-ico">${ico}</span>
+        <span>${escapeHtmlCal(cal.nombre)}</span>
         <span class="cal-calendar-pill-badge">${count}</span>
       </button>
     `;
@@ -1258,7 +1375,8 @@ function renderizarBarraCalendariosEstrenos() {
     const count = Array.isArray(cal.items) ? cal.items.length : 0;
     html += `
       <button type="button" class="cal-calendar-pill ${calCalendarioActivo === cal.id ? 'active' : ''}" onclick="seleccionarCalendarioEstreno('${escapeHtmlCal(cal.id)}')" title="${escapeHtmlCal(cal.propietarioNombre || cal.propietarioEmail)}">
-        <span>🤝 ${escapeHtmlCal(cal.nombre)}</span>
+        <span class="cal-pill-ico">${getHeroIcon('users', '', 13)}</span>
+        <span>${escapeHtmlCal(cal.nombre)}</span>
         <span class="cal-calendar-pill-badge">${count}</span>
       </button>
     `;
@@ -1275,38 +1393,90 @@ function seleccionarCalendarioEstreno(calId) {
 window.seleccionarCalendarioEstreno = seleccionarCalendarioEstreno;
 
 function poblarSelectCalendariosEstreno(selectedId = null) {
-  const sel = document.getElementById('estreno-select-calendario');
-  if (!sel) return;
-  const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
-  const opts = [
-    `<option value="personal">📅 ${isEn ? 'My Calendar' : 'Mi Calendario'}</option>`
+  const hiddenInp = document.getElementById('estreno-select-calendario');
+  const menu = document.getElementById('cal-menu-estreno-cal');
+  const lbl = document.getElementById('cal-lbl-estreno-cal');
+  if (!hiddenInp) return;
+
+  const personalLabel = obtenerNombreCalendarioPersonal();
+  const options = [
+    { id: 'personal', label: personalLabel, icon: getHeroIcon('calendar', '', 14) }
   ];
   for (const cal of (calCalendariosLista || [])) {
-    opts.push(`<option value="${escapeHtmlCal(cal.id)}">🗓️ ${escapeHtmlCal(cal.nombre)}</option>`);
+    const sharedCount = Array.isArray(cal.compartidoCon) ? cal.compartidoCon.length : 0;
+    options.push({
+      id: cal.id,
+      label: cal.nombre,
+      icon: getHeroIcon(sharedCount > 0 ? 'users' : 'calendar', '', 14)
+    });
   }
   for (const cal of (calCalendariosCompartidos || [])) {
     const owner = cal.propietarioNombre || cal.propietarioEmail || '';
-    opts.push(`<option value="${escapeHtmlCal(cal.id)}">🤝 ${escapeHtmlCal(cal.nombre)}${owner ? ` (${escapeHtmlCal(owner)})` : ''}</option>`);
+    options.push({
+      id: cal.id,
+      label: owner ? `${cal.nombre} (${owner})` : cal.nombre,
+      icon: getHeroIcon('users', '', 14)
+    });
   }
-  sel.innerHTML = opts.join('');
+
   const target = selectedId || (calCalendarioActivo && calCalendarioActivo !== 'todos' ? calCalendarioActivo : 'personal');
-  if (Array.from(sel.options).some(o => o.value === target)) {
-    sel.value = target;
-  } else {
-    sel.value = 'personal';
+  const chosen = options.find(o => o.id === target) || options[0];
+  hiddenInp.value = chosen.id;
+
+  if (lbl) {
+    lbl.innerHTML = `${chosen.icon} <span>${escapeHtmlCal(chosen.label)}</span>`;
+  }
+  if (menu) {
+    menu.innerHTML = options.map(o => `
+      <button type="button" class="cal-dd-item ${o.id === chosen.id ? 'active' : ''}" onclick="event.stopPropagation(); seleccionarCalEstrenoDropdown('${escapeHtmlCal(o.id)}')">
+        <span style="display:inline-flex; align-items:center; gap:7px; min-width:0; overflow:hidden; text-overflow:ellipsis;">
+          ${o.icon}
+          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtmlCal(o.label)}</span>
+        </span>
+      </button>
+    `).join('');
   }
 }
 window.poblarSelectCalendariosEstreno = poblarSelectCalendariosEstreno;
 
+function toggleDropdownCalEstreno(ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  const dd = document.getElementById('cal-dd-estreno-cal');
+  const trg = document.getElementById('cal-trigger-estreno-cal');
+  if (!dd) return;
+  const willOpen = !dd.classList.contains('open');
+  if (typeof cerrarDropdownCatEstreno === 'function') cerrarDropdownCatEstreno();
+  dd.classList.toggle('open', willOpen);
+  if (trg) trg.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+}
+window.toggleDropdownCalEstreno = toggleDropdownCalEstreno;
+
+function cerrarDropdownCalEstreno() {
+  const dd = document.getElementById('cal-dd-estreno-cal');
+  const trg = document.getElementById('cal-trigger-estreno-cal');
+  if (dd) dd.classList.remove('open');
+  if (trg) trg.setAttribute('aria-expanded', 'false');
+}
+window.cerrarDropdownCalEstreno = cerrarDropdownCalEstreno;
+
+function seleccionarCalEstrenoDropdown(calId) {
+  poblarSelectCalendariosEstreno(calId);
+  cerrarDropdownCalEstreno();
+}
+window.seleccionarCalEstrenoDropdown = seleccionarCalEstrenoDropdown;
+
 function crearCalendarioObjeto(nombre) {
   const email = (estado && estado.userEmail) ? String(estado.userEmail).toLowerCase() : '';
-  const userName = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.nombre) ? userPrefs.nombre : (email.split('@')[0] || 'Usuario');
+  const userName = (typeof perfilUsuario !== 'undefined' && perfilUsuario && perfilUsuario.nickname)
+    ? perfilUsuario.nickname
+    : (email.split('@')[0] || 'Usuario');
   const nuevo = {
     id: 'cal_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
     nombre: nombre.trim(),
     propietarioEmail: email,
     propietarioNombre: userName,
     compartidoCon: [],
+    invitacionesPendientes: [],
     items: [],
     updatedAt: new Date().toISOString()
   };
@@ -1316,20 +1486,49 @@ function crearCalendarioObjeto(nombre) {
   return nuevo;
 }
 
-function crearCalendarioEstrenoRapido() {
+function toggleInlineNuevoCalendarioEstreno() {
+  const box = document.getElementById('cal-quick-create-inline');
+  const inp = document.getElementById('input-quick-nuevo-cal-estreno');
+  if (!box) return;
+  const show = box.style.display === 'none' || !box.style.display;
+  box.style.display = show ? 'flex' : 'none';
+  if (show && inp) {
+    inp.value = '';
+    setTimeout(() => inp.focus(), 40);
+  }
+}
+window.toggleInlineNuevoCalendarioEstreno = toggleInlineNuevoCalendarioEstreno;
+
+function confirmarCrearCalendarioRapidoInline() {
   const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
-  const nombre = prompt(isEn ? 'Name for the new release calendar:' : 'Nombre del nuevo calendario de estrenos:');
-  if (!nombre || !nombre.trim()) return;
+  const inp = document.getElementById('input-quick-nuevo-cal-estreno');
+  const box = document.getElementById('cal-quick-create-inline');
+  const nombre = inp ? inp.value.trim() : '';
+  if (!nombre) {
+    if (typeof mostrarToastPersonalizado === 'function') {
+      mostrarToastPersonalizado(isEn ? 'Enter a calendar name' : 'Ingresa un nombre para el calendario');
+    }
+    return;
+  }
   const nuevo = crearCalendarioObjeto(nombre);
+  if (inp) inp.value = '';
+  if (box) box.style.display = 'none';
   poblarSelectCalendariosEstreno(nuevo.id);
   renderizarBarraCalendariosEstrenos();
   if (typeof mostrarToastPersonalizado === 'function') {
-    mostrarToastPersonalizado(isEn ? `Calendar "${nuevo.nombre}" created!` : `¡Calendario "${nuevo.nombre}" creado!`);
+    mostrarToastPersonalizado(isEn ? `Calendar "${nuevo.nombre}" created` : `Calendario "${nuevo.nombre}" creado`);
   }
+}
+window.confirmarCrearCalendarioRapidoInline = confirmarCrearCalendarioRapidoInline;
+
+function crearCalendarioEstrenoRapido() {
+  toggleInlineNuevoCalendarioEstreno();
 }
 window.crearCalendarioEstrenoRapido = crearCalendarioEstrenoRapido;
 
 function abrirModalGestionarCalendarios() {
+  calRenamingId = null;
+  calConfirmDeleteId = null;
   renderizarListaGestionCalendarios();
   const modal = document.getElementById('modal-gestionar-calendarios');
   if (modal) modal.style.display = 'flex';
@@ -1339,6 +1538,8 @@ function abrirModalGestionarCalendarios() {
 window.abrirModalGestionarCalendarios = abrirModalGestionarCalendarios;
 
 function cerrarModalGestionarCalendarios() {
+  calRenamingId = null;
+  calConfirmDeleteId = null;
   const modal = document.getElementById('modal-gestionar-calendarios');
   if (modal) modal.style.display = 'none';
 }
@@ -1349,7 +1550,9 @@ function crearCalendarioEstrenoDesdeModal() {
   const nombre = inp ? inp.value.trim() : '';
   const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
   if (!nombre) {
-    alert(isEn ? 'Enter a calendar name.' : 'Ingresa un nombre para el calendario.');
+    if (typeof mostrarToastPersonalizado === 'function') {
+      mostrarToastPersonalizado(isEn ? 'Enter a calendar name' : 'Ingresa un nombre para el calendario');
+    }
     return;
   }
   crearCalendarioObjeto(nombre);
@@ -1362,37 +1565,83 @@ function crearCalendarioEstrenoDesdeModal() {
 }
 window.crearCalendarioEstrenoDesdeModal = crearCalendarioEstrenoDesdeModal;
 
+function solicitarEliminarCalendarioEstreno(calId) {
+  if (calConfirmDeleteId === calId) {
+    calConfirmDeleteId = null;
+    eliminarCalendarioEstreno(calId);
+    return;
+  }
+  calConfirmDeleteId = calId;
+  renderizarListaGestionCalendarios();
+}
+window.solicitarEliminarCalendarioEstreno = solicitarEliminarCalendarioEstreno;
+
 function eliminarCalendarioEstreno(calId) {
   const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
-  if (!confirm(isEn ? 'Delete this calendar and its releases?' : '¿Eliminar este calendario y sus estrenos?')) return;
   calCalendariosLista = (calCalendariosLista || []).filter(c => c.id !== calId);
   if (calCalendarioActivo === calId) calCalendarioActivo = 'todos';
   guardarCalendariosEstrenosStorage(true);
   renderizarListaGestionCalendarios();
   renderizarVistaCalendarioCompleta();
+  if (typeof mostrarToastPersonalizado === 'function') {
+    mostrarToastPersonalizado(isEn ? 'Calendar deleted' : 'Calendario eliminado');
+  }
 }
 window.eliminarCalendarioEstreno = eliminarCalendarioEstreno;
 
-function toggleCompartirCalendarioAmigo(calId, friendEmail, checked) {
+function enviarInvitacionCalendarioAmigo(calId, friendEmail) {
   const cal = (calCalendariosLista || []).find(c => c.id === calId);
   if (!cal) return;
   const targetEmail = String(friendEmail || '').trim().toLowerCase();
   if (!targetEmail) return;
+  if (!Array.isArray(cal.invitacionesPendientes)) cal.invitacionesPendientes = [];
   if (!Array.isArray(cal.compartidoCon)) cal.compartidoCon = [];
-  if (checked) {
-    if (!cal.compartidoCon.includes(targetEmail)) cal.compartidoCon.push(targetEmail);
-  } else {
-    cal.compartidoCon = cal.compartidoCon.filter(e => String(e).toLowerCase() !== targetEmail);
+  if (!cal.invitacionesPendientes.includes(targetEmail) && !cal.compartidoCon.includes(targetEmail)) {
+    cal.invitacionesPendientes.push(targetEmail);
   }
   cal.updatedAt = new Date().toISOString();
   guardarCalendariosEstrenosStorage(true);
+  renderizarListaGestionCalendarios();
   renderizarBarraCalendariosEstrenos();
   const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
   if (typeof mostrarToastPersonalizado === 'function') {
-    mostrarToastPersonalizado(checked
-      ? (isEn ? 'Calendar shared with friend!' : '¡Calendario compartido con tu amigo!')
-      : (isEn ? 'Sharing removed' : 'Se dejó de compartir el calendario'));
+    mostrarToastPersonalizado(isEn ? 'Invitation sent' : 'Invitación enviada');
   }
+}
+window.enviarInvitacionCalendarioAmigo = enviarInvitacionCalendarioAmigo;
+
+function cancelarInvitacionCalendarioAmigo(calId, friendEmail) {
+  const cal = (calCalendariosLista || []).find(c => c.id === calId);
+  if (!cal) return;
+  const targetEmail = String(friendEmail || '').trim().toLowerCase();
+  cal.invitacionesPendientes = (cal.invitacionesPendientes || []).filter(e => String(e).toLowerCase() !== targetEmail);
+  cal.updatedAt = new Date().toISOString();
+  guardarCalendariosEstrenosStorage(true);
+  renderizarListaGestionCalendarios();
+  renderizarBarraCalendariosEstrenos();
+}
+window.cancelarInvitacionCalendarioAmigo = cancelarInvitacionCalendarioAmigo;
+
+function quitarAccesoCalendarioAmigo(calId, friendEmail) {
+  const cal = (calCalendariosLista || []).find(c => c.id === calId);
+  if (!cal) return;
+  const targetEmail = String(friendEmail || '').trim().toLowerCase();
+  cal.compartidoCon = (cal.compartidoCon || []).filter(e => String(e).toLowerCase() !== targetEmail);
+  cal.invitacionesPendientes = (cal.invitacionesPendientes || []).filter(e => String(e).toLowerCase() !== targetEmail);
+  cal.updatedAt = new Date().toISOString();
+  guardarCalendariosEstrenosStorage(true);
+  renderizarListaGestionCalendarios();
+  renderizarBarraCalendariosEstrenos();
+  const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
+  if (typeof mostrarToastPersonalizado === 'function') {
+    mostrarToastPersonalizado(isEn ? 'Access removed' : 'Acceso retirado');
+  }
+}
+window.quitarAccesoCalendarioAmigo = quitarAccesoCalendarioAmigo;
+
+function toggleCompartirCalendarioAmigo(calId, friendEmail, checked) {
+  if (checked) enviarInvitacionCalendarioAmigo(calId, friendEmail);
+  else quitarAccesoCalendarioAmigo(calId, friendEmail);
 }
 window.toggleCompartirCalendarioAmigo = toggleCompartirCalendarioAmigo;
 
@@ -1412,20 +1661,56 @@ function moverCalendarioEstreno(calId, dir) {
 }
 window.moverCalendarioEstreno = moverCalendarioEstreno;
 
-function renombrarCalendarioEstreno(calId) {
-  const cal = (calCalendariosLista || []).find(c => c.id === calId);
-  if (!cal) return;
+function iniciarRenombrarCalendario(calId) {
+  calRenamingId = calId;
+  calConfirmDeleteId = null;
+  renderizarListaGestionCalendarios();
+  setTimeout(() => {
+    const inp = document.getElementById('cal-rename-inline-input');
+    if (inp) {
+      inp.focus();
+      inp.select();
+    }
+  }, 30);
+}
+window.iniciarRenombrarCalendario = iniciarRenombrarCalendario;
+
+function cancelarRenombrarCalendario() {
+  calRenamingId = null;
+  renderizarListaGestionCalendarios();
+}
+window.cancelarRenombrarCalendario = cancelarRenombrarCalendario;
+
+function confirmarRenombrarCalendario(calId) {
   const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
-  const nuevoNombre = prompt(isEn ? 'New calendar name:' : 'Nuevo nombre del calendario:', cal.nombre);
-  if (!nuevoNombre || !nuevoNombre.trim() || nuevoNombre.trim() === cal.nombre) return;
-  cal.nombre = nuevoNombre.trim();
-  cal.updatedAt = new Date().toISOString();
-  guardarCalendariosEstrenosStorage(true);
+  const inp = document.getElementById('cal-rename-inline-input');
+  const nuevoNombre = inp ? inp.value.trim() : '';
+  if (!nuevoNombre) {
+    calRenamingId = null;
+    renderizarListaGestionCalendarios();
+    return;
+  }
+  if (calId === 'personal') {
+    guardarNombreCalendarioPersonalLocalYNube(nuevoNombre);
+  } else {
+    const cal = (calCalendariosLista || []).find(c => c.id === calId);
+    if (cal) {
+      cal.nombre = nuevoNombre;
+      cal.updatedAt = new Date().toISOString();
+      guardarCalendariosEstrenosStorage(true);
+    }
+  }
+  calRenamingId = null;
   renderizarListaGestionCalendarios();
   renderizarVistaCalendarioCompleta();
   if (typeof mostrarToastPersonalizado === 'function') {
     mostrarToastPersonalizado(isEn ? 'Calendar renamed' : 'Calendario renombrado');
   }
+}
+window.confirmarRenombrarCalendario = confirmarRenombrarCalendario;
+
+function renombrarCalendarioEstreno(calId) {
+  iniciarRenombrarCalendario(calId);
 }
 window.renombrarCalendarioEstreno = renombrarCalendarioEstreno;
 
@@ -1440,66 +1725,138 @@ function renderizarListaGestionCalendarios() {
   if (!container) return;
   const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
   const amigos = Array.isArray(estado.amigos) ? estado.amigos : [];
+  const personalCount = (Array.isArray(estado.proximosEstrenos) ? estado.proximosEstrenos : []).length;
+  const personalName = obtenerNombreCalendarioPersonal();
 
   let html = '';
 
-  if (!calCalendariosLista || calCalendariosLista.length === 0) {
-    html += `<div class="cal-manage-card"><div class="cal-manage-card-meta">${isEn ? 'No custom calendars yet. Create one above to organize, rename, or share them with friends.' : 'Aún no tienes calendarios personalizados. Crea uno arriba para organizarlos, renombrarlos o compartirlos con amigos.'}</div></div>`;
-  } else {
-    calCalendariosLista.forEach((cal, idx) => {
-      const compartidos = Array.isArray(cal.compartidoCon) ? cal.compartidoCon.map(e => String(e).toLowerCase()) : [];
-      const count = Array.isArray(cal.items) ? cal.items.length : 0;
-      const shareOpen = !!calShareOpenIds[cal.id];
-      const amigosHtml = amigos.length > 0
-        ? `<div class="cal-share-friends-list">
-            ${amigos.map(a => {
-              const mail = String(a.email || a.correo || '').toLowerCase();
-              const nom = a.nombre || mail;
-              if (!mail) return '';
-              const isShared = compartidos.includes(mail);
-              return `
-                <label class="cal-share-friend-chip">
-                  <input type="checkbox" ${isShared ? 'checked' : ''} onchange="toggleCompartirCalendarioAmigo('${escapeHtmlCal(cal.id)}', '${escapeHtmlCal(mail)}', this.checked)">
-                  <span>${escapeHtmlCal(nom)}</span>
-                </label>
-              `;
-            }).join('')}
-          </div>`
-        : `<div class="cal-manage-card-meta" style="margin-top:6px;">${isEn ? 'Add friends in the Friends section to share calendars with them.' : 'Agrega amigos en la sección Amigos para poder compartir calendarios con ellos.'}</div>`;
-
-      html += `
-        <div class="cal-manage-card">
-          <div class="cal-manage-card-head">
-            <div style="min-width:0; flex:1;">
-              <div class="cal-manage-card-title">${escapeHtmlCal(cal.nombre)}</div>
-              <div class="cal-manage-card-meta">${count} ${isEn ? 'releases' : 'estrenos'} · ${compartidos.length} ${isEn ? 'friends' : 'amigos'}</div>
-            </div>
-            <div class="cal-manage-actions">
-              ${idx > 0 ? `<button type="button" class="cal-manage-icon-btn" onclick="moverCalendarioEstreno('${escapeHtmlCal(cal.id)}', -1)" title="${isEn ? 'Move up' : 'Subir'}">↑</button>` : ''}
-              ${idx < calCalendariosLista.length - 1 ? `<button type="button" class="cal-manage-icon-btn" onclick="moverCalendarioEstreno('${escapeHtmlCal(cal.id)}', 1)" title="${isEn ? 'Move down' : 'Bajar'}">↓</button>` : ''}
-              <button type="button" class="cal-manage-icon-btn" onclick="renombrarCalendarioEstreno('${escapeHtmlCal(cal.id)}')" title="${isEn ? 'Rename' : 'Renombrar'}">✏️</button>
-              <button type="button" class="cal-btn-action cal-btn-action-danger" onclick="eliminarCalendarioEstreno('${escapeHtmlCal(cal.id)}')" title="${isEn ? 'Delete' : 'Eliminar'}">✕</button>
-            </div>
-          </div>
-          <button type="button" class="cal-manage-share-btn" onclick="togglePanelCompartirCalendario('${escapeHtmlCal(cal.id)}')">
-            <span>🤝 ${isEn ? 'Share with friends' : 'Compartir con amigos'}${compartidos.length > 0 ? ` (${compartidos.length})` : ''}</span>
-          </button>
-          ${shareOpen ? `<div style="margin-top:6px;">${amigosHtml}</div>` : ''}
+  // 1. Mi Calendario (predeterminado, editable)
+  if (calRenamingId === 'personal') {
+    html += `
+      <div class="cal-manage-row">
+        <div style="display:flex; gap:6px; align-items:center; width:100%;">
+          <input type="text" id="cal-rename-inline-input" class="form-input" value="${escapeHtmlCal(personalName)}" style="flex:1; padding:6px 10px; font-size:0.84rem;" onkeydown="if(event.key==='Enter'){event.preventDefault(); confirmarRenombrarCalendario('personal');} if(event.key==='Escape'){cancelarRenombrarCalendario();}">
+          <button type="button" class="cal-manage-icon-btn" onclick="confirmarRenombrarCalendario('personal')" title="${isEn ? 'Save' : 'Guardar'}">${getHeroIcon('check', '', 15)}</button>
+          <button type="button" class="cal-manage-icon-btn" onclick="cancelarRenombrarCalendario()" title="${isEn ? 'Cancel' : 'Cancelar'}">${getHeroIcon('x-mark', '', 15)}</button>
         </div>
-      `;
-    });
+      </div>
+    `;
+  } else {
+    html += `
+      <div class="cal-manage-row">
+        <div class="cal-manage-card-head">
+          <div style="min-width:0; flex:1;">
+            <div class="cal-manage-card-title">${getHeroIcon('calendar', '', 14)} <span>${escapeHtmlCal(personalName)}</span></div>
+            <div class="cal-manage-card-meta">${personalCount} ${isEn ? 'releases' : 'estrenos'}</div>
+          </div>
+          <div class="cal-manage-actions">
+            <button type="button" class="cal-manage-icon-btn" onclick="iniciarRenombrarCalendario('personal')" title="${isEn ? 'Rename' : 'Renombrar'}">${getHeroIcon('pencil-square', '', 14)}</button>
+          </div>
+        </div>
+      </div>
+    `;
   }
 
+  // 2. Calendarios personalizados creados por el usuario
+  (calCalendariosLista || []).forEach((cal, idx) => {
+    const compartidos = Array.isArray(cal.compartidoCon) ? cal.compartidoCon.map(e => String(e).toLowerCase()) : [];
+    const pendientes = Array.isArray(cal.invitacionesPendientes) ? cal.invitacionesPendientes.map(e => String(e).toLowerCase()) : [];
+    const count = Array.isArray(cal.items) ? cal.items.length : 0;
+    const shareOpen = !!calShareOpenIds[cal.id];
+    const isRenaming = calRenamingId === cal.id;
+    const isConfirmDel = calConfirmDeleteId === cal.id;
+
+    const amigosHtml = amigos.length > 0
+      ? `<div class="cal-share-friends-list">
+          ${amigos.map(a => {
+            const mail = String(a.email || a.correo || '').toLowerCase();
+            const nom = a.nickname || a.nombre || mail;
+            if (!mail) return '';
+            const isShared = compartidos.includes(mail);
+            const isPending = pendientes.includes(mail);
+            let actionHtml = '';
+            if (isShared) {
+              actionHtml = `<button type="button" class="cal-share-status-btn is-shared" onclick="quitarAccesoCalendarioAmigo('${escapeHtmlCal(cal.id)}', '${escapeHtmlCal(mail)}')">${getHeroIcon('check', '', 12)} <span>${isEn ? 'Shared' : 'Compartido'}</span></button>`;
+            } else if (isPending) {
+              actionHtml = `<button type="button" class="cal-share-status-btn is-pending" onclick="cancelarInvitacionCalendarioAmigo('${escapeHtmlCal(cal.id)}', '${escapeHtmlCal(mail)}')"><span>${isEn ? 'Sent' : 'Enviada'}</span> ${getHeroIcon('x-mark', '', 12)}</button>`;
+            } else {
+              actionHtml = `<button type="button" class="cal-share-status-btn" onclick="enviarInvitacionCalendarioAmigo('${escapeHtmlCal(cal.id)}', '${escapeHtmlCal(mail)}')">${getHeroIcon('arrow-right', '', 12)} <span>${isEn ? 'Send' : 'Enviar'}</span></button>`;
+            }
+            return `
+              <div class="cal-share-friend-row">
+                <span class="cal-share-friend-name">${escapeHtmlCal(nom)}</span>
+                ${actionHtml}
+              </div>
+            `;
+          }).join('')}
+        </div>`
+      : `<div class="cal-manage-card-meta" style="margin-top:6px;">${isEn ? 'No friends added' : 'Sin amigos agregados'}</div>`;
+
+    if (isRenaming) {
+      html += `
+        <div class="cal-manage-row">
+          <div style="display:flex; gap:6px; align-items:center; width:100%;">
+            <input type="text" id="cal-rename-inline-input" class="form-input" value="${escapeHtmlCal(cal.nombre)}" style="flex:1; padding:6px 10px; font-size:0.84rem;" onkeydown="if(event.key==='Enter'){event.preventDefault(); confirmarRenombrarCalendario('${escapeHtmlCal(cal.id)}');} if(event.key==='Escape'){cancelarRenombrarCalendario();}">
+            <button type="button" class="cal-manage-icon-btn" onclick="confirmarRenombrarCalendario('${escapeHtmlCal(cal.id)}')" title="${isEn ? 'Save' : 'Guardar'}">${getHeroIcon('check', '', 15)}</button>
+            <button type="button" class="cal-manage-icon-btn" onclick="cancelarRenombrarCalendario()" title="${isEn ? 'Cancel' : 'Cancelar'}">${getHeroIcon('x-mark', '', 15)}</button>
+          </div>
+        </div>
+      `;
+    } else {
+      html += `
+        <div class="cal-manage-row">
+          <div class="cal-manage-card-head">
+            <div style="min-width:0; flex:1;">
+              <div class="cal-manage-card-title">${getHeroIcon(compartidos.length > 0 ? 'users' : 'calendar', '', 14)} <span>${escapeHtmlCal(cal.nombre)}</span></div>
+              <div class="cal-manage-card-meta">${count} ${isEn ? 'releases' : 'estrenos'}${compartidos.length > 0 ? ` · ${compartidos.length} ${isEn ? 'shared' : 'compartidos'}` : ''}${pendientes.length > 0 ? ` · ${pendientes.length} ${isEn ? 'pending' : 'pendientes'}` : ''}</div>
+            </div>
+            <div class="cal-manage-actions">
+              ${idx > 0 ? `<button type="button" class="cal-manage-icon-btn" onclick="moverCalendarioEstreno('${escapeHtmlCal(cal.id)}', -1)" title="${isEn ? 'Move up' : 'Subir'}">${getHeroIcon('chevron-up', '', 14)}</button>` : ''}
+              ${idx < calCalendariosLista.length - 1 ? `<button type="button" class="cal-manage-icon-btn" onclick="moverCalendarioEstreno('${escapeHtmlCal(cal.id)}', 1)" title="${isEn ? 'Move down' : 'Bajar'}">${getHeroIcon('chevron-down', '', 14)}</button>` : ''}
+              <button type="button" class="cal-manage-icon-btn" onclick="togglePanelCompartirCalendario('${escapeHtmlCal(cal.id)}')" title="${isEn ? 'Share with friend' : 'Compartir con amigo'}">${getHeroIcon('users', '', 14)}</button>
+              <button type="button" class="cal-manage-icon-btn" onclick="iniciarRenombrarCalendario('${escapeHtmlCal(cal.id)}')" title="${isEn ? 'Rename' : 'Renombrar'}">${getHeroIcon('pencil-square', '', 14)}</button>
+              <button type="button" class="cal-btn-action cal-btn-action-danger ${isConfirmDel ? 'is-confirming' : ''}" onclick="solicitarEliminarCalendarioEstreno('${escapeHtmlCal(cal.id)}')" title="${isConfirmDel ? (isEn ? 'Confirm delete' : 'Confirmar eliminar') : (isEn ? 'Delete' : 'Eliminar')}">${isConfirmDel ? (isEn ? 'Delete?' : '¿Borrar?') : getHeroIcon('trash', '', 14)}</button>
+            </div>
+          </div>
+          ${shareOpen ? `<div style="margin-top:8px;">${amigosHtml}</div>` : ''}
+        </div>
+      `;
+    }
+  });
+
+  // 3. Invitaciones pendientes recibidas
+  if (calCalendariosInvitaciones && calCalendariosInvitaciones.length > 0) {
+    html += `<div class="cal-manage-section-lbl">${isEn ? 'Pending invitations' : 'Invitaciones recibidas'}</div>`;
+    for (const inv of calCalendariosInvitaciones) {
+      const owner = inv.propietarioNombre || inv.propietarioEmail || '';
+      html += `
+        <div class="cal-manage-row">
+          <div class="cal-manage-card-head">
+            <div style="min-width:0; flex:1;">
+              <div class="cal-manage-card-title">${getHeroIcon('users', '', 14)} <span>${escapeHtmlCal(inv.nombre)}</span></div>
+              <div class="cal-manage-card-meta">${escapeHtmlCal(owner)}</div>
+            </div>
+            <div class="cal-manage-actions">
+              <button type="button" class="cal-share-status-btn is-shared" onclick="responderInvitacionCalendario('${escapeHtmlCal(inv.propietarioEmail)}', '${escapeHtmlCal(inv.id)}', true)">${getHeroIcon('check', '', 12)} <span>${isEn ? 'Accept' : 'Aceptar'}</span></button>
+              <button type="button" class="cal-manage-icon-btn" onclick="responderInvitacionCalendario('${escapeHtmlCal(inv.propietarioEmail)}', '${escapeHtmlCal(inv.id)}', false)" title="${isEn ? 'Decline' : 'Rechazar'}">${getHeroIcon('x-mark', '', 14)}</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  // 4. Calendarios compartidos aceptados
   if (calCalendariosCompartidos && calCalendariosCompartidos.length > 0) {
-    html += `<div style="font-size:0.8rem; font-weight:700; color:var(--muted); margin-top:6px;">${isEn ? 'Shared with you' : 'Compartidos contigo'}</div>`;
+    html += `<div class="cal-manage-section-lbl">${isEn ? 'Shared with you' : 'Compartidos contigo'}</div>`;
     for (const cal of calCalendariosCompartidos) {
       const count = Array.isArray(cal.items) ? cal.items.length : 0;
       html += `
-        <div class="cal-manage-card">
+        <div class="cal-manage-row">
           <div class="cal-manage-card-head">
-            <div>
-              <div class="cal-manage-card-title">🤝 ${escapeHtmlCal(cal.nombre)}</div>
-              <div class="cal-manage-card-meta">${isEn ? 'Owner' : 'De'}: ${escapeHtmlCal(cal.propietarioNombre || cal.propietarioEmail)} · ${count} ${isEn ? 'releases' : 'estrenos'} (${isEn ? 'editable' : 'editable'})</div>
+            <div style="min-width:0; flex:1;">
+              <div class="cal-manage-card-title">${getHeroIcon('users', '', 14)} <span>${escapeHtmlCal(cal.nombre)}</span></div>
+              <div class="cal-manage-card-meta">${escapeHtmlCal(cal.propietarioNombre || cal.propietarioEmail)} · ${count} ${isEn ? 'releases' : 'estrenos'}</div>
             </div>
           </div>
         </div>
@@ -1514,6 +1871,9 @@ window.renderizarListaGestionCalendarios = renderizarListaGestionCalendarios;
 function abrirModalAgregarEstreno(fechaPrefill = null) {
   const form = document.getElementById('form-agregar-estreno');
   if (form) form.reset();
+  const qBox = document.getElementById('cal-quick-create-inline');
+  if (qBox) qBox.style.display = 'none';
+  cerrarDropdownCalEstreno();
   seleccionarCatEstreno('Peliculas');
   poblarSelectCalendariosEstreno();
 
@@ -1564,11 +1924,15 @@ async function guardarEstrenoDesdeModal() {
 
   const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
   if (!titulo) {
-    alert(isEn ? 'Please enter the title.' : 'Por favor ingresa el título de la obra.');
+    if (typeof mostrarToastPersonalizado === 'function') {
+      mostrarToastPersonalizado(isEn ? 'Please enter the title' : 'Ingresa el título de la obra');
+    }
     return;
   }
   if (!fechaEstreno) {
-    alert(isEn ? 'Please select a release date.' : 'Por favor selecciona la fecha de estreno.');
+    if (typeof mostrarToastPersonalizado === 'function') {
+      mostrarToastPersonalizado(isEn ? 'Please select a release date' : 'Selecciona la fecha de estreno');
+    }
     return;
   }
 
@@ -1635,8 +1999,6 @@ window.guardarEstrenoDesdeModal = guardarEstrenoDesdeModal;
 
 function eliminarProximoEstreno(id, calendarioId = 'personal', ownerEmail = '') {
   const l = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en') ? 'en' : 'es';
-  const confirmMsg = l === 'en' ? 'Remove this upcoming release from your calendar?' : '¿Deseas eliminar este estreno de tu calendario?';
-  if (!confirm(confirmMsg)) return;
 
   if (!calendarioId || calendarioId === 'personal') {
     estado.proximosEstrenos = (estado.proximosEstrenos || []).filter(e => e.id !== id);
