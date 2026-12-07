@@ -299,9 +299,7 @@ const LISTA_TIEMPOS_LECTURA = [
   '45 minutos',
   '1 hora',
   '1 hora y 30 minutos',
-  '2 horas',
-  '3 horas',
-  '4 horas'
+  '2 horas'
 ];
 
 let tiempoLecturaSeleccionadoActual = '30 minutos';
@@ -503,12 +501,11 @@ const COLORES_TIEMPO_LECTURA = [
   '#84cc16', // 45m
   '#eab308', // 1h
   '#f59e0b', // 1h30
-  '#f97316', // 2h
-  '#ef4444', // 3h
-  '#ec4899'  // 4h
+  '#f97316'  // 2h
 ];
 
 let _arrastreLineaTiempoActivo = false;
+let _cronometroSegundosDetenido = 0;
 
 function actualizarTiempoPorPosicionX(clientX, wrapEl) {
   const wrap = wrapEl || document.getElementById('reading-time-track-wrap');
@@ -560,7 +557,12 @@ function conectarArrastreLineaTiempoLectura() {
 
 function abrirModalTiempoLectura() {
   try {
-    tiempoLecturaSeleccionadoActual = '30 minutos';
+    const timerActivo = !!obtenerInicioCronometroLectura();
+    if (timerActivo || _cronometroSegundosDetenido > 0) {
+      tiempoLecturaSeleccionadoActual = null;
+    } else {
+      tiempoLecturaSeleccionadoActual = '30 minutos';
+    }
 
     const trackWrap = document.getElementById('reading-time-track-wrap');
     const labelsWrap = document.getElementById('reading-time-line-labels');
@@ -568,8 +570,6 @@ function abrirModalTiempoLectura() {
       if (t === '1 hora') return '1h';
       if (t === '1 hora y 30 minutos') return '1h30';
       if (t === '2 horas') return '2h';
-      if (t === '3 horas') return '3h';
-      if (t === '4 horas') return '4h';
       return t.replace(' minutos', 'm').replace(' minuto', 'm');
     };
     if (trackWrap) {
@@ -586,10 +586,15 @@ function abrirModalTiempoLectura() {
     }
 
     actualizarLineaTiempoLecturaUI(tiempoLecturaSeleccionadoActual);
-    actualizarDisplayTiempoLectura(tiempoLecturaSeleccionadoActual);
-    actualizarBotonCronometroLecturaUI();
-    if (obtenerInicioCronometroLectura()) {
+    if (timerActivo) {
+      actualizarBotonCronometroLecturaUI();
       iniciarIntervaloCronometroLectura();
+    } else if (_cronometroSegundosDetenido > 0) {
+      actualizarDisplayCronometroLectura(_cronometroSegundosDetenido, false);
+      actualizarBotonCronometroLecturaUI();
+    } else {
+      actualizarDisplayTiempoLectura(tiempoLecturaSeleccionadoActual);
+      actualizarBotonCronometroLecturaUI();
     }
 
     const btnUnmark = document.getElementById('btn-desmarcar-lectura');
@@ -618,21 +623,32 @@ function abrirModalTiempoLectura() {
 window.abrirModalTiempoLectura = abrirModalTiempoLectura;
 
 function actualizarLineaTiempoLecturaUI(tiempo) {
+  const modalBox = document.querySelector('#modal-tiempo-lectura .reading-time-modal-box');
+  const fillEl = document.getElementById('reading-time-line-fill');
+
+  if (!tiempo) {
+    if (modalBox) modalBox.style.setProperty('--rt-color', '#10b981');
+    if (fillEl) fillEl.style.width = '0%';
+    document.querySelectorAll('#reading-time-track-wrap .size-line-node').forEach(node => {
+      node.classList.remove('active', 'reached');
+    });
+    document.querySelectorAll('#reading-time-line-labels .size-line-lbl-btn').forEach(lbl => {
+      lbl.classList.remove('active');
+    });
+    return;
+  }
+
   const idx = Math.max(0, LISTA_TIEMPOS_LECTURA.indexOf(tiempo));
   const colorActual = COLORES_TIEMPO_LECTURA[idx] || '#10b981';
-  const modalBox = document.querySelector('#modal-tiempo-lectura .reading-time-modal-box');
   if (modalBox) {
     modalBox.style.setProperty('--rt-color', colorActual);
   }
-  const fillEl = document.getElementById('reading-time-line-fill');
   if (fillEl) {
     const pct = LISTA_TIEMPOS_LECTURA.length > 1 ? (idx / (LISTA_TIEMPOS_LECTURA.length - 1)) * 100 : 0;
     fillEl.style.width = `${pct}%`;
   }
   document.querySelectorAll('#reading-time-track-wrap .size-line-node').forEach(node => {
     const nIdx = Number(node.dataset.idx);
-    const nColor = COLORES_TIEMPO_LECTURA[nIdx] || colorActual;
-    node.style.setProperty('--node-color', nColor);
     node.classList.toggle('active', nIdx === idx);
     node.classList.toggle('reached', nIdx <= idx);
   });
@@ -758,6 +774,10 @@ function obtenerTiempoAcumuladoObra(regId) {
 window.obtenerTiempoAcumuladoObra = obtenerTiempoAcumuladoObra;
 
 function seleccionarTiempoLectura(tiempo) {
+  _cronometroSegundosDetenido = 0;
+  if (typeof obtenerInicioCronometroLectura === 'function' && obtenerInicioCronometroLectura()) {
+    limpiarCronometroLectura();
+  }
   tiempoLecturaSeleccionadoActual = tiempo;
   actualizarLineaTiempoLecturaUI(tiempo);
   actualizarDisplayTiempoLectura(tiempo);
@@ -788,17 +808,15 @@ function actualizarDisplayTiempoLectura(tiempo) {
       msg = isEn ? 'Every minute counts to strengthen your habit!' : '¡Cada minuto cuenta para fortalecer tu hábito!';
     } else if (tiempo === '30 minutos' || tiempo === '45 minutos') {
       msg = isEn ? 'Great progress and focus in your reading!' : '¡Gran progreso y concentración en tu lectura!';
-    } else if (tiempo === '1 hora' || tiempo === '1 hora y 30 minutos' || tiempo === '1 hora 30 minutos') {
-      msg = isEn ? 'Excellent reading time and immersion!' : '¡Excelente tiempo de lectura e inmersión!';
     } else {
-      msg = isEn ? 'Impressive reading marathon today!' : '¡Maratón de lectura impresionante hoy!';
+      msg = isEn ? 'Excellent reading time and immersion!' : '¡Excelente tiempo de lectura e inmersión!';
     }
     sub.textContent = msg;
   }
 
   const btnConfirmTxt = document.getElementById('btn-confirmar-tiempo-txt');
   if (btnConfirmTxt) {
-    btnConfirmTxt.textContent = isEn ? 'Confirm' : 'Confirmar';
+    btnConfirmTxt.textContent = isEn ? 'Add' : 'Agregar';
   }
 }
 window.actualizarDisplayTiempoLectura = actualizarDisplayTiempoLectura;
@@ -937,6 +955,20 @@ function formatearCronometroHMS(elapsedSec) {
   return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
 }
 
+function actualizarDisplayCronometroLectura(elapsedSec, isRunning) {
+  const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
+  const disp = document.getElementById('reading-time-val-display');
+  const sub = document.getElementById('reading-time-sub-display');
+  if (disp) {
+    disp.textContent = formatearCronometroHMS(elapsedSec);
+  }
+  if (sub) {
+    sub.textContent = isRunning
+      ? (isEn ? 'Reading timer running...' : 'Cronómetro en marcha...')
+      : (isEn ? 'Timed session ready to add' : 'Tiempo cronometrado listo para agregar');
+  }
+}
+
 function actualizarBotonCronometroLecturaUI() {
   const btn = document.getElementById('btn-cronometro-lectura');
   const txt = document.getElementById('btn-cronometro-lectura-txt');
@@ -949,16 +981,15 @@ function actualizarBotonCronometroLecturaUI() {
   if (startTs) {
     const elapsedSec = Math.max(0, Math.floor((Date.now() - startTs) / 1000));
     btn.classList.add('running');
-    txt.textContent = isEn
-      ? `Stop timer (${formatearCronometroHMS(elapsedSec)})`
-      : `Detener cronómetro (${formatearCronometroHMS(elapsedSec)})`;
+    txt.textContent = isEn ? 'Stop timer' : 'Detener';
     if (icon) {
       icon.innerHTML = '<rect x="6" y="6" width="12" height="12" rx="2"/>';
       icon.setAttribute('fill', 'currentColor');
     }
+    actualizarDisplayCronometroLectura(elapsedSec, true);
   } else {
     btn.classList.remove('running');
-    txt.textContent = isEn ? 'Start timer' : 'Iniciar cronómetro';
+    txt.textContent = isEn ? 'Start Reading' : 'Comienza a Leer';
     if (icon) {
       icon.innerHTML = '<path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>';
       icon.setAttribute('fill', 'none');
@@ -991,10 +1022,12 @@ function limpiarCronometroLectura() {
 }
 
 function toggleCronometroLectura() {
-  const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
   const startTs = obtenerInicioCronometroLectura();
 
   if (!startTs) {
+    _cronometroSegundosDetenido = 0;
+    tiempoLecturaSeleccionadoActual = null;
+    actualizarLineaTiempoLecturaUI(null);
     const now = Date.now();
     try {
       localStorage.setItem(_claveCronometroLectura(), String(now));
@@ -1002,38 +1035,30 @@ function toggleCronometroLectura() {
     } catch (e) {}
     actualizarBotonCronometroLecturaUI();
     iniciarIntervaloCronometroLectura();
-    if (typeof mostrarToastPersonalizado === 'function') {
-      mostrarToastPersonalizado(isEn ? 'Reading timer started ⏱️' : 'Cronómetro de lectura iniciado ⏱️');
-    }
   } else {
-    const elapsedSec = Math.max(0, Math.floor((Date.now() - startTs) / 1000));
-    const minsAdd = Math.max(1, Math.round(elapsedSec / 60));
+    const elapsedSec = Math.max(1, Math.floor((Date.now() - startTs) / 1000));
+    _cronometroSegundosDetenido = elapsedSec;
     limpiarCronometroLectura();
-
-    const { nuevoTotalTxt } = agregarTiempoLecturaAHoy(minsAdd);
-    const addedTxt = formatearMinutosCompactoLectura(minsAdd);
-
-    const headerSub = document.getElementById('reading-time-header-sub');
-    if (headerSub) {
-      headerSub.textContent = isEn
-        ? `Logged today: ${nuevoTotalTxt} · Add more time`
-        : `Acumulado hoy: ${nuevoTotalTxt} · Agrega más tiempo`;
-    }
-
-    if (typeof mostrarToastPersonalizado === 'function') {
-      mostrarToastPersonalizado(
-        isEn
-          ? `+${addedTxt} added · Today's total: ${nuevoTotalTxt} 🔥`
-          : `+${addedTxt} agregados · Total hoy: ${nuevoTotalTxt} 🔥`
-      );
-    }
+    actualizarDisplayCronometroLectura(elapsedSec, false);
   }
 }
 window.toggleCronometroLectura = toggleCronometroLectura;
 
 function confirmarTiempoLectura() {
-  const tiempo = tiempoLecturaSeleccionadoActual || '30 minutos';
-  const minsAdd = Math.max(1, parsearTiempoLecturaAMinutos(tiempo));
+  const startTs = obtenerInicioCronometroLectura();
+  let minsAdd = 0;
+  if (startTs) {
+    const elapsedSec = Math.max(1, Math.floor((Date.now() - startTs) / 1000));
+    minsAdd = Math.max(1, Math.round(elapsedSec / 60));
+    _cronometroSegundosDetenido = 0;
+    limpiarCronometroLectura();
+  } else if (_cronometroSegundosDetenido > 0) {
+    minsAdd = Math.max(1, Math.round(_cronometroSegundosDetenido / 60));
+    _cronometroSegundosDetenido = 0;
+  } else {
+    const tiempo = tiempoLecturaSeleccionadoActual || '30 minutos';
+    minsAdd = Math.max(1, parsearTiempoLecturaAMinutos(tiempo));
+  }
   const { nuevoTotalTxt } = agregarTiempoLecturaAHoy(minsAdd);
   cerrarModalTiempoLectura();
   abrirModalQueLeisteHoy(nuevoTotalTxt);
@@ -1061,46 +1086,79 @@ function obtenerLecturasEnProcesoUsuario() {
   });
 }
 
-function abrirModalQueLeisteHoy(tiempo = null) {
-  const t = tiempo || tiempoLecturaSeleccionadoActual || '30 minutos';
-  const isEn = (typeof userPrefs !== 'undefined' && userPrefs?.lang === 'en');
-  const dispTiempo = (typeof formatearTiempoLecturaIdioma_ === 'function') ? formatearTiempoLecturaIdioma_(t) : t;
+function obtenerUltimaActividadLectura(reg, mapaObras, mapaTiempos) {
+  let maxDay = -1;
+  let maxTs = 0;
+  const idStr = String(reg.id);
 
-  const subEl = document.getElementById('que-leiste-tiempo-sub');
-  if (subEl) {
-    subEl.textContent = isEn ? `Logged time: ${dispTiempo}` : `Tiempo registrado: ${dispTiempo}`;
+  const obraEntry = mapaObras?.[idStr];
+  if (obraEntry?.sesionesPorDia) {
+    Object.keys(obraEntry.sesionesPorDia).forEach(fechaStr => {
+      if (typeof fechaStrToDayIndex === 'function') {
+        const idx = fechaStrToDayIndex(fechaStr);
+        if (idx !== null && idx > maxDay) maxDay = idx;
+      }
+    });
   }
+  if (mapaTiempos) {
+    Object.entries(mapaTiempos).forEach(([fechaStr, entry]) => {
+      if (entry && typeof entry === 'object' && entry.obra && String(entry.obra.id) === idStr) {
+        if (typeof fechaStrToDayIndex === 'function') {
+          const idx = fechaStrToDayIndex(fechaStr);
+          if (idx !== null && idx > maxDay) maxDay = idx;
+        }
+        if (Number(entry.ts) > maxTs) maxTs = Number(entry.ts);
+      }
+    });
+  }
+  if (maxDay < 0 && reg.fechaInicio && typeof fechaStrToDayIndex === 'function') {
+    const idxIni = fechaStrToDayIndex(reg.fechaInicio);
+    if (idxIni !== null) maxDay = idxIni;
+  }
+  return { maxDay, maxTs: maxTs || Number(reg.timestamp) || 0 };
+}
 
+function abrirModalQueLeisteHoy(tiempo = null) {
+  const isEn = (typeof userPrefs !== 'undefined' && userPrefs?.lang === 'en');
   const listEl = document.getElementById('lista-lecturas-en-progreso-hoy');
   if (listEl) {
     const enProceso = obtenerLecturasEnProcesoUsuario();
-    if (enProceso.length === 0) {
-      listEl.innerHTML = `<div class="reading-pick-empty">${isEn ? 'You have no readings in progress yet. Add a new one below!' : 'No tienes lecturas en proceso aún. ¡Agrega una nueva abajo!'}</div>`;
-    } else {
-      listEl.innerHTML = enProceso.map(r => {
-        const metaCol = (typeof obtenerMetaColorCategoria === 'function') ? obtenerMetaColorCategoria(r.categoria, r.subcategoria) : null;
-        const color = metaCol ? metaCol.colorVar : 'var(--accent)';
-        const subNom = metaCol ? metaCol.nombre : (r.subcategoria || 'Lectura');
-        const safeTit = String(r.titulo || '').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-        const safeCr = String(r.creador || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        const posterHtml = r.poster
-          ? `<img class="reading-pick-poster" src="${String(r.poster).replace(/"/g, '&quot;')}" alt="" loading="lazy" onerror="this.style.display='none'">`
-          : `<div class="reading-pick-poster-ph">📖</div>`;
-        return `
-          <button type="button" class="reading-pick-item" onclick="seleccionarLecturaLeidaHoy('${String(r.id).replace(/'/g, "\\'")}')">
+    const mapaObras = (typeof obtenerMapaTiempoPorObra === 'function') ? obtenerMapaTiempoPorObra() : {};
+    const mapaTiempos = (typeof obtenerMapaTiemposLectura === 'function') ? obtenerMapaTiemposLectura() : {};
+
+    enProceso.sort((a, b) => {
+      const actA = obtenerUltimaActividadLectura(a, mapaObras, mapaTiempos);
+      const actB = obtenerUltimaActividadLectura(b, mapaObras, mapaTiempos);
+      if (actB.maxDay !== actA.maxDay) return actB.maxDay - actA.maxDay;
+      return actB.maxTs - actA.maxTs;
+    });
+
+    const cardsHtml = enProceso.map(r => {
+      const safeTit = String(r.titulo || '').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const posterHtml = r.poster
+        ? `<img class="reading-pick-card-poster" src="${String(r.poster).replace(/"/g, '&quot;')}" alt="${safeTit}" loading="lazy" onerror="this.style.display='none'">`
+        : `<div class="reading-pick-card-ph">📖</div>`;
+      return `
+        <button type="button" class="reading-pick-card" onclick="seleccionarLecturaLeidaHoy('${String(r.id).replace(/'/g, "\\'")}')">
+          <div class="reading-pick-card-poster-wrap">
             ${posterHtml}
-            <div class="reading-pick-info">
-              <div class="reading-pick-title">${safeTit}</div>
-              <div class="reading-pick-meta">
-                <span class="reading-pick-dot" style="background:${color};"></span>
-                <span>${subNom}</span>
-                ${safeCr ? `<span>· ${safeCr}</span>` : ''}
-              </div>
-            </div>
-          </button>
-        `;
-      }).join('');
-    }
+          </div>
+          <div class="reading-pick-card-title" title="${safeTit}">${safeTit}</div>
+        </button>
+      `;
+    }).join('');
+
+    const addCardHtml = `
+      <button type="button" class="reading-pick-card reading-pick-add-card" onclick="abrirModalNuevaLecturaRapida()">
+        <div class="reading-pick-card-poster-wrap">
+          <svg style="width:28px;height:28px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5v15m7.5-7.5h-15"/></svg>
+        </div>
+        <div class="reading-pick-card-title">${isEn ? 'Add new reading' : 'Agregar nueva lectura'}</div>
+      </button>
+    `;
+
+    listEl.innerHTML = cardsHtml + addCardHtml;
+    listEl.scrollLeft = 0;
   }
 
   const modal = document.getElementById('modal-que-leiste-hoy');
