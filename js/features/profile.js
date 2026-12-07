@@ -332,13 +332,13 @@ function obtenerEstiloFondoPerfil(idFondo = null) {
   const isLight = (document.documentElement.getAttribute('data-theme') || '').endsWith('-light');
   const hex = isLight ? obj.hexLight : obj.hexDark;
   const bgColor = isLight
-    ? `color-mix(in srgb, ${hex} 18%, var(--bg))`
-    : `color-mix(in srgb, ${hex} 28%, var(--bg))`;
+    ? `color-mix(in srgb, ${hex} 12%, var(--bg))`
+    : `color-mix(in srgb, ${hex} 18%, var(--bg))`;
   const patternUrl = generarDataUriPatronFondoPerfil(
     obj.iconKey,
     hex,
-    isLight ? 0.18 : 0.24,
-    isLight ? 0.14 : 0.19
+    isLight ? 0.12 : 0.16,
+    isLight ? 0.09 : 0.13
   );
   return { id: obj.id, hex, bgColor, patternUrl };
 }

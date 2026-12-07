@@ -1009,6 +1009,7 @@
     gap: 12px 8px !important;
   }
 }
+#vista-perfil #perfil-favoritos-grid .fav-slot-info,
 #perfil-favoritos-grid .fav-slot-info {
   width: 100% !important;
   margin-top: 2px !important;
@@ -1018,13 +1019,16 @@
   align-items: center !important;
   text-align: center !important;
   padding: 0 2px !important;
+  gap: 0 !important;
 }
+#vista-perfil #perfil-favoritos-grid .fav-slot-title,
 #perfil-favoritos-grid .fav-slot-title {
   font-size: 0.68rem !important;
   font-weight: 700 !important;
   text-align: center !important;
-  line-height: 1.15 !important;
+  line-height: 1.1 !important;
   min-height: 0 !important;
+  margin: 0 !important;
   display: block !important;
   -webkit-line-clamp: unset !important;
   white-space: nowrap !important;
@@ -1034,8 +1038,8 @@
 }
 .fav-individual-shelf {
   width: 100% !important;
-  height: 9px !important;
-  margin-top: 1px !important;
+  height: 8px !important;
+  margin-top: 0 !important;
   color: var(--muted) !important;
   display: flex !important;
   align-items: flex-start !important;
@@ -1044,7 +1048,7 @@
 }
 .fav-shelf-svg {
   width: 100% !important;
-  height: 10px !important;
+  height: 9px !important;
   display: block !important;
 }
 
@@ -1453,3 +1457,39 @@
 .cat-wide-card.cat-wide-lecturas:hover { border-color: var(--cat-border-lecturas) !important; }
 .cat-wide-card.cat-wide-lecturas .cat-wide-title .emoji-dyn { color: var(--cat-color-lecturas); }
 
+/* ==========================================================================
+   EFECTO GLASS UNIFICADO EN TARJETAS (IGUAL AL MENÚ FLOTANTE INFERIOR)
+   ========================================================================== */
+[data-theme] :is(
+  .cat-wide-card,
+  .cat-grid-card,
+  .home-friend-card,
+  .amigo-feed-card,
+  .amigo-feed-row,
+  .amigo-wide-card:not(.has-profile-bg-card):not(.has-custom-cover),
+  .home-en-progreso-card,
+  .home-streaks-strip,
+  .home-reading-tracker-card,
+  .watchlist-card,
+  .discover-card,
+  .stats-kpi-card,
+  .stats-section-box,
+  .stats-ranking-row,
+  .all-watchlists-panel,
+  .home-spotify-card-compact,
+  .home-playstation-card-compact,
+  .home-friend-music-card,
+  .home-friend-game-card,
+  .home-live-card
+) {
+  background: var(--t-nav-bg, var(--bottom-nav-bg)) !important;
+  backdrop-filter: blur(28px) saturate(190%) contrast(105%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%) contrast(105%) !important;
+  border: 1px solid var(--bottom-nav-border, var(--t-border)) !important;
+  box-shadow: var(--bottom-nav-shadow) !important;
+}
+[data-theme] .amigo-wide-card.has-profile-bg-card {
+  backdrop-filter: blur(28px) saturate(190%) contrast(105%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%) contrast(105%) !important;
+  box-shadow: var(--bottom-nav-shadow) !important;
+}

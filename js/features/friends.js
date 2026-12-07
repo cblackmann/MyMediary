@@ -2614,7 +2614,7 @@ function renderizarListaAmigos(amigos) {
     if (coverId.startsWith('cover-')) coverId = coverId.replace(/^cover-/, '');
     const bgInfo = (typeof obtenerEstiloFondoPerfil === 'function') ? obtenerEstiloFondoPerfil(coverId) : null;
     const hasCustomCover = !!bgInfo;
-    const coverClass = hasCustomCover ? 'has-profile-bg-card' : '';
+    const coverClass = hasCustomCover ? 'has-custom-cover has-profile-bg-card' : '';
     const coverStyle = hasCustomCover
       ? `background-color:${bgInfo.bgColor}; background-image:${bgInfo.patternUrl}; background-repeat:repeat; background-size:84px 84px; border:1px solid color-mix(in srgb, ${bgInfo.hex} 42%, var(--border));`
       : 'background:var(--card); border:1px solid var(--border);';
