@@ -504,8 +504,11 @@ const COLORES_TIEMPO_LECTURA = [
   '#f97316'  // 2h
 ];
 
+const MINUTOS_TIEMPOS_LECTURA = [10, 15, 20, 30, 45, 60, 90, 120];
+
 let _arrastreLineaTiempoActivo = false;
 let _cronometroSegundosDetenido = 0;
+let _ultimoTiempoAgregadoMinutos = 0;
 
 function actualizarTiempoPorPosicionX(clientX, wrapEl) {
   const wrap = wrapEl || document.getElementById('reading-time-track-wrap');
@@ -591,6 +594,7 @@ function abrirModalTiempoLectura() {
       iniciarIntervaloCronometroLectura();
     } else if (_cronometroSegundosDetenido > 0) {
       actualizarDisplayCronometroLectura(_cronometroSegundosDetenido, false);
+      actualizarProgresoLineaCronometro(_cronometroSegundosDetenido);
       actualizarBotonCronometroLecturaUI();
     } else {
       actualizarDisplayTiempoLectura(tiempoLecturaSeleccionadoActual);
@@ -622,13 +626,52 @@ function abrirModalTiempoLectura() {
 }
 window.abrirModalTiempoLectura = abrirModalTiempoLectura;
 
+function actualizarProgresoLineaCronometro(elapsedSec) {
+  const modalBox = document.querySelector('#modal-tiempo-lectura .reading-time-modal-box');
+  const fillEl = document.getElementById('reading-time-line-fill');
+  const elapsedMin = Math.max(0, Number(elapsedSec || 0) / 60);
+  const steps = MINUTOS_TIEMPOS_LECTURA;
+  const maxIdx = steps.length - 1;
+
+  let pct = 0;
+  let reachedIdx = -1;
+  if (elapsedMin >= steps[0]) {
+    if (elapsedMin >= steps[maxIdx]) {
+      pct = 100;
+      reachedIdx = maxIdx;
+    } else {
+      for (let i = 0; i < maxIdx; i++) {
+        if (elapsedMin >= steps[i] && elapsedMin <= steps[i + 1]) {
+          const frac = (elapsedMin - steps[i]) / (steps[i + 1] - steps[i]);
+          pct = ((i + frac) / maxIdx) * 100;
+          reachedIdx = i;
+          break;
+        }
+      }
+    }
+  }
+
+  const colorActual = reachedIdx >= 0 ? (COLORES_TIEMPO_LECTURA[reachedIdx] || '#10b981') : '#38bdf8';
+  if (modalBox) modalBox.style.setProperty('--rt-color', colorActual);
+  if (fillEl) fillEl.style.setProperty('--rt-pct', `${pct.toFixed(2)}%`);
+
+  document.querySelectorAll('#reading-time-track-wrap .size-line-node').forEach(node => {
+    const nIdx = Number(node.dataset.idx);
+    node.classList.remove('active');
+    node.classList.toggle('reached', nIdx <= reachedIdx);
+  });
+  document.querySelectorAll('#reading-time-line-labels .size-line-lbl-btn').forEach(lbl => {
+    lbl.classList.remove('active');
+  });
+}
+
 function actualizarLineaTiempoLecturaUI(tiempo) {
   const modalBox = document.querySelector('#modal-tiempo-lectura .reading-time-modal-box');
   const fillEl = document.getElementById('reading-time-line-fill');
 
   if (!tiempo) {
-    if (modalBox) modalBox.style.setProperty('--rt-color', '#10b981');
-    if (fillEl) fillEl.style.width = '0%';
+    if (modalBox) modalBox.style.setProperty('--rt-color', '#38bdf8');
+    if (fillEl) fillEl.style.setProperty('--rt-pct', '0%');
     document.querySelectorAll('#reading-time-track-wrap .size-line-node').forEach(node => {
       node.classList.remove('active', 'reached');
     });
@@ -645,7 +688,7 @@ function actualizarLineaTiempoLecturaUI(tiempo) {
   }
   if (fillEl) {
     const pct = LISTA_TIEMPOS_LECTURA.length > 1 ? (idx / (LISTA_TIEMPOS_LECTURA.length - 1)) * 100 : 0;
-    fillEl.style.width = `${pct}%`;
+    fillEl.style.setProperty('--rt-pct', `${pct}%`);
   }
   document.querySelectorAll('#reading-time-track-wrap .size-line-node').forEach(node => {
     const nIdx = Number(node.dataset.idx);
@@ -738,26 +781,21 @@ function guardarMapaTiempoPorObra(mapa) {
   }
 }
 
-function registrarTiempoLecturaParaObra(regId, tiempoTexto, fechaStr = null) {
+function registrarTiempoLecturaParaObra(regId, tiempoTextoOMin, fechaStr = null, sumar = true) {
   if (!regId) return 0;
   const hoyStr = fechaStr || ((typeof obtenerFechaHoyStr === 'function') ? obtenerFechaHoyStr() : `${String(new Date().getDate()).padStart(2, '0')}/${String(new Date().getMonth() + 1).padStart(2, '0')}/${new Date().getFullYear()}`);
-  const mins = parsearTiempoLecturaAMinutos(tiempoTexto);
+  const mins = (typeof tiempoTextoOMin === 'number')
+    ? Math.round(tiempoTextoOMin)
+    : parsearTiempoLecturaAMinutos(tiempoTextoOMin);
   if (mins <= 0) return obtenerTiempoAcumuladoObra(regId);
 
   const mapa = obtenerMapaTiempoPorObra();
   const idStr = String(regId);
 
-  // Si hoy estaba asignado a otra obra distinta, mover la sesión de hoy a la nueva obra
-  Object.keys(mapa).forEach(otherId => {
-    if (otherId !== idStr && mapa[otherId]?.sesionesPorDia && mapa[otherId].sesionesPorDia[hoyStr]) {
-      delete mapa[otherId].sesionesPorDia[hoyStr];
-      mapa[otherId].totalMinutos = Object.values(mapa[otherId].sesionesPorDia).reduce((a, b) => a + (Number(b) || 0), 0);
-    }
-  });
-
   if (!mapa[idStr]) mapa[idStr] = { totalMinutos: 0, sesionesPorDia: {} };
   if (!mapa[idStr].sesionesPorDia) mapa[idStr].sesionesPorDia = {};
-  mapa[idStr].sesionesPorDia[hoyStr] = mins;
+  const prevDia = Number(mapa[idStr].sesionesPorDia[hoyStr]) || 0;
+  mapa[idStr].sesionesPorDia[hoyStr] = sumar ? (prevDia + mins) : mins;
   mapa[idStr].totalMinutos = Object.values(mapa[idStr].sesionesPorDia).reduce((a, b) => a + (Number(b) || 0), 0);
 
   guardarMapaTiempoPorObra(mapa);
@@ -918,12 +956,6 @@ function agregarTiempoLecturaAHoy(minutosAgregar) {
   const nuevoTotalTxt = formatearMinutosCompactoLectura(nuevoTotalMin);
 
   marcarLecturaHoy(nuevoTotalTxt, false);
-
-  const hoyStr = (typeof obtenerFechaHoyStr === 'function') ? obtenerFechaHoyStr() : `${String(new Date().getDate()).padStart(2, '0')}/${String(new Date().getMonth() + 1).padStart(2, '0')}/${new Date().getFullYear()}`;
-  const mapaTiempos = obtenerMapaTiemposLectura();
-  if (mapaTiempos[hoyStr]?.obra?.id && typeof registrarTiempoLecturaParaObra === 'function') {
-    registrarTiempoLecturaParaObra(mapaTiempos[hoyStr].obra.id, nuevoTotalTxt, hoyStr);
-  }
   return { nuevoTotalMin, nuevoTotalTxt };
 }
 
@@ -987,6 +1019,7 @@ function actualizarBotonCronometroLecturaUI() {
       icon.setAttribute('fill', 'currentColor');
     }
     actualizarDisplayCronometroLectura(elapsedSec, true);
+    actualizarProgresoLineaCronometro(elapsedSec);
   } else {
     btn.classList.remove('running');
     txt.textContent = isEn ? 'Start Reading' : 'Comienza a Leer';
@@ -1040,6 +1073,7 @@ function toggleCronometroLectura() {
     _cronometroSegundosDetenido = elapsedSec;
     limpiarCronometroLectura();
     actualizarDisplayCronometroLectura(elapsedSec, false);
+    actualizarProgresoLineaCronometro(elapsedSec);
   }
 }
 window.toggleCronometroLectura = toggleCronometroLectura;
@@ -1059,6 +1093,7 @@ function confirmarTiempoLectura() {
     const tiempo = tiempoLecturaSeleccionadoActual || '30 minutos';
     minsAdd = Math.max(1, parsearTiempoLecturaAMinutos(tiempo));
   }
+  _ultimoTiempoAgregadoMinutos = minsAdd;
   const { nuevoTotalTxt } = agregarTiempoLecturaAHoy(minsAdd);
   cerrarModalTiempoLectura();
   abrirModalQueLeisteHoy(nuevoTotalTxt);
@@ -1181,27 +1216,37 @@ window.cerrarModalQueLeisteHoy = cerrarModalQueLeisteHoy;
 function seleccionarLecturaLeidaHoy(regId) {
   const regs = (typeof estado !== 'undefined' && Array.isArray(estado.registros)) ? estado.registros : [];
   const reg = regs.find(r => String(r.id) === String(regId));
-  const tiempo = tiempoLecturaSeleccionadoActual || '30 minutos';
+  const minsAdd = _ultimoTiempoAgregadoMinutos > 0
+    ? _ultimoTiempoAgregadoMinutos
+    : Math.max(1, parsearTiempoLecturaAMinutos(tiempoLecturaSeleccionadoActual || '30 minutos'));
+  _ultimoTiempoAgregadoMinutos = 0;
+  const addedTxt = formatearMinutosCompactoLectura(minsAdd);
+  const totalHoyMin = obtenerTiempoAcumuladoHoyMinutos();
+  const totalHoyTxt = totalHoyMin > 0 ? formatearMinutosCompactoLectura(totalHoyMin) : addedTxt;
   const hoyStr = (typeof obtenerFechaHoyStr === 'function') ? obtenerFechaHoyStr() : `${String(new Date().getDate()).padStart(2, '0')}/${String(new Date().getMonth() + 1).padStart(2, '0')}/${new Date().getFullYear()}`;
 
+  let totalObraMin = minsAdd;
   if (reg) {
-    guardarTiempoLecturaFecha(hoyStr, tiempo, {
+    guardarTiempoLecturaFecha(hoyStr, totalHoyTxt, {
       id: reg.id,
       titulo: reg.titulo,
       subcategoria: reg.subcategoria || 'Libros',
       poster: reg.poster || ''
     });
-    registrarTiempoLecturaParaObra(reg.id, tiempo, hoyStr);
+    totalObraMin = registrarTiempoLecturaParaObra(reg.id, minsAdd, hoyStr, true);
   }
 
   cerrarModalQueLeisteHoy(false);
+  if (typeof filtrarYMostrarHistorial === 'function' && estado?.categoria === 'Lecturas') {
+    filtrarYMostrarHistorial();
+  }
   if (typeof mostrarToastPersonalizado === 'function') {
     const l = (typeof userPrefs !== 'undefined' && userPrefs?.lang) || 'es';
-    const dispTiempo = (typeof formatearTiempoLecturaIdioma_ === 'function') ? formatearTiempoLecturaIdioma_(tiempo) : tiempo;
     const tit = reg ? reg.titulo : '';
+    const totalObraTxt = formatearMinutosCompactoLectura(totalObraMin);
     mostrarToastPersonalizado(l === 'en'
-      ? `Logged ${dispTiempo} reading "${tit}"! 🔥`
-      : `¡Lectura registrada (${dispTiempo}): "${tit}"! 🔥`);
+      ? `+${addedTxt} added to "${tit}" (${totalObraTxt} total) 🔥`
+      : `+${addedTxt} agregados a "${tit}" (Total: ${totalObraTxt}) 🔥`);
   }
 }
 window.seleccionarLecturaLeidaHoy = seleccionarLecturaLeidaHoy;
@@ -1419,14 +1464,21 @@ function seleccionarNuevaLecturaDeBuscador(idx) {
     SERVER_API.guardarRegistro(payload, estado.userEmail);
   }
 
-  const tiempo = tiempoLecturaSeleccionadoActual || '30 minutos';
-  guardarTiempoLecturaFecha(hoyStr, tiempo, {
+  const minsAdd = _ultimoTiempoAgregadoMinutos > 0
+    ? _ultimoTiempoAgregadoMinutos
+    : Math.max(1, parsearTiempoLecturaAMinutos(tiempoLecturaSeleccionadoActual || '30 minutos'));
+  _ultimoTiempoAgregadoMinutos = 0;
+  const addedTxt = formatearMinutosCompactoLectura(minsAdd);
+  const totalHoyMin = obtenerTiempoAcumuladoHoyMinutos();
+  const totalHoyTxt = totalHoyMin > 0 ? formatearMinutosCompactoLectura(totalHoyMin) : addedTxt;
+
+  guardarTiempoLecturaFecha(hoyStr, totalHoyTxt, {
     id: nuevoId,
     titulo,
     subcategoria,
     poster: it.poster || ''
   });
-  registrarTiempoLecturaParaObra(nuevoId, tiempo, hoyStr);
+  registrarTiempoLecturaParaObra(nuevoId, minsAdd, hoyStr, true);
 
   cerrarModalNuevaLecturaRapida();
   cerrarModalQueLeisteHoy(false);
@@ -1437,10 +1489,9 @@ function seleccionarNuevaLecturaDeBuscador(idx) {
 
   const isEn = (typeof userPrefs !== 'undefined' && userPrefs?.lang === 'en');
   if (typeof mostrarToastPersonalizado === 'function') {
-    const dispTiempo = (typeof formatearTiempoLecturaIdioma_ === 'function') ? formatearTiempoLecturaIdioma_(tiempo) : tiempo;
     mostrarToastPersonalizado(isEn
-      ? `Added "${titulo}" (${dispTiempo})! 🔥`
-      : `¡Lectura "${titulo}" agregada y registrada (${dispTiempo})! 🔥`);
+      ? `Added "${titulo}" (+${addedTxt})! 🔥`
+      : `¡Lectura "${titulo}" agregada (+${addedTxt})! 🔥`);
   }
 }
 window.seleccionarNuevaLecturaDeBuscador = seleccionarNuevaLecturaDeBuscador;
