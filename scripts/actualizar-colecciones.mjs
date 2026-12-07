@@ -609,30 +609,148 @@ async function fetchMusicGenreCollection({ id, titulo, desc, artists = [] }) {
   return { id, titulo, tipo: 'Saga', query: titulo, desc, coverPoster, items: finalItems };
 }
 
-async function fetchRawgGames(titulo, query, desc, tipo = 'Saga', mode = 'search') {
-  let url = `https://api.rawg.io/api/games?key=${RAWG_K}&search=${encodeURIComponent(query)}&page_size=15`;
-  if (mode === 'developer') {
-    const dev = await getJson(`https://api.rawg.io/api/developers?key=${RAWG_K}&search=${encodeURIComponent(query)}&page_size=1`);
-    const devId = dev?.results?.[0]?.id;
-    if (devId) url = `https://api.rawg.io/api/games?key=${RAWG_K}&developers=${devId}&ordering=-added&page_size=15`;
+const RAWG_EXCLUDE_RE = /\b(dlc|expansion pass|season pass|soundtrack|ost|goodies|redkit|open ptr|playtest|demo|beta|benchmark|artbook|art book|strategy guide|bundle|collection|anthology|trilogy|pack|complete edition|goty|game of the year|definitive edition|enhanced edition|director'?s cut|remastered|special edition|legendary edition|anniversary edition|royal edition|prepare to die|scholar of the first sin|phantom liberty|hearts of stone|blood and wine|shadow of the erdtree|ashes of ariandel|ringed city|old hunters|artorias of the abyss|crown of the|left behind|separate ways|mod)\b/i;
+
+function normRawgTitleBase(t) {
+  return String(t || '')
+    .toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s*[:\-–—]\s*(game of the year|goty|complete|definitive|enhanced|special|legendary|anniversary|royal|ultimate|gold|deluxe|remastered|hd|director'?s cut|prepare to die|scholar of the first sin).*$/i, '')
+    .replace(/\s*\((?:19|20)\d{2}\)\s*$/i, '')
+    .replace(/[^a-z0-9]/g, '');
+}
+
+async function fetchRawgDeveloperCollection({ id, titulo, query, desc, devIds = [], minAdded = 10, maxItems = 20 }) {
+  const devParam = devIds.join(',');
+  const data = await getJson(`https://api.rawg.io/api/games?key=${RAWG_K}&developers=${devParam}&ordering=-added&page_size=40`);
+  const candidates = (data?.results || []).filter(g => {
+    if (!g?.id || !g.name || !g.background_image || !g.released || g.tba) return false;
+    if (!isLatinScript(g.name)) return false;
+    if (RAWG_EXCLUDE_RE.test(g.name)) return false;
+    if ((g.added || 0) < minAdded) return false;
+    return true;
+  });
+
+  const devSet = new Set(devIds.map(Number));
+  const detailResults = [];
+  // Fetch detail for top 28 candidates (in small batches) to verify parents_count === 0 & strict developer role
+  const topCandidates = candidates.slice(0, 28);
+  for (let i = 0; i < topCandidates.length; i += 6) {
+    const batch = topCandidates.slice(i, i + 6);
+    const details = await Promise.all(batch.map(g => getJson(`https://api.rawg.io/api/games/${g.id}?key=${RAWG_K}`).catch(() => null)));
+    for (let j = 0; j < batch.length; j++) {
+      const g = batch[j];
+      const det = details[j];
+      if (det) {
+        if ((det.parents_count || 0) > 0) continue;
+        const detDevs = (det.developers || []).map(d => Number(d.id));
+        if (detDevs.length && !detDevs.some(dId => devSet.has(dId))) continue;
+      }
+      detailResults.push({
+        idRef: g.id,
+        tituloOriginal: g.name,
+        tituloIngles: '',
+        creador: titulo,
+        anio: g.released.substring(0, 4),
+        _date: g.released,
+        _added: g.added || 0,
+        sinopsis: (g.genres || []).map(x => x.name).join(', ') || 'Videojuego',
+        poster: g.background_image
+      });
+    }
   }
-  const data = await getJson(url);
-  const items = (data?.results || [])
-    .filter(g => g.name && g.background_image)
-    .map(g => ({
-      idRef: g.id,
-      tituloOriginal: g.name,
-      tituloIngles: '',
-      creador: mode === 'developer' ? titulo : '',
-      anio: g.released ? g.released.substring(0, 4) : '',
-      _date: g.released || '9999',
-      sinopsis: (g.genres || []).map(x => x.name).join(', ') || 'Videojuego',
-      poster: g.background_image
-    }))
+
+  // Deduplicate by normalized base title, keeping the earliest release
+  detailResults.sort((a, b) => a._date.localeCompare(b._date) || (b._added - a._added));
+  const seenBase = new Set();
+  const deduped = [];
+  for (const item of detailResults) {
+    const base = normRawgTitleBase(item.tituloOriginal);
+    if (!base || seenBase.has(base)) continue;
+    seenBase.add(base);
+    deduped.push(item);
+  }
+
+  const finalItems = deduped
     .sort(sortByYearAsc)
-    .map(({ _date, ...rest }) => rest);
-  if (!items.length) return null;
-  return { id: `col_gm_${query.toLowerCase().replace(/[^a-z0-9]/g, '')}`, titulo, tipo, query, desc, coverPoster: items[0]?.poster || '', items: items.slice(0, 18) };
+    .slice(0, maxItems)
+    .map(({ _date, _added, ...rest }) => rest);
+
+  if (!finalItems.length) return null;
+  return { id, titulo, tipo: 'Creador', query: query || titulo, desc, coverPoster: finalItems[0]?.poster || '', items: finalItems };
+}
+
+async function fetchCuratedRawgSagaCollection({ id, titulo, query, desc, games = [] }) {
+  const seenIds = new Set();
+  const seenTitles = new Set();
+  const items = [];
+
+  for (let i = 0; i < games.length; i += 5) {
+    const batch = games.slice(i, i + 5);
+    const results = await Promise.all(batch.map(async entry => {
+      const qTitle = typeof entry === 'string' ? entry : entry.titulo;
+      const expectedYear = typeof entry === 'object' ? entry.anio : null;
+      const creatorHint = typeof entry === 'object' ? (entry.creador || '') : '';
+      const res = await getJson(`https://api.rawg.io/api/games?key=${RAWG_K}&search=${encodeURIComponent(qTitle)}&search_precise=true&page_size=10`).catch(() => null);
+      const list = (res?.results || []).filter(g => g?.id && g.name && g.background_image && isLatinScript(g.name));
+      if (!list.length) return null;
+
+      const normQ = normRawgTitleBase(qTitle);
+      const scored = list.map(g => {
+        let score = 0;
+        const normG = normRawgTitleBase(g.name);
+        if (g.name.toLowerCase().trim() === qTitle.toLowerCase().trim()) score += 100;
+        else if (normG === normQ) score += 80;
+        else if (normG.includes(normQ) || normQ.includes(normG)) score += 35;
+        if (expectedYear && g.released) {
+          const y = parseInt(g.released.substring(0, 4), 10);
+          const diff = Math.abs(y - expectedYear);
+          if (diff === 0) score += 60;
+          else if (diff <= 1) score += 35;
+          else if (diff <= 2) score += 10;
+          else score -= 30;
+        }
+        if (RAWG_EXCLUDE_RE.test(g.name)) score -= 70;
+        if (/\b(fan|fangame|mod|remake|demake|tribute|parody|clone|guide|wiki)\b/i.test(g.name) && !/\bremake\b/i.test(qTitle)) score -= 80;
+        score += Math.min(20, Math.log10((g.added || 1) + 1) * 5);
+        return { g, score };
+      }).sort((a, b) => b.score - a.score);
+
+      const best = scored[0]?.g;
+      if (!best) return null;
+
+      // Fetch detail to get accurate developer name
+      const det = await getJson(`https://api.rawg.io/api/games/${best.id}?key=${RAWG_K}`).catch(() => null);
+      const devName = creatorHint || (det?.developers?.[0]?.name) || '';
+      const rel = best.released || det?.released || (expectedYear ? `${expectedYear}-01-01` : '');
+      const anio = rel ? rel.substring(0, 4) : (expectedYear ? String(expectedYear) : '');
+
+      return {
+        idRef: best.id,
+        tituloOriginal: qTitle,
+        tituloIngles: '',
+        creador: devName,
+        anio,
+        _date: rel || `${anio || '9999'}-01-01`,
+        sinopsis: (best.genres || []).map(x => x.name).join(', ') || 'Videojuego',
+        poster: best.background_image
+      };
+    }));
+
+    for (const item of results) {
+      if (!item) continue;
+      const k = `${normRawgTitleBase(item.tituloOriginal)}_${item.anio || ''}`;
+      if (seenIds.has(item.idRef) || seenTitles.has(k)) continue;
+      seenIds.add(item.idRef);
+      seenTitles.add(k);
+      items.push(item);
+    }
+  }
+
+  items.sort(sortByYearAsc);
+  const finalItems = items.map(({ _date, ...rest }) => rest);
+  if (!finalItems.length) return null;
+  return { id, titulo, tipo: 'Saga', query: query || titulo, desc, coverPoster: finalItems[0]?.poster || '', items: finalItems };
 }
 
 async function fetchBooks(titulo, query, desc, tipo = 'Creador') {
@@ -749,8 +867,380 @@ async function discoverTrendingCollections(existingIds) {
   return found;
 }
 
+  function getJuegosTaskFns() {
+  return [
+    // Categoría 1: Desarrolladoras Destacadas (20)
+    () => fetchRawgDeveloperCollection({ id: 'col_gm_fromsoftware', titulo: 'FromSoftware', query: 'FromSoftware', desc: "Demon's Souls, Dark Souls, Bloodborne, Sekiro & Elden Ring", devIds: [6763], minAdded: 30 }),
+    () => fetchRawgDeveloperCollection({ id: 'col_gm_nintendo_epd', titulo: 'Nintendo EPD / EAD', query: 'Nintendo EPD', desc: 'Zelda, Mario, Splatoon, Animal Crossing & Pikmin', devIds: [16257], minAdded: 150, maxItems: 22 }),
+    () => fetchRawgDeveloperCollection({ id: 'col_gm_naughty_dog', titulo: 'Naughty Dog', query: 'Naughty Dog', desc: 'Crash Bandicoot, Jak & Daxter, Uncharted & The Last of Us', devIds: [13071], minAdded: 20 }),
+    () => fetchRawgDeveloperCollection({ id: 'col_gm_rockstar', titulo: 'Rockstar Games', query: 'Rockstar North', desc: 'Grand Theft Auto, Red Dead, Bully & Max Payne', devIds: [10, 3524, 9526], minAdded: 30 }),
+    () => fetchRawgDeveloperCollection({ id: 'col_gm_cdpr', titulo: 'CD Projekt Red', query: 'CD PROJEKT RED', desc: 'The Witcher & Cyberpunk 2077', devIds: [9023], minAdded: 20 }),
+    () => fetchRawgDeveloperCollection({ id: 'col_gm_larian', titulo: 'Larian Studios', query: 'Larian Studios', desc: "Divinity: Original Sin & Baldur's Gate 3", devIds: [4056], minAdded: 15 }),
+    () => fetchRawgDeveloperCollection({ id: 'col_gm_valve', titulo: 'Valve', query: 'Valve', desc: 'Half-Life, Portal, Left 4 Dead, Counter-Strike & Dota', devIds: [1612], minAdded: 40 }),
+    () => fetchRawgDeveloperCollection({ id: 'col_gm_bethesda', titulo: 'Bethesda Game Studios', query: 'Bethesda Game Studios', desc: 'The Elder Scrolls, Fallout 3/4/76 & Starfield', devIds: [4207], minAdded: 30 }),
+    () => fetchRawgDeveloperCollection({ id: 'col_gm_santa_monica', titulo: 'Santa Monica Studio', query: 'Santa Monica Studio', desc: 'God of War', devIds: [14278, 18720], minAdded: 10 }),
+    () => fetchRawgDeveloperCollection({ id: 'col_gm_insomniac', titulo: 'Insomniac Games', query: 'Insomniac Games', desc: "Spyro, Ratchet & Clank, Resistance & Marvel's Spider-Man", devIds: [5342], minAdded: 15 }),
+    () => fetchRawgDeveloperCollection({ id: 'col_gm_capcom', titulo: 'Capcom', query: 'Capcom', desc: 'Resident Evil, Devil May Cry, Monster Hunter & Street Fighter', devIds: [3678], minAdded: 150, maxItems: 22 }),
+    () => fetchRawgDeveloperCollection({ id: 'col_gm_square_enix', titulo: 'Square Enix', query: 'Square Enix', desc: 'Final Fantasy, Kingdom Hearts, NieR & Dragon Quest', devIds: [4132], minAdded: 120, maxItems: 22 }),
+    () => fetchRawgDeveloperCollection({ id: 'col_gm_kojima', titulo: 'Kojima Productions', query: 'Kojima Productions', desc: 'Metal Gear Solid & Death Stranding', devIds: [9300], minAdded: 10 }),
+    () => fetchRawgDeveloperCollection({ id: 'col_gm_bioware', titulo: 'BioWare', query: 'BioWare', desc: "Baldur's Gate, KotOR, Mass Effect & Dragon Age", devIds: [8933], minAdded: 30 }),
+    () => fetchRawgDeveloperCollection({ id: 'col_gm_team_cherry', titulo: 'Team Cherry', query: 'Team Cherry', desc: 'Hollow Knight & Silksong', devIds: [3748], minAdded: 1 }),
+    () => fetchRawgDeveloperCollection({ id: 'col_gm_supergiant', titulo: 'Supergiant Games', query: 'Supergiant Games', desc: 'Bastion, Transistor, Pyre & Hades', devIds: [3513], minAdded: 5 }),
+    () => fetchRawgDeveloperCollection({ id: 'col_gm_remedy', titulo: 'Remedy Entertainment', query: 'Remedy Entertainment', desc: 'Max Payne, Alan Wake & Control', devIds: [6294], minAdded: 15 }),
+    () => fetchRawgDeveloperCollection({ id: 'col_gm_obsidian', titulo: 'Obsidian Entertainment', query: 'Obsidian Entertainment', desc: 'Fallout: New Vegas, Pillars of Eternity & The Outer Worlds', devIds: [409], minAdded: 20 }),
+    () => fetchRawgDeveloperCollection({ id: 'col_gm_mojang', titulo: 'Mojang Studios', query: 'Mojang', desc: 'Minecraft, Minecraft Dungeons & Legends', devIds: [313], minAdded: 1 }),
+    () => fetchRawgDeveloperCollection({ id: 'col_gm_unknown_worlds', titulo: 'Unknown Worlds Entertainment', query: 'Unknown Worlds Entertainment', desc: 'Natural Selection & Subnautica', devIds: [3825], minAdded: 1 }),
+
+    // Categoría 2: Sagas de Videojuegos (25)
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_zelda', titulo: 'The Legend of Zelda', query: 'The Legend of Zelda', desc: 'Aventuras principales de Hyrule',
+      games: [
+        { titulo: 'The Legend of Zelda', anio: 1986 },
+        { titulo: 'Zelda II: The Adventure of Link', anio: 1987 },
+        { titulo: 'The Legend of Zelda: A Link to the Past', anio: 1991 },
+        { titulo: "The Legend of Zelda: Link's Awakening", anio: 1993 },
+        { titulo: 'The Legend of Zelda: Ocarina of Time', anio: 1998 },
+        { titulo: "The Legend of Zelda: Majora's Mask", anio: 2000 },
+        { titulo: 'The Legend of Zelda: Oracle of Seasons', anio: 2001 },
+        { titulo: 'The Legend of Zelda: Oracle of Ages', anio: 2001 },
+        { titulo: 'The Legend of Zelda: The Wind Waker', anio: 2002 },
+        { titulo: 'The Legend of Zelda: The Minish Cap', anio: 2004 },
+        { titulo: 'The Legend of Zelda: Twilight Princess', anio: 2006 },
+        { titulo: 'The Legend of Zelda: Phantom Hourglass', anio: 2007 },
+        { titulo: 'The Legend of Zelda: Spirit Tracks', anio: 2009 },
+        { titulo: 'The Legend of Zelda: Skyward Sword', anio: 2011 },
+        { titulo: 'The Legend of Zelda: A Link Between Worlds', anio: 2013 },
+        { titulo: 'Hyrule Warriors', anio: 2014 },
+        { titulo: 'The Legend of Zelda: Breath of the Wild', anio: 2017 },
+        { titulo: 'Hyrule Warriors: Age of Calamity', anio: 2020 },
+        { titulo: 'The Legend of Zelda: Tears of the Kingdom', anio: 2023 },
+        { titulo: 'The Legend of Zelda: Echoes of Wisdom', anio: 2024 }
+      ]
+    }),
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_mario', titulo: 'Super Mario', query: 'Super Mario', desc: 'Plataformas principales de Mario',
+      games: [
+        { titulo: 'Super Mario Bros.', anio: 1985 },
+        { titulo: 'Super Mario Bros. 2', anio: 1988 },
+        { titulo: 'Super Mario Bros. 3', anio: 1988 },
+        { titulo: 'Super Mario World', anio: 1990 },
+        { titulo: 'Super Mario 64', anio: 1996 },
+        { titulo: 'Super Mario Sunshine', anio: 2002 },
+        { titulo: 'New Super Mario Bros.', anio: 2006 },
+        { titulo: 'Super Mario Galaxy', anio: 2007 },
+        { titulo: 'New Super Mario Bros. Wii', anio: 2009 },
+        { titulo: 'Super Mario Galaxy 2', anio: 2010 },
+        { titulo: 'Super Mario 3D Land', anio: 2011 },
+        { titulo: 'New Super Mario Bros. U', anio: 2012 },
+        { titulo: 'Super Mario 3D World', anio: 2013 },
+        { titulo: 'Super Mario Odyssey', anio: 2017 },
+        { titulo: 'Super Mario Bros. Wonder', anio: 2023 }
+      ]
+    }),
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_dark_souls', titulo: 'Dark Souls', query: 'Dark Souls', desc: 'La trilogía Souls de FromSoftware',
+      games: [
+        { titulo: 'Dark Souls', anio: 2011, creador: 'FromSoftware' },
+        { titulo: 'Dark Souls II', anio: 2014, creador: 'FromSoftware' },
+        { titulo: 'Dark Souls III', anio: 2016, creador: 'FromSoftware' }
+      ]
+    }),
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_gta', titulo: 'Grand Theft Auto', query: 'Grand Theft Auto', desc: 'Entregas principales de GTA',
+      games: [
+        { titulo: 'Grand Theft Auto', anio: 1997 },
+        { titulo: 'Grand Theft Auto 2', anio: 1999 },
+        { titulo: 'Grand Theft Auto III', anio: 2001 },
+        { titulo: 'Grand Theft Auto: Vice City', anio: 2002 },
+        { titulo: 'Grand Theft Auto: San Andreas', anio: 2004 },
+        { titulo: 'Grand Theft Auto: Liberty City Stories', anio: 2005 },
+        { titulo: 'Grand Theft Auto: Vice City Stories', anio: 2006 },
+        { titulo: 'Grand Theft Auto IV', anio: 2008 },
+        { titulo: 'Grand Theft Auto: Chinatown Wars', anio: 2009 },
+        { titulo: 'Grand Theft Auto V', anio: 2013 }
+      ]
+    }),
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_red_dead', titulo: 'Red Dead', query: 'Red Dead', desc: 'La frontera del Oeste por Rockstar',
+      games: [
+        { titulo: 'Red Dead Revolver', anio: 2004 },
+        { titulo: 'Red Dead Redemption', anio: 2010 },
+        { titulo: 'Red Dead Redemption: Undead Nightmare', anio: 2010 },
+        { titulo: 'Red Dead Redemption 2', anio: 2018 }
+      ]
+    }),
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_witcher', titulo: 'The Witcher', query: 'The Witcher', desc: 'La saga de Geralt de Rivia',
+      games: [
+        { titulo: 'The Witcher', anio: 2007, creador: 'CD Projekt Red' },
+        { titulo: 'The Witcher 2: Assassins of Kings', anio: 2011, creador: 'CD Projekt Red' },
+        { titulo: 'The Witcher 3: Wild Hunt', anio: 2015, creador: 'CD Projekt Red' },
+        { titulo: 'Gwent: The Witcher Card Game', anio: 2018, creador: 'CD Projekt Red' },
+        { titulo: 'Thronebreaker: The Witcher Tales', anio: 2018, creador: 'CD Projekt Red' }
+      ]
+    }),
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_tlou', titulo: 'The Last of Us', query: 'The Last of Us', desc: 'Supervivencia narrativa por Naughty Dog',
+      games: [
+        { titulo: 'The Last of Us', anio: 2013, creador: 'Naughty Dog' },
+        { titulo: 'The Last of Us Part II', anio: 2020, creador: 'Naughty Dog' }
+      ]
+    }),
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_gow', titulo: 'God of War', query: 'God of War', desc: 'Mitología griega y nórdica de Kratos',
+      games: [
+        { titulo: 'God of War', anio: 2005, creador: 'Santa Monica Studio' },
+        { titulo: 'God of War II', anio: 2007, creador: 'Santa Monica Studio' },
+        { titulo: 'God of War: Chains of Olympus', anio: 2008 },
+        { titulo: 'God of War III', anio: 2010, creador: 'Santa Monica Studio' },
+        { titulo: 'God of War: Ghost of Sparta', anio: 2010 },
+        { titulo: 'God of War: Ascension', anio: 2013, creador: 'Santa Monica Studio' },
+        { titulo: 'God of War', anio: 2018, creador: 'Santa Monica Studio' },
+        { titulo: 'God of War Ragnarök', anio: 2022, creador: 'Santa Monica Studio' }
+      ]
+    }),
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_re', titulo: 'Resident Evil', query: 'Resident Evil', desc: 'Survival horror clásico y moderno',
+      games: [
+        { titulo: 'Resident Evil', anio: 1996, creador: 'Capcom' },
+        { titulo: 'Resident Evil 2', anio: 1998, creador: 'Capcom' },
+        { titulo: 'Resident Evil 3: Nemesis', anio: 1999, creador: 'Capcom' },
+        { titulo: 'Resident Evil Code: Veronica', anio: 2000, creador: 'Capcom' },
+        { titulo: 'Resident Evil 0', anio: 2002, creador: 'Capcom' },
+        { titulo: 'Resident Evil 4', anio: 2005, creador: 'Capcom' },
+        { titulo: 'Resident Evil 5', anio: 2009, creador: 'Capcom' },
+        { titulo: 'Resident Evil: Revelations', anio: 2012, creador: 'Capcom' },
+        { titulo: 'Resident Evil 6', anio: 2012, creador: 'Capcom' },
+        { titulo: 'Resident Evil: Revelations 2', anio: 2015, creador: 'Capcom' },
+        { titulo: 'Resident Evil 7: Biohazard', anio: 2017, creador: 'Capcom' },
+        { titulo: 'Resident Evil Village', anio: 2021, creador: 'Capcom' }
+      ]
+    }),
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_ff', titulo: 'Final Fantasy', query: 'Final Fantasy', desc: 'Entregas principales de Final Fantasy',
+      games: [
+        { titulo: 'Final Fantasy', anio: 1987 },
+        { titulo: 'Final Fantasy II', anio: 1988 },
+        { titulo: 'Final Fantasy III', anio: 1990 },
+        { titulo: 'Final Fantasy IV', anio: 1991 },
+        { titulo: 'Final Fantasy V', anio: 1992 },
+        { titulo: 'Final Fantasy VI', anio: 1994 },
+        { titulo: 'Final Fantasy VII', anio: 1997 },
+        { titulo: 'Final Fantasy VIII', anio: 1999 },
+        { titulo: 'Final Fantasy IX', anio: 2000 },
+        { titulo: 'Final Fantasy X', anio: 2001 },
+        { titulo: 'Final Fantasy XII', anio: 2006 },
+        { titulo: 'Final Fantasy XIII', anio: 2009 },
+        { titulo: 'Final Fantasy XIV Online', anio: 2010 },
+        { titulo: 'Final Fantasy XV', anio: 2016 },
+        { titulo: 'Final Fantasy VII Remake', anio: 2020 },
+        { titulo: 'Final Fantasy XVI', anio: 2023 },
+        { titulo: 'Final Fantasy VII Rebirth', anio: 2024 }
+      ]
+    }),
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_tes', titulo: 'The Elder Scrolls', query: 'The Elder Scrolls', desc: 'RPG de mundo abierto en Tamriel',
+      games: [
+        { titulo: 'The Elder Scrolls: Arena', anio: 1994 },
+        { titulo: 'The Elder Scrolls II: Daggerfall', anio: 1996 },
+        { titulo: 'The Elder Scrolls III: Morrowind', anio: 2002 },
+        { titulo: 'The Elder Scrolls IV: Oblivion', anio: 2006 },
+        { titulo: 'The Elder Scrolls V: Skyrim', anio: 2011 },
+        { titulo: 'The Elder Scrolls Online', anio: 2014 }
+      ]
+    }),
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_fallout', titulo: 'Fallout', query: 'Fallout', desc: 'Rol postapocalíptico en el Yermo',
+      games: [
+        { titulo: 'Fallout', anio: 1997 },
+        { titulo: 'Fallout 2', anio: 1998 },
+        { titulo: 'Fallout Tactics: Brotherhood of Steel', anio: 2001 },
+        { titulo: 'Fallout 3', anio: 2008 },
+        { titulo: 'Fallout: New Vegas', anio: 2010 },
+        { titulo: 'Fallout 4', anio: 2015 },
+        { titulo: 'Fallout 76', anio: 2018 }
+      ]
+    }),
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_mgs', titulo: 'Metal Gear', query: 'Metal Gear', desc: 'Sigilo táctico de Hideo Kojima',
+      games: [
+        { titulo: 'Metal Gear', anio: 1987 },
+        { titulo: 'Metal Gear 2: Solid Snake', anio: 1990 },
+        { titulo: 'Metal Gear Solid', anio: 1998 },
+        { titulo: 'Metal Gear Solid 2: Sons of Liberty', anio: 2001 },
+        { titulo: 'Metal Gear Solid 3: Snake Eater', anio: 2004 },
+        { titulo: 'Metal Gear Solid: Portable Ops', anio: 2006 },
+        { titulo: 'Metal Gear Solid 4: Guns of the Patriots', anio: 2008 },
+        { titulo: 'Metal Gear Solid: Peace Walker', anio: 2010 },
+        { titulo: 'Metal Gear Rising: Revengeance', anio: 2013 },
+        { titulo: 'Metal Gear Solid V: Ground Zeroes', anio: 2014 },
+        { titulo: 'Metal Gear Solid V: The Phantom Pain', anio: 2015 }
+      ]
+    }),
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_hk', titulo: 'Hollow Knight', query: 'Hollow Knight', desc: 'Hallownest y Pharloom por Team Cherry',
+      games: [
+        { titulo: 'Hollow Knight', anio: 2017, creador: 'Team Cherry' },
+        { titulo: 'Hollow Knight: Silksong', anio: 2025, creador: 'Team Cherry' }
+      ]
+    }),
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_bg', titulo: "Baldur's Gate", query: "Baldur's Gate", desc: 'Rol clásico y moderno en los Reinos Olvidados',
+      games: [
+        { titulo: "Baldur's Gate", anio: 1998 },
+        { titulo: "Baldur's Gate II: Shadows of Amn", anio: 2000 },
+        { titulo: "Baldur's Gate: Dark Alliance", anio: 2001 },
+        { titulo: "Baldur's Gate: Dark Alliance II", anio: 2004 },
+        { titulo: "Baldur's Gate 3", anio: 2023 }
+      ]
+    }),
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_ac', titulo: "Assassin's Creed", query: "Assassin's Creed", desc: 'La Hermandad de los Asesinos a través de la historia',
+      games: [
+        { titulo: "Assassin's Creed", anio: 2007 },
+        { titulo: "Assassin's Creed II", anio: 2009 },
+        { titulo: "Assassin's Creed: Brotherhood", anio: 2010 },
+        { titulo: "Assassin's Creed: Revelations", anio: 2011 },
+        { titulo: "Assassin's Creed III", anio: 2012 },
+        { titulo: "Assassin's Creed IV: Black Flag", anio: 2013 },
+        { titulo: "Assassin's Creed Rogue", anio: 2014 },
+        { titulo: "Assassin's Creed Unity", anio: 2014 },
+        { titulo: "Assassin's Creed Syndicate", anio: 2015 },
+        { titulo: "Assassin's Creed Origins", anio: 2017 },
+        { titulo: "Assassin's Creed Odyssey", anio: 2018 },
+        { titulo: "Assassin's Creed Valhalla", anio: 2020 },
+        { titulo: "Assassin's Creed Mirage", anio: 2023 },
+        { titulo: "Assassin's Creed Shadows", anio: 2025 }
+      ]
+    }),
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_pokemon', titulo: 'Pokémon', query: 'Pokémon', desc: 'Entregas principales por generación',
+      games: [
+        { titulo: 'Pokémon Red', anio: 1996 },
+        { titulo: 'Pokémon Yellow', anio: 1998 },
+        { titulo: 'Pokémon Gold', anio: 1999 },
+        { titulo: 'Pokémon Ruby', anio: 2002 },
+        { titulo: 'Pokémon FireRed', anio: 2004 },
+        { titulo: 'Pokémon Diamond', anio: 2006 },
+        { titulo: 'Pokémon HeartGold', anio: 2009 },
+        { titulo: 'Pokémon Black', anio: 2010 },
+        { titulo: 'Pokémon X', anio: 2013 },
+        { titulo: 'Pokémon Sun', anio: 2016 },
+        { titulo: 'Pokémon Sword', anio: 2019 },
+        { titulo: 'Pokémon Legends: Arceus', anio: 2022 },
+        { titulo: 'Pokémon Scarlet', anio: 2022 }
+      ]
+    }),
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_halo', titulo: 'Halo', query: 'Halo', desc: 'La saga del Jefe Maestro',
+      games: [
+        { titulo: 'Halo: Combat Evolved', anio: 2001 },
+        { titulo: 'Halo 2', anio: 2004 },
+        { titulo: 'Halo 3', anio: 2007 },
+        { titulo: 'Halo Wars', anio: 2009 },
+        { titulo: 'Halo 3: ODST', anio: 2009 },
+        { titulo: 'Halo: Reach', anio: 2010 },
+        { titulo: 'Halo 4', anio: 2012 },
+        { titulo: 'Halo 5: Guardians', anio: 2015 },
+        { titulo: 'Halo Wars 2', anio: 2017 },
+        { titulo: 'Halo Infinite', anio: 2021 }
+      ]
+    }),
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_me', titulo: 'Mass Effect', query: 'Mass Effect', desc: 'Ópera espacial RPG por BioWare',
+      games: [
+        { titulo: 'Mass Effect', anio: 2007, creador: 'BioWare' },
+        { titulo: 'Mass Effect 2', anio: 2010, creador: 'BioWare' },
+        { titulo: 'Mass Effect 3', anio: 2012, creador: 'BioWare' },
+        { titulo: 'Mass Effect: Andromeda', anio: 2017, creador: 'BioWare' }
+      ]
+    }),
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_uncharted', titulo: 'Uncharted', query: 'Uncharted', desc: 'Aventuras de Nathan Drake y Chloe Frazer',
+      games: [
+        { titulo: "Uncharted: Drake's Fortune", anio: 2007, creador: 'Naughty Dog' },
+        { titulo: 'Uncharted 2: Among Thieves', anio: 2009, creador: 'Naughty Dog' },
+        { titulo: "Uncharted 3: Drake's Deception", anio: 2011, creador: 'Naughty Dog' },
+        { titulo: 'Uncharted: Golden Abyss', anio: 2011 },
+        { titulo: "Uncharted 4: A Thief's End", anio: 2016, creador: 'Naughty Dog' },
+        { titulo: 'Uncharted: The Lost Legacy', anio: 2017, creador: 'Naughty Dog' }
+      ]
+    }),
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_spiderman', titulo: "Marvel's Spider-Man", query: "Marvel's Spider-Man", desc: 'El universo arácnido de Insomniac Games',
+      games: [
+        { titulo: "Marvel's Spider-Man", anio: 2018, creador: 'Insomniac Games' },
+        { titulo: "Marvel's Spider-Man: Miles Morales", anio: 2020, creador: 'Insomniac Games' },
+        { titulo: "Marvel's Spider-Man 2", anio: 2023, creador: 'Insomniac Games' }
+      ]
+    }),
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_hl_portal', titulo: 'Half-Life & Portal', query: 'Half-Life & Portal', desc: 'Black Mesa y Aperture Science por Valve',
+      games: [
+        { titulo: 'Half-Life', anio: 1998, creador: 'Valve' },
+        { titulo: 'Half-Life 2', anio: 2004, creador: 'Valve' },
+        { titulo: 'Half-Life 2: Episode One', anio: 2006, creador: 'Valve' },
+        { titulo: 'Portal', anio: 2007, creador: 'Valve' },
+        { titulo: 'Half-Life 2: Episode Two', anio: 2007, creador: 'Valve' },
+        { titulo: 'Portal 2', anio: 2011, creador: 'Valve' },
+        { titulo: 'Half-Life: Alyx', anio: 2020, creador: 'Valve' }
+      ]
+    }),
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_bioshock', titulo: 'BioShock', query: 'BioShock', desc: 'Rapture y Columbia',
+      games: [
+        { titulo: 'BioShock', anio: 2007 },
+        { titulo: 'BioShock 2', anio: 2010 },
+        { titulo: 'BioShock Infinite', anio: 2013 }
+      ]
+    }),
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_persona', titulo: 'Persona', query: 'Persona', desc: 'Entregas principales de Persona',
+      games: [
+        { titulo: 'Revelations: Persona', anio: 1996 },
+        { titulo: 'Persona 2: Innocent Sin', anio: 1999 },
+        { titulo: 'Persona 2: Eternal Punishment', anio: 2000 },
+        { titulo: 'Persona 3', anio: 2006 },
+        { titulo: 'Persona 4', anio: 2008 },
+        { titulo: 'Persona 5', anio: 2016 },
+        { titulo: 'Persona 5 Strikers', anio: 2020 },
+        { titulo: 'Persona 3 Reload', anio: 2024 }
+      ]
+    }),
+    () => fetchCuratedRawgSagaCollection({
+      id: 'col_gm_saga_sh', titulo: 'Silent Hill', query: 'Silent Hill', desc: 'Terror psicológico en la niebla',
+      games: [
+        { titulo: 'Silent Hill', anio: 1999 },
+        { titulo: 'Silent Hill 2', anio: 2001 },
+        { titulo: 'Silent Hill 3', anio: 2003 },
+        { titulo: 'Silent Hill 4: The Room', anio: 2004 },
+        { titulo: 'Silent Hill: Origins', anio: 2007 },
+        { titulo: 'Silent Hill: Homecoming', anio: 2008 },
+        { titulo: 'Silent Hill: Shattered Memories', anio: 2009 },
+        { titulo: 'Silent Hill: Downpour', anio: 2012 },
+        { titulo: 'Silent Hill 2 Remake', anio: 2024 }
+      ]
+    })
+  ];
+}
+
 async function main() {
   console.log('Iniciando Bot Curador de Colecciones...');
+  if (process.argv.includes("--only=juegos")) {
+    const fns = getJuegosTaskFns();
+    const out = [];
+    for (let i = 0; i < fns.length; i += 3) {
+      const batch = fns.slice(i, i + 3).map(fn => fn().catch(err => { console.error("Error en tarea Juegos:", err?.message || err); return null; }));
+      out.push(...(await Promise.all(batch)));
+      console.log(`Progreso Juegos: ${Math.min(i + 3, fns.length)}/${fns.length}`);
+    }
+    const existing = JSON.parse(await fs.readFile(OUT_FILE, "utf8"));
+    existing.updatedAt = new Date().toISOString();
+    existing.categorias.Juegos = out.filter(Boolean);
+    await fs.writeFile(OUT_FILE, JSON.stringify(existing, null, 2) + '\n', "utf8");
+    console.log("Colecciones guardadas (solo Juegos):", Object.fromEntries(Object.entries(existing.categorias).map(([k, v]) => [k, v.length])));
+    return;
+  }
 
   const peliculasTasks = [
     fetchTmdbFranchise({
@@ -1261,14 +1751,7 @@ async function main() {
     }
   ];
 
-  const juegosTasks = [
-    fetchRawgGames('FromSoftware', 'FromSoftware', 'Soulsborne & Elden Ring', 'Creador', 'developer'),
-    fetchRawgGames('The Legend of Zelda', 'Zelda', 'Saga de Hyrule', 'Saga', 'search'),
-    fetchRawgGames('Resident Evil', 'Resident Evil', 'Survival horror', 'Saga', 'search'),
-    fetchRawgGames('Final Fantasy', 'Final Fantasy', 'RPG legendario', 'Saga', 'search'),
-    fetchRawgGames('Hideo Kojima', 'Metal Gear', 'Metal Gear & Death Stranding', 'Creador', 'search'),
-    fetchRawgGames('Rockstar Games', 'Rockstar', 'GTA & Red Dead', 'Creador', 'developer')
-  ];
+  const juegosTaskFns = getJuegosTaskFns();
 
   const librosTasks = [
     // Categoría 1: Autores Destacados (22)
@@ -1911,6 +2394,19 @@ async function main() {
     fetchManga('Tatsuki Fujimoto', 'Chainsaw Man', 'Chainsaw Man & Look Back')
   ];
 
+  const runJuegosBatched = async () => {
+    const out = [];
+    for (let i = 0; i < juegosTaskFns.length; i += 3) {
+      const batch = juegosTaskFns.slice(i, i + 3).map(fn => fn().catch(err => {
+        console.error('Error en tarea Juegos:', err?.message || err);
+        return null;
+      }));
+      const res = await Promise.all(batch);
+      out.push(...res);
+    }
+    return out;
+  };
+
   const onlyLibros = process.argv.includes('--only=libros');
   if (onlyLibros) {
     const existing = JSON.parse(await fs.readFile(OUT_FILE, 'utf8'));
@@ -1922,11 +2418,22 @@ async function main() {
     return;
   }
 
+  const onlyJuegos = process.argv.includes('--only=juegos');
+  if (onlyJuegos) {
+    const existing = JSON.parse(await fs.readFile(OUT_FILE, 'utf8'));
+    const juegosRaw = await runJuegosBatched();
+    existing.updatedAt = new Date().toISOString();
+    existing.categorias.Juegos = juegosRaw.filter(Boolean);
+    await fs.writeFile(OUT_FILE, JSON.stringify(existing, null, 2) + '\n', 'utf8');
+    console.log('Colecciones guardadas (solo Juegos):', Object.fromEntries(Object.entries(existing.categorias).map(([k, v]) => [k, v.length])));
+    return;
+  }
+
   const [peliculasRaw, seriesRaw, musicaArtistsRaw, juegosRaw, librosRaw, comicsRaw, mangasRaw] = await Promise.all([
     Promise.all(peliculasTasks),
     Promise.all(seriesTasks),
     Promise.all(musicaArtistsTasks),
-    Promise.all(juegosTasks),
+    runJuegosBatched(),
     Promise.all(librosTasks),
     Promise.all(comicsTasks),
     Promise.all(mangasTasks)

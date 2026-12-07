@@ -274,7 +274,7 @@ let _EXT_COLECCIONES_PROMISE = null;
 function cargarColeccionesExternasBot() {
   if (_EXT_COLECCIONES_DATA) return Promise.resolve(_EXT_COLECCIONES_DATA);
   if (_EXT_COLECCIONES_PROMISE) return _EXT_COLECCIONES_PROMISE;
-  _EXT_COLECCIONES_PROMISE = fetch('./data/colecciones.json?v=350')
+  _EXT_COLECCIONES_PROMISE = fetch('./data/colecciones.json?v=421')
     .then(r => (r.ok ? r.json() : null))
     .then(data => {
       if (data && data.categorias) {
