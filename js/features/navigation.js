@@ -29,10 +29,12 @@ function abrirVistaPerfil(pushNav = true) {
     const vPer = document.getElementById('vista-perfil'); if (vPer) vPer.style.display = 'block';
     if (typeof animarCambioTabVista === 'function') animarCambioTabVista('perfil');
     renderizarCabeceraPerfil();
+    if (typeof renderizarResumenMetricasPerfil === 'function') renderizarResumenMetricasPerfil();
+    if (typeof renderizarUltimosAgregadosPerfil === 'function') renderizarUltimosAgregadosPerfil();
     renderizarFavoritosPerfil();
     if (typeof renderizarCancionFavorita === 'function') renderizarCancionFavorita();
     if (typeof renderizarPersonajeFavorito === 'function') renderizarPersonajeFavorito();
-        calcularYMostrarEstadisticasPerfil();
+    calcularYMostrarEstadisticasPerfil();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   } catch (err) {
     console.error('Error al abrir vista perfil:', err);

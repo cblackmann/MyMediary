@@ -97,68 +97,44 @@
   }
 }
 
-/* TARJETA HERO DEL PERFIL: COMPACTA, CON CANCIÓN Y PERSONAJE EN ESQUINAS INFERIORES */
+/* SECCIÓN DE PERFIL (SIN TARJETA): AVATAR GRANDE ARRIBA IZQ, NICK + ID + BIO A LA DER, 3 COLUMNAS Y DESTACADOS */
 #vista-perfil #perfil-hero-card,
-.profile-hero-card {
+#vista-perfil .profile-header-section {
   position: relative !important;
-  overflow: hidden !important;
-  border: 1.5px solid var(--border) !important;
-  border-radius: 12px !important;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18) !important;
-  padding: 20px 18px 14px 18px !important;
+  overflow: visible !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 6px 0 4px 0 !important;
   min-height: 0 !important;
-  margin-bottom: 22px !important;
+  margin-bottom: 0 !important;
   display: flex !important;
   flex-direction: column !important;
-  align-items: center !important;
+  align-items: stretch !important;
   justify-content: flex-start !important;
-  text-align: center !important;
+  text-align: left !important;
   width: 100% !important;
   box-sizing: border-box !important;
-  transition: var(--tr) !important;
 }
-#vista-perfil #perfil-hero-card:not(.has-custom-cover),
-.profile-hero-card:not(.has-custom-cover) {
-  background: var(--card) !important;
-}
-@media (max-width: 600px) {
-  #vista-perfil #perfil-hero-card,
-  .profile-hero-card {
-    padding: 18px 14px 12px 14px !important;
-    min-height: 0 !important;
-    border-radius: 10px !important;
-  }
-}
-[data-theme$="-light"] #vista-perfil #perfil-hero-card,
-[data-theme$="-light"] .profile-hero-card {
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06) !important;
-}
-
-#vista-perfil .profile-identity-wrap,
-#vista-perfil-amigo .profile-identity-wrap,
-#modal-perfil-amigo .profile-identity-wrap {
+#vista-perfil .profile-header-top-row {
   display: flex !important;
-  flex-direction: column !important;
+  flex-direction: row !important;
   align-items: center !important;
-  justify-content: center !important;
-  text-align: center !important;
+  gap: 16px !important;
   width: 100% !important;
-  gap: 0 !important;
-  position: relative !important;
-  z-index: 2 !important;
-  margin: 0 !important;
+  padding-right: 30px !important;
+  box-sizing: border-box !important;
 }
-#vista-perfil .profile-avatar-box,
-#vista-perfil-amigo .profile-avatar-box,
-#modal-perfil-amigo .profile-avatar-box {
-  width: 78px !important;
-  height: 78px !important;
-  min-width: 78px !important;
-  max-width: 78px !important;
-  margin: 0 auto 10px auto !important;
+#vista-perfil .profile-avatar-box {
+  width: 96px !important;
+  height: 96px !important;
+  min-width: 96px !important;
+  max-width: 96px !important;
+  margin: 0 !important;
   border-radius: 50% !important;
   border: 3px solid var(--accent) !important;
-  box-shadow: 0 0 20px rgba(56, 189, 248, 0.28) !important;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.22) !important;
   position: relative !important;
   overflow: hidden !important;
   background: var(--bg) !important;
@@ -166,83 +142,103 @@
   display: grid !important;
   place-items: center !important;
   line-height: 1 !important;
-  font-size: 2.1rem !important;
+  font-size: 2.5rem !important;
   flex-shrink: 0 !important;
   transition: transform 0.2s ease !important;
 }
-#vista-perfil .profile-avatar-box:hover,
-#vista-perfil-amigo .profile-avatar-box:hover,
-#modal-perfil-amigo .profile-avatar-box:hover {
-  transform: scale(1.05) !important;
+#vista-perfil .profile-avatar-box:hover {
+  transform: scale(1.04) !important;
 }
 @media (max-width: 600px) {
-  #vista-perfil .profile-avatar-box,
-  #vista-perfil-amigo .profile-avatar-box,
-  #modal-perfil-amigo .profile-avatar-box {
-    width: 70px !important;
-    height: 70px !important;
-    min-width: 70px !important;
-    max-width: 70px !important;
-    font-size: 1.9rem !important;
-    margin-bottom: 8px !important;
+  #vista-perfil .profile-avatar-box {
+    width: 86px !important;
+    height: 86px !important;
+    min-width: 86px !important;
+    max-width: 86px !important;
+    font-size: 2.2rem !important;
   }
 }
-#vista-perfil .profile-info-col,
-#vista-perfil-amigo .profile-info-col,
-#modal-perfil-amigo .profile-info-col {
+#vista-perfil .profile-info-col {
   display: flex !important;
   flex-direction: column !important;
-  align-items: center !important;
-  text-align: center !important;
-  width: 100% !important;
+  align-items: flex-start !important;
+  text-align: left !important;
+  flex: 1 1 auto !important;
+  width: auto !important;
   padding: 0 !important;
   min-width: 0 !important;
 }
-#vista-perfil .profile-nick-row,
-#vista-perfil-amigo .profile-nick-row,
-#modal-perfil-amigo .profile-nick-row {
+#vista-perfil .profile-nick-row {
   display: inline-flex !important;
   align-items: center !important;
-  justify-content: center !important;
-  gap: 8px !important;
+  justify-content: flex-start !important;
+  gap: 6px !important;
   cursor: default !important;
   margin-bottom: 4px !important;
+  max-width: 100% !important;
 }
-#vista-perfil .profile-nick-display,
-#vista-perfil-amigo .profile-nick-display,
-#modal-perfil-amigo .profile-nick-display {
-  font-size: 1.38rem !important;
-  font-weight: 600 !important;
+#vista-perfil .profile-nick-display {
+  font-size: 1.32rem !important;
+  font-weight: 700 !important;
   color: var(--text) !important;
-  line-height: 1.25 !important;
+  line-height: 1.2 !important;
   word-break: break-word !important;
 }
 @media (max-width: 600px) {
-  #vista-perfil .profile-nick-display,
-  #vista-perfil-amigo .profile-nick-display,
-  #modal-perfil-amigo .profile-nick-display {
-    font-size: 1.25rem !important;
+  #vista-perfil .profile-nick-display {
+    font-size: 1.18rem !important;
   }
 }
-#vista-perfil .profile-bio-txt,
-#vista-perfil-amigo .profile-bio-txt,
-#modal-perfil-amigo .profile-bio-txt {
-  font-size: 0.86rem !important;
+#vista-perfil .profile-bio-txt {
+  font-size: 0.85rem !important;
   color: var(--muted) !important;
-  line-height: 1.4 !important;
-  margin: 2px auto 0 auto !important;
-  text-align: center !important;
-  max-width: 480px !important;
+  line-height: 1.38 !important;
+  margin: 0 !important;
+  text-align: left !important;
+  max-width: 100% !important;
 }
 
-/* ESQUINAS INFERIORES DE LA TARJETA DE PERFIL: CANCIÓN (IZQ) Y PERSONAJE (DER) */
+/* 3 COLUMNAS DE RESUMEN (TOTAL, PROMEDIO, AMIGOS) SIN TARJETAS */
+#vista-perfil .profile-summary-metrics {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 8px !important;
+  width: 100% !important;
+  margin-top: 16px !important;
+  padding: 2px 0 !important;
+  text-align: center !important;
+}
+#vista-perfil .profile-summary-metric {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+#vista-perfil .profile-summary-val {
+  font-size: 1.15rem !important;
+  font-weight: 700 !important;
+  color: var(--text) !important;
+  line-height: 1.2 !important;
+}
+#vista-perfil .profile-summary-lbl {
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  color: var(--muted) !important;
+  line-height: 1.2 !important;
+}
+
+/* DESTACADOS DE PERFIL: CANCIÓN (IZQ) Y PERSONAJE (DER) */
 #vista-perfil .profile-hero-bottom-highlights {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
   gap: 12px !important;
   width: 100% !important;
-  margin-top: 12px !important;
+  margin-top: 14px !important;
   position: relative !important;
   z-index: 3 !important;
 }
@@ -418,24 +414,22 @@
 }
 #vista-perfil #perfil-id-badge,
 #vista-perfil .btn-profile-id-icon {
-  position: absolute !important;
-  top: 14px !important;
-  left: 14px !important;
+  position: static !important;
   width: auto !important;
   height: auto !important;
-  padding: 4px !important;
+  padding: 2px !important;
   border-radius: 0 !important;
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  color: var(--text) !important;
+  color: var(--muted) !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   cursor: pointer !important;
-  z-index: 5 !important;
+  flex-shrink: 0 !important;
   transition: transform 0.18s ease, color 0.18s ease !important;
 }
 #vista-perfil #perfil-id-badge:hover,
@@ -447,8 +441,8 @@
 }
 #vista-perfil .btn-profile-edit-discreet {
   position: absolute !important;
-  top: 14px !important;
-  right: 14px !important;
+  top: 6px !important;
+  right: 0 !important;
   width: auto !important;
   height: auto !important;
   padding: 4px !important;
@@ -939,25 +933,43 @@
   line-height: 1.35 !important;
 }
 
+/* CARRUSEL DE ÚLTIMOS AGREGADOS EN PERFIL */
+.perfil-recents-carousel {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: stretch !important;
+  gap: 12px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scroll-snap-type: x mandatory !important;
+  padding: 2px 0 8px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  scrollbar-width: thin !important;
+}
+.perfil-recents-carousel .perfil-recent-card {
+  margin: 0 !important;
+}
+
 /* ==========================================================================
    SISTEMA DE REPISAS INDIVIDUALES (4 COLUMNAS UNIFICADAS) PARA FAVORITOS
    ========================================================================== */
 #perfil-favoritos-grid.favs-shelves-wrap {
   display: grid !important;
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  gap: 12px 10px !important;
+  gap: 14px 10px !important;
   width: 100% !important;
   box-sizing: border-box !important;
   margin-bottom: 12px !important;
 }
 @media (max-width: 600px) {
   #perfil-favoritos-grid.favs-shelves-wrap {
-    gap: 10px 8px !important;
+    gap: 12px 8px !important;
   }
 }
 #perfil-favoritos-grid .fav-slot-info {
   width: 100% !important;
-  margin-top: 4px !important;
+  margin-top: 2px !important;
   margin-bottom: 0 !important;
   display: flex !important;
   flex-direction: column !important;
@@ -966,10 +978,10 @@
   padding: 0 2px !important;
 }
 #perfil-favoritos-grid .fav-slot-title {
-  font-size: 0.7rem !important;
+  font-size: 0.68rem !important;
   font-weight: 700 !important;
   text-align: center !important;
-  line-height: 1.2 !important;
+  line-height: 1.15 !important;
   min-height: 0 !important;
   display: block !important;
   -webkit-line-clamp: unset !important;
@@ -980,8 +992,8 @@
 }
 .fav-individual-shelf {
   width: 100% !important;
-  height: 10px !important;
-  margin-top: 2px !important;
+  height: 9px !important;
+  margin-top: 1px !important;
   color: var(--muted) !important;
   display: flex !important;
   align-items: flex-start !important;

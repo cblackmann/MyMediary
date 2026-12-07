@@ -168,7 +168,7 @@
   <link rel="stylesheet" href="./styles/minimalist.css?v=369">
   <link rel="stylesheet" href="./styles/responsive.css?v=365">
   <link rel="stylesheet" href="./styles/themes.css?v=419">
-  <link rel="stylesheet" href="./styles/profile-stats.css?v=423">
+  <link rel="stylesheet" href="./styles/profile-stats.css?v=429">
   <link rel="stylesheet" href="./styles/calendar.css?v=420">
 </head>
 <body>
@@ -592,33 +592,65 @@
 
     <!-- VISTA PERFIL (PESTAÑA APARTE) -->
     <div id="vista-perfil" style="display:none;">
-      <!-- 1. HERO CARD DEL PERFIL -->
-      <div class="profile-hero-card cover-predeterminada" id="perfil-hero-card">
-        <button type="button" id="perfil-id-badge" class="btn-profile-id-icon" onclick="copiarMiIdUsuario()" title="Copiar ID de usuario" aria-label="Copiar ID de usuario" data-i18n-title="profile_id_copy_title">
-          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:19px;height:19px;"><path d="M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Zm6-10.125a1.875 1.875 0 1 1-3.75 0 1.875 1.875 0 0 1 3.75 0Zm1.294 6.336a6.721 6.721 0 0 1-3.17.789 6.721 6.721 0 0 1-3.168-.789 3.376 3.376 0 0 1 6.338 0Z"/></svg>
-          <span id="perfil-id-txt" style="display:none;">...</span>
-        </button>
+      <!-- 1. SECCIÓN DE PERFIL (SIN TARJETA) -->
+      <div class="profile-header-section" id="perfil-hero-card">
         <button type="button" class="btn-profile-edit-discreet" onclick="abrirModalEditarPerfil()" title="Editar información de perfil" aria-label="Editar perfil" data-i18n-title="profile_edit_title" data-i18n-aria-label="profile_edit_aria">
           <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"/></svg>
         </button>
-        <div class="profile-identity-wrap">
+
+        <div class="profile-header-top-row">
           <div class="profile-avatar-box" id="perfil-avatar-render">
             <span class="emoji-dyn">👤</span>
           </div>
           <div class="profile-info-col">
             <div class="profile-nick-row">
               <span class="profile-nick-display" id="perfil-nick-render" data-i18n="profile_default_role">Cinéfilo & Lector</span>
+              <button type="button" id="perfil-id-badge" class="btn-profile-id-icon" onclick="copiarMiIdUsuario()" title="Copiar ID de usuario" aria-label="Copiar ID de usuario" data-i18n-title="profile_id_copy_title">
+                <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><path d="M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Zm6-10.125a1.875 1.875 0 1 1-3.75 0 1.875 1.875 0 0 1 3.75 0Zm1.294 6.336a6.721 6.721 0 0 1-3.17.789 6.721 6.721 0 0 1-3.168-.789 3.376 3.376 0 0 1 6.338 0Z"/></svg>
+                <span id="perfil-id-txt" style="display:none;">...</span>
+              </button>
             </div>
             <div class="profile-bio-txt" id="perfil-bio-render" data-i18n="profile_default_bio">Coleccionando historias en Mediary</div>
           </div>
         </div>
+
+        <div class="profile-summary-metrics">
+          <div class="profile-summary-metric">
+            <span class="profile-summary-val" id="perfil-summary-total">0</span>
+            <span class="profile-summary-lbl" data-i18n="profile_metric_total">Total</span>
+          </div>
+          <div class="profile-summary-metric">
+            <span class="profile-summary-val" id="perfil-summary-avg">—</span>
+            <span class="profile-summary-lbl" data-i18n="profile_metric_avg">Promedio</span>
+          </div>
+          <div class="profile-summary-metric" onclick="if(typeof abrirVistaAmigos==='function') abrirVistaAmigos()" style="cursor:pointer;">
+            <span class="profile-summary-val" id="perfil-summary-friends">0</span>
+            <span class="profile-summary-lbl" data-i18n="nav_amigos">Amigos</span>
+          </div>
+        </div>
+
         <div class="profile-hero-bottom-highlights">
           <div id="perfil-song-card-container" class="profile-hero-corner-slot profile-hero-corner-left"></div>
           <div id="perfil-character-card-container" class="profile-hero-corner-slot profile-hero-corner-right"></div>
         </div>
       </div>
 
-      <!-- 2. FAVORITOS EN REPISAS POR CATEGORÍA -->
+      <hr class="home-section-divider">
+
+      <!-- 2. ÚLTIMOS AGREGADOS (CARRUSEL) -->
+      <div class="home-clean-section" id="perfil-sec-recientes">
+        <div class="home-clean-section-header">
+          <div class="home-clean-title" style="display:flex; align-items:center; gap:8px;">
+            <span class="emoji-dyn"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg></span>
+            <span data-i18n="profile_recent_title">Últimos agregados</span>
+          </div>
+        </div>
+        <div id="perfil-ultimos-agregados-carousel" class="perfil-recents-carousel"></div>
+      </div>
+
+      <hr class="home-section-divider">
+
+      <!-- 3. FAVORITOS EN REPISAS -->
       <div class="home-clean-section" id="perfil-sec-favoritos">
         <div class="home-clean-section-header" style="display:flex; justify-content:space-between; align-items:center; width:100%;">
           <div class="home-clean-title" style="display:flex; align-items:center; gap:8px;">
@@ -1198,13 +1230,6 @@
         </div>
       </div>
     </div>
-    <button type="button" onclick="cerrarModalEditarPerfil(); abrirModalElegirPortada();" style="width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px; background:transparent; border:none; border-bottom:1px solid var(--border); padding:13px 2px; color:var(--text); cursor:pointer; text-align:left;">
-      <span style="display:inline-flex; align-items:center; gap:10px; font-size:0.9rem; font-weight:600;">
-        <svg style="width:18px;height:18px;color:var(--accent);" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.098 19.902a3.75 3.75 0 0 0 5.304 0l6.401-6.402M6.75 21A3.75 3.75 0 0 1 3 17.25V4.125C3 3.504 3.504 3 4.125 3h5.25c.621 0 1.125.504 1.125 1.125v4.072M6.75 21a3.75 3.75 0 0 0 3.75-3.75V8.197M6.75 21h13.125c.621 0 1.125-.504 1.125-1.125v-5.25c0-.621-.504-1.125-1.125-1.125h-4.072M10.5 8.197l2.88-2.88c.438-.439 1.15-.439 1.59 0l3.712 3.713c.44.44.44 1.152 0 1.59l-2.879 2.88M6.75 17.25h.008v.008H6.75v-.008Z"/></svg>
-        <span data-i18n="profile_cover_name">Fondo temático</span>
-      </span>
-      <svg style="width:16px;height:16px;color:var(--muted);" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
-    </button>
     <div class="modal-actions" style="margin-top:16px;">
       <button type="button" class="btn-modal-cancel" onclick="cerrarModalEditarPerfil()" data-i18n="btn_cancel">Cancelar</button>
       <button type="button" class="btn-modal-save" onclick="guardarCambiosPerfilUsuario()" data-i18n="btn_save_profile">Guardar Perfil</button>
@@ -3177,12 +3202,12 @@
   <script defer src="./js/core/config.js?v=409"></script>
   <script defer src="./js/i18n/es.js?v=400"></script>
   <script defer src="./js/i18n/en.js?v=400"></script>
-  <script defer src="./js/core/state.js?v=388"></script>
+  <script defer src="./js/core/state.js?v=429"></script>
   <script defer src="./js/i18n/i18n.js?v=369"></script>
   <script defer src="./js/core/pwa.js?v=417"></script>
   <script defer src="./js/core/supabase-api.js?v=409"></script>
   <script defer src="./js/features/auth.js"></script>
-  <script defer src="./js/features/profile.js?v=422"></script>
+  <script defer src="./js/features/profile.js?v=429"></script>
   <script defer src="./js/features/friends.js?v=409"></script>
   <script defer src="./js/features/notifications.js?v=408"></script>
   <script defer src="./js/features/roulette.js?v=326"></script>
@@ -3193,7 +3218,7 @@
   <script defer src="./js/integrations/steam.js?v=409"></script>
   <script defer src="./js/integrations/lastfm.js?v=409"></script>
   <script defer src="./js/integrations/playstation.js?v=409"></script>
-  <script defer src="./js/features/navigation.js?v=392"></script>
+  <script defer src="./js/features/navigation.js?v=429"></script>
   <script defer src="./js/features/catalog.js?v=428"></script>
   <script defer src="./js/features/discover-extra.js?v=421"></script>
   <script defer src="./js/features/calendar.js?v=368"></script>

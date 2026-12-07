@@ -943,7 +943,7 @@ function sincronizarPerfilDesdeServidor() { google.script.run.withSuccessHandler
 function renderizarCabeceraPerfil() { const avBox = document.getElementById('perfil-avatar-render'); const btnHeader = document.getElementById('btn-profile');
 const esImg = perfilUsuario.avatar && (perfilUsuario.avatar.startsWith('http') || perfilUsuario.avatar.startsWith('data:image')); if (avBox) {
 avBox.setAttribute('data-avatar-zoom', perfilUsuario.avatar || ''); avBox.setAttribute('data-avatar-name', perfilUsuario.nickname || tLang('Mi Perfil', 'My Profile'));
-avBox.innerHTML = `${esImg ? `<img loading="lazy" decoding="async" src="${perfilUsuario.avatar}" alt="Avatar">` : `<span>${perfilUsuario.avatar || ''}</span>`}<div class="profile-avatar-edit-badge">${tLang('Editar', 'Edit')}</div>`; }
+avBox.innerHTML = `${esImg ? `<img loading="lazy" decoding="async" src="${perfilUsuario.avatar}" alt="Avatar">` : `<span>${perfilUsuario.avatar || ''}</span>`}`; }
 if (btnHeader) { btnHeader.setAttribute('data-avatar-zoom', perfilUsuario.avatar || ''); btnHeader.setAttribute('data-avatar-name', perfilUsuario.nickname || tLang('Mi Perfil', 'My Profile')); btnHeader.innerHTML = esImg
 ? `<img loading="lazy" decoding="async" src="${perfilUsuario.avatar}" style="width:100%; height:100%; object-fit:cover; border-radius:50%; display:block;">`
 : `<span class="btn-icon-glyph">${perfilUsuario.avatar || ''}</span>`; }
@@ -986,7 +986,7 @@ if (userEmailActivo) {
  if (txtBtnG) txtBtnG.textContent = userPrefs && userPrefs.lang === 'en' ? 'Sign in / Create account' : 'Iniciar sesión / Crear cuenta';
  if (cfgBadge) cfgBadge.style.display = 'none';
 }
-aplicarPortadaEnHeroCard('perfil-hero-card');
+if (typeof renderizarResumenMetricasPerfil === 'function') renderizarResumenMetricasPerfil();
 renderizarCancionFavorita();
 renderizarPersonajeFavorito();
 if (typeof actualizarSaludoInicio === 'function') actualizarSaludoInicio();

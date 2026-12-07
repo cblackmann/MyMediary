@@ -317,15 +317,16 @@ function obtenerPortadaActual() {
 function aplicarPortadaEnHeroCard(targetElId = 'perfil-hero-card', idCover = null) {
   const el = typeof targetElId === 'string' ? document.getElementById(targetElId) : targetElId;
   if (!el) return;
-  const rawCover = (idCover !== null && idCover !== undefined) ? idCover : obtenerPortadaActual();
-  const cover = esPortadaValida(rawCover) ? rawCover : 'predeterminada';
   PORTADAS_DISPONIBLES.forEach(p => el.classList.remove(`cover-${p.id}`));
   el.classList.remove('cover-espacio', 'cover-arcade', 'cover-bosque', 'cover-castillo', 'cover-predeterminada', 'has-custom-cover', 'has-custom-image-cover');
   el.style.backgroundImage = '';
   el.style.backgroundSize = '';
   el.style.backgroundPosition = '';
   el.style.backgroundRepeat = '';
+  if (el.id === 'perfil-hero-card') return;
 
+  const rawCover = (idCover !== null && idCover !== undefined) ? idCover : obtenerPortadaActual();
+  const cover = esPortadaValida(rawCover) ? rawCover : 'predeterminada';
   if (cover !== 'predeterminada') {
     el.classList.add(`cover-${cover}`, 'has-custom-cover');
   } else {
@@ -1770,6 +1771,124 @@ function inicializarLongPressAvatares() {
     }
   }, true);
 }
+
+function renderizarResumenMetricasPerfil() {
+  const totalEl = document.getElementById('perfil-summary-total');
+  const avgEl = document.getElementById('perfil-summary-avg');
+  const friendsEl = document.getElementById('perfil-summary-friends');
+
+  const regs = (typeof estado !== 'undefined' && Array.isArray(estado.registros)) ? estado.registros : [];
+  if (totalEl) totalEl.textContent = String(regs.length);
+
+  const calificados = regs.filter(r => Number(r?.calificacion) > 0);
+  if (avgEl) {
+    if (calificados.length > 0) {
+      const sum = calificados.reduce((acc, r) => acc + Number(r.calificacion), 0);
+      avgEl.textContent = (sum / calificados.length).toFixed(1);
+    } else {
+      avgEl.textContent = '—';
+    }
+  }
+
+  let amigosList = (typeof estado !== 'undefined' && Array.isArray(estado.amigos)) ? estado.amigos : [];
+  if (!amigosList.length && typeof estado !== 'undefined' && estado.userEmail) {
+    try {
+      const cached = localStorage.getItem('mediary_cache_amigos_' + estado.userEmail.toLowerCase());
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed)) amigosList = parsed;
+      }
+    } catch (_) {}
+  }
+  if (friendsEl) friendsEl.textContent = String(amigosList.length);
+}
+window.renderizarResumenMetricasPerfil = renderizarResumenMetricasPerfil;
+
+function renderizarUltimosAgregadosPerfil() {
+  const cont = document.getElementById('perfil-ultimos-agregados-carousel');
+  if (!cont) return;
+  const l = (typeof userPrefs !== 'undefined' && userPrefs?.lang) || 'es';
+  const regs = (typeof estado !== 'undefined' && Array.isArray(estado.registros)) ? [...estado.registros] : [];
+
+  if (!regs.length) {
+    cont.innerHTML = `<div style="padding:14px 2px; color:var(--muted); font-size:0.84rem;">${l === 'en' ? 'No entries added yet.' : 'Aún no tienes registros agregados.'}</div>`;
+    return;
+  }
+
+  const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const getTs = (r) => {
+    if (r.timestamp && Number(r.timestamp) > 0) return Number(r.timestamp);
+    const fFin = r.fechaFin || r.fecha_fin || '';
+    const fIni = r.fechaInicio || r.fecha_inicio || '';
+    const f = (fFin && fFin !== 'Sin fecha' && !(typeof esEnProgresoTexto === 'function' && esEnProgresoTexto(fFin))) ? fFin : fIni;
+    if (f && typeof timestampDeFecha === 'function') {
+      const t = timestampDeFecha(f);
+      if (t > 0) return t;
+    }
+    return 0;
+  };
+
+  regs.sort((a, b) => getTs(b) - getTs(a));
+  const recientes = regs.slice(0, 15);
+
+  cont.innerHTML = recientes.map(it => {
+    const subObj = CONFIG[it.categoria]?.subs?.find(s => s.id === it.subcategoria);
+    const catIcon = subObj?.emoji || CONFIG[it.categoria]?.emoji || '';
+    const subNom = (I18N[l]?.subs && I18N[l].subs[it.subcategoria]) || subObj?.nombre || it.subcategoria || '';
+    const enProg = (typeof esEnProgresoTexto === 'function' && esEnProgresoTexto(it.fechaFin || it.fecha_fin));
+    const califNum = Number(it.calificacion) || 0;
+    const horasLimpia = (typeof limpiarTextoHoras === 'function') ? limpiarTextoHoras(it.horas) : '';
+    const creatorYearParts = [];
+    if (it.creador && String(it.creador).trim()) creatorYearParts.push(esc(it.creador));
+    if (it.anio && String(it.anio).trim()) creatorYearParts.push(esc(it.anio));
+    const creatorYearTxt = creatorYearParts.join(', ');
+
+    const posterSrc = it.poster ? (typeof optimizarUrlPoster === 'function' ? optimizarUrlPoster(it.poster, 'thumb') : it.poster) : '';
+    const posterHtml = posterSrc
+      ? `<img src="${esc(posterSrc)}" loading="lazy" alt="${esc(it.titulo)}" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='grid';"><div class="feed-poster-placeholder" style="width:100%;height:100%;display:none;place-items:center;font-size:1.6rem;background:var(--bg);">${catIcon}</div>`
+      : `<div class="feed-poster-placeholder" style="width:100%;height:100%;display:grid;place-items:center;font-size:1.6rem;background:var(--bg);">${catIcon}</div>`;
+
+    let ratingTimeHtml = '';
+    if (enProg) {
+      const txtProg = (typeof obtenerTextoEnProgreso === 'function') ? (obtenerTextoEnProgreso(it.categoria, it.subcategoria) || (l === 'en' ? 'In progress' : 'En curso')) : (l === 'en' ? 'In progress' : 'En curso');
+      ratingTimeHtml = `<div class="feed-card-rating-row"><span class="feed-status-inprog-text"><span class="feed-status-inprog-dot"></span><span>${txtProg}</span></span>${horasLimpia ? `<span class="feed-card-hours">${getHeroIcon('clock', '', 12)} ${horasLimpia}</span>` : ''}</div>`;
+    } else if (califNum > 0 || horasLimpia) {
+      ratingTimeHtml = `
+        <div class="feed-card-rating-row">
+          ${califNum > 0 && typeof renderEstrellasVisuales === 'function' ? `<span class="feed-card-stars">${renderEstrellasVisuales(califNum)}</span>` : ''}
+          ${horasLimpia ? `<span class="feed-card-hours">${getHeroIcon('clock', '', 12)} ${horasLimpia}</span>` : ''}
+        </div>
+      `;
+    }
+
+    const reviewHtml = (it.comentario && it.comentario.trim() !== '')
+      ? `<div class="feed-review-integrated">"${esc(it.comentario)}"</div>`
+      : '';
+    const rwIconHtml = it.esRewatch
+      ? `<span class="feed-rewatch-icon" title="${typeof t === 'function' ? t('badge_rewatch') : 'Rewatch'}">${getHeroIcon('rewatch', '', 14)}</span>`
+      : '';
+
+    const safeId = String(it.id || '').replace(/'/g, "\\'");
+    return `
+      <div class="amigo-feed-row home-friend-card perfil-recent-card" onclick="if(typeof abrirFichaTecnica==='function') abrirFichaTecnica('${safeId}')">
+        <div class="feed-card-body">
+          <div class="feed-card-poster-wrap">
+            ${posterHtml}
+            <span class="home-en-progreso-subcat-icon-overlay" title="${esc(subNom)}">${catIcon}</span>
+          </div>
+          <div class="feed-card-info">
+            <div class="feed-card-title">${esc(it.titulo)}${rwIconHtml}</div>
+            ${it.tituloIngles && it.tituloIngles !== it.titulo ? `<div class="feed-card-subtitle">${esc(it.tituloIngles)}</div>` : ''}
+            ${creatorYearTxt ? `<div class="feed-card-meta">${creatorYearTxt}</div>` : ''}
+            ${ratingTimeHtml}
+            ${reviewHtml}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+window.renderizarUltimosAgregadosPerfil = renderizarUltimosAgregadosPerfil;
 
 window.esPortadaImagenPersonalizada = esPortadaImagenPersonalizada;
 window.obtenerPortadaActual = obtenerPortadaActual;
