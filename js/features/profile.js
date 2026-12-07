@@ -313,15 +313,34 @@ function generarDataUriPatronFondoPerfil(iconKey, strokeColor = '#ffffff', iconO
   const inner = _extraerInnerSvgHeroicon(iconKey);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">`
     + `<g fill="none" stroke="${strokeColor}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="${iconOpacity}">`
-    + `<g transform="translate(13,13) scale(0.9167)">${inner}</g>`
-    + `<g transform="translate(61,61) scale(0.9167)">${inner}</g>`
+    + `<g transform="translate(24,24) rotate(-28) scale(0.9167) translate(-12,-12)">${inner}</g>`
+    + `<g transform="translate(72,72) rotate(-28) scale(0.9167) translate(-12,-12)">${inner}</g>`
     + `</g>`
     + `<g stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-opacity="${dashOpacity}">`
-    + `<path d="M68 24h8"/>`
-    + `<path d="M20 72h8"/>`
+    + `<path d="M68 24h8" transform="rotate(-28 72 24)"/>`
+    + `<path d="M20 72h8" transform="rotate(-28 24 72)"/>`
     + `</g>`
     + `</svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  return `url('data:image/svg+xml,${encodeURIComponent(svg)}')`;
+}
+
+function obtenerEstiloFondoPerfil(idFondo = null) {
+  const actual = normalizarIdFondoPerfil(idFondo !== null && idFondo !== undefined ? idFondo : obtenerPortadaActual());
+  const obj = FONDOS_PERFIL_DISPONIBLES.find(x => x.id === actual);
+  if (!obj || obj.esDefault) return null;
+
+  const isLight = (document.documentElement.getAttribute('data-theme') || '').endsWith('-light');
+  const hex = isLight ? obj.hexLight : obj.hexDark;
+  const bgColor = isLight
+    ? `color-mix(in srgb, ${hex} 18%, var(--bg))`
+    : `color-mix(in srgb, ${hex} 28%, var(--bg))`;
+  const patternUrl = generarDataUriPatronFondoPerfil(
+    obj.iconKey,
+    hex,
+    isLight ? 0.18 : 0.24,
+    isLight ? 0.14 : 0.19
+  );
+  return { id: obj.id, hex, bgColor, patternUrl };
 }
 
 function actualizarLabelFondoEnModalEditar(idFondo = null) {
@@ -336,10 +355,8 @@ function aplicarFondoPestanaPerfil(targetElId = 'vista-perfil', idFondo = null) 
   const el = typeof targetElId === 'string' ? document.getElementById(targetElId) : targetElId;
   if (!el) return;
 
-  const actual = normalizarIdFondoPerfil(idFondo !== null && idFondo !== undefined ? idFondo : obtenerPortadaActual());
-  const obj = FONDOS_PERFIL_DISPONIBLES.find(x => x.id === actual);
-
-  if (!obj || obj.esDefault) {
+  const info = obtenerEstiloFondoPerfil(idFondo);
+  if (!info) {
     el.classList.remove('has-profile-bg');
     el.style.removeProperty('--profile-bg-color');
     el.style.removeProperty('--profile-bg-pattern');
@@ -347,22 +364,10 @@ function aplicarFondoPestanaPerfil(targetElId = 'vista-perfil', idFondo = null) 
     return;
   }
 
-  const isLight = (document.documentElement.getAttribute('data-theme') || '').endsWith('-light');
-  const hex = isLight ? obj.hexLight : obj.hexDark;
-  const bgColor = isLight
-    ? `color-mix(in srgb, ${hex} 18%, var(--bg))`
-    : `color-mix(in srgb, ${hex} 28%, var(--bg))`;
-  const patternUrl = generarDataUriPatronFondoPerfil(
-    obj.iconKey,
-    hex,
-    isLight ? 0.18 : 0.24,
-    isLight ? 0.14 : 0.19
-  );
-
   el.classList.add('has-profile-bg');
-  el.style.setProperty('--profile-bg-color', bgColor);
-  el.style.setProperty('--profile-bg-pattern', patternUrl);
-  if (el.id === 'vista-perfil') actualizarLabelFondoEnModalEditar(obj.id);
+  el.style.setProperty('--profile-bg-color', info.bgColor);
+  el.style.setProperty('--profile-bg-pattern', info.patternUrl);
+  if (el.id === 'vista-perfil') actualizarLabelFondoEnModalEditar(info.id);
 }
 
 function aplicarPortadaEnHeroCard(targetElId = 'perfil-hero-card', idCover = null) {
@@ -1954,6 +1959,7 @@ window.renderizarUltimosAgregadosPerfil = renderizarUltimosAgregadosPerfil;
 
 window.esPortadaImagenPersonalizada = esPortadaImagenPersonalizada;
 window.obtenerPortadaActual = obtenerPortadaActual;
+window.obtenerEstiloFondoPerfil = obtenerEstiloFondoPerfil;
 window.aplicarFondoPestanaPerfil = aplicarFondoPestanaPerfil;
 window.FONDOS_PERFIL_DISPONIBLES = FONDOS_PERFIL_DISPONIBLES;
 window.generarDataUriPatronFondoPerfil = generarDataUriPatronFondoPerfil;

@@ -2610,12 +2610,14 @@ function renderizarListaAmigos(amigos) {
     const avgRating = a.stats && a.stats.promedio ? a.stats.promedio : '-';
     const emailEscaped = (a.email || '').replace(/'/g, "\\'");
     const nickEscaped = (a.nickname || '').replace(/'/g, "\\'");
-    const validCovers = ['cinefilo', 'melomano', 'gamer', 'lector', 'superheroe', 'otaku'];
     let coverId = String(a.portada || '').trim().toLowerCase();
     if (coverId.startsWith('cover-')) coverId = coverId.replace(/^cover-/, '');
-    const hasCustomCover = validCovers.includes(coverId);
-    const coverClass = hasCustomCover ? `cover-${coverId} has-custom-cover` : '';
-    const coverStyle = hasCustomCover ? '' : 'background:var(--card); border:1px solid var(--border);';
+    const bgInfo = (typeof obtenerEstiloFondoPerfil === 'function') ? obtenerEstiloFondoPerfil(coverId) : null;
+    const hasCustomCover = !!bgInfo;
+    const coverClass = hasCustomCover ? 'has-profile-bg-card' : '';
+    const coverStyle = hasCustomCover
+      ? `background-color:${bgInfo.bgColor}; background-image:${bgInfo.patternUrl}; background-repeat:repeat; background-size:84px 84px; border:1px solid color-mix(in srgb, ${bgInfo.hex} 42%, var(--border));`
+      : 'background:var(--card); border:1px solid var(--border);';
 
     const songFav = a.cancionFavorita || null;
     const songPreview = (songFav && songFav.previewUrl) ? String(songFav.previewUrl).replace(/'/g, "\\'") : '';
