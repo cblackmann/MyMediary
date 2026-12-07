@@ -1666,3 +1666,260 @@
 
 .cat-wide-card.cat-wide-lecturas:hover { border-color: var(--cat-border-lecturas) !important; }
 .cat-wide-card.cat-wide-lecturas .cat-wide-title .emoji-dyn { color: var(--cat-color-lecturas); }
+
+/* ==========================================================================
+   TARJETAS DE AMIGOS: MÁS CUADRADAS Y LEGIBLES CON FONDO PERSONALIZADO
+   ========================================================================== */
+#lista-mis-amigos .amigo-wide-card.amigo-card-modern,
+html[data-ui-style="modern"] #lista-mis-amigos .amigo-wide-card.amigo-card-modern {
+  border-radius: 4px !important;
+  min-height: 134px !important;
+}
+#lista-mis-amigos .amigo-wide-card.has-profile-bg-card {
+  color: var(--text) !important;
+}
+#lista-mis-amigos .amigo-wide-card.has-profile-bg-card .amigo-card-nick {
+  color: var(--text) !important;
+}
+#lista-mis-amigos .amigo-wide-card.has-profile-bg-card .amigo-card-bio {
+  color: var(--muted) !important;
+  opacity: 0.92 !important;
+}
+#lista-mis-amigos .amigo-wide-card.has-profile-bg-card .amigo-card-avg-badge {
+  background: rgba(15, 23, 42, 0.28) !important;
+  color: var(--text) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+}
+[data-theme$="-light"] #lista-mis-amigos .amigo-wide-card.has-profile-bg-card .amigo-card-avg-badge {
+  background: rgba(255, 255, 255, 0.72) !important;
+  color: var(--text) !important;
+  border: 1px solid rgba(0, 0, 0, 0.12) !important;
+}
+#lista-mis-amigos .amigo-wide-card.has-profile-bg-card .amigo-card-regs-icon-btn,
+#lista-mis-amigos .amigo-wide-card.has-profile-bg-card .amigo-card-song-play-btn {
+  color: var(--text) !important;
+}
+
+/* ==========================================================================
+   VISOR DE PERFIL DE AMIGO COHERENTE CON PERFIL PERSONAL
+   ========================================================================== */
+#vista-perfil-amigo {
+  padding-bottom: 48px !important;
+}
+#vista-perfil-amigo .home-clean-section {
+  margin-bottom: 24px !important;
+  padding: 6px 0 !important;
+}
+#vista-perfil-amigo .home-section-divider {
+  margin: 22px 0 !important;
+  opacity: 0.55 !important;
+}
+#vista-perfil-amigo #amigo-modal-hero-card,
+#vista-perfil-amigo .profile-header-section {
+  position: relative !important;
+  overflow: visible !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 6px 0 4px 0 !important;
+  min-height: 0 !important;
+  margin-bottom: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+#vista-perfil-amigo .profile-header-top-row {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 16px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+#vista-perfil-amigo .profile-avatar-box {
+  width: 96px !important;
+  height: 96px !important;
+  min-width: 96px !important;
+  max-width: 96px !important;
+  margin: 0 !important;
+  border-radius: 50% !important;
+  border: 3px solid var(--accent) !important;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.22) !important;
+  position: relative !important;
+  overflow: hidden !important;
+  background: var(--bg) !important;
+  display: grid !important;
+  place-items: center !important;
+  line-height: 1 !important;
+  font-size: 2.5rem !important;
+  flex-shrink: 0 !important;
+}
+@media (max-width: 600px) {
+  #vista-perfil-amigo .profile-avatar-box {
+    width: 86px !important;
+    height: 86px !important;
+    min-width: 86px !important;
+    max-width: 86px !important;
+    font-size: 2.2rem !important;
+  }
+}
+#vista-perfil-amigo .profile-info-col {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  text-align: left !important;
+  flex: 1 1 auto !important;
+  width: auto !important;
+  padding: 0 !important;
+  min-width: 0 !important;
+}
+#vista-perfil-amigo .profile-nick-row {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 6px !important;
+  margin-bottom: 4px !important;
+  max-width: 100% !important;
+}
+#vista-perfil-amigo .profile-nick-display {
+  font-size: 1.32rem !important;
+  font-weight: 700 !important;
+  color: var(--text) !important;
+  line-height: 1.2 !important;
+  word-break: break-word !important;
+}
+#vista-perfil-amigo #amigo-modal-id-badge,
+#vista-perfil-amigo .btn-profile-id-icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 24px !important;
+  height: 24px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--muted) !important;
+  opacity: 0.78 !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+}
+#vista-perfil-amigo #amigo-modal-id-badge:hover {
+  opacity: 1 !important;
+  color: var(--text) !important;
+}
+#vista-perfil-amigo .profile-bio-txt {
+  font-size: 0.85rem !important;
+  color: var(--muted) !important;
+  line-height: 1.38 !important;
+  margin: 0 !important;
+  text-align: left !important;
+  max-width: 100% !important;
+}
+#vista-perfil-amigo .profile-summary-metrics {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 8px !important;
+  width: 100% !important;
+  margin-top: 16px !important;
+  padding: 2px 0 !important;
+  text-align: center !important;
+}
+#vista-perfil-amigo .profile-summary-metric {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+#vista-perfil-amigo .profile-summary-val {
+  font-size: 1.15rem !important;
+  font-weight: 700 !important;
+  color: var(--text) !important;
+  line-height: 1.2 !important;
+}
+#vista-perfil-amigo .profile-summary-lbl {
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  color: var(--muted) !important;
+  line-height: 1.2 !important;
+}
+#vista-perfil-amigo .profile-hero-bottom-highlights {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  width: 100% !important;
+  margin-top: 14px !important;
+}
+#vista-perfil-amigo .profile-hero-corner-slot {
+  min-width: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+}
+#vista-perfil-amigo .profile-hero-corner-left {
+  justify-content: flex-start !important;
+}
+#vista-perfil-amigo .profile-hero-corner-right {
+  justify-content: flex-end !important;
+  margin-left: auto !important;
+}
+#vista-perfil-amigo .hero-corner-item {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+#amigo-grid-favoritos.favs-shelves-wrap {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 14px 10px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+@media (max-width: 600px) {
+  #amigo-grid-favoritos.favs-shelves-wrap {
+    gap: 12px 8px !important;
+  }
+}
+#amigo-grid-favoritos .fav-slot-info {
+  width: 100% !important;
+  margin-top: 2px !important;
+  margin-bottom: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
+  padding: 0 2px !important;
+  gap: 0 !important;
+}
+#amigo-grid-favoritos .fav-slot-title {
+  font-size: 0.68rem !important;
+  font-weight: 700 !important;
+  color: var(--text) !important;
+  text-align: center !important;
+  line-height: 1.1 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  display: block !important;
+  -webkit-line-clamp: unset !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  width: 100% !important;
+}
+

@@ -2614,7 +2614,7 @@ function renderizarListaAmigos(amigos) {
     if (coverId.startsWith('cover-')) coverId = coverId.replace(/^cover-/, '');
     const bgInfo = (typeof obtenerEstiloFondoPerfil === 'function') ? obtenerEstiloFondoPerfil(coverId) : null;
     const hasCustomCover = !!bgInfo;
-    const coverClass = hasCustomCover ? 'has-custom-cover has-profile-bg-card' : '';
+    const coverClass = hasCustomCover ? 'has-profile-bg-card' : '';
     const coverStyle = hasCustomCover
       ? `background-color:${bgInfo.bgColor}; background-image:${bgInfo.patternUrl}; background-repeat:repeat; background-size:84px 84px; border:1px solid color-mix(in srgb, ${bgInfo.hex} 42%, var(--border));`
       : 'background:var(--card); border:1px solid var(--border);';
@@ -2816,52 +2816,23 @@ function abrirVistaPerfilAmigo(emailAmigo, pushNav = true) {
         }
       }
     }
-    // Canción favorita del amigo
+    // Canción favorita del amigo (mismo formato compacto esq. inf. izq. que perfil personal)
     const amSongBox = document.getElementById('amigo-modal-song-container');
     if (amSongBox) {
       if (a.cancionFavorita && a.cancionFavorita.titulo) {
         const s = a.cancionFavorita;
         const tPlayPreview = l === 'en' ? 'Play audio preview' : 'Reproducir muestra';
+        const posterSrc = typeof optimizarUrlPoster === 'function' ? optimizarUrlPoster(s.poster || '', 'thumb') : (s.poster || '');
         amSongBox.innerHTML = `
-          <div class="home-clean-section-header" style="margin:4px 0 8px;">
-            <div class="home-clean-title">
-              <span class="emoji-dyn"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;color:#10b981;"><path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg></span>
-              <span>${l === 'en' ? 'Favorite Song' : 'Canción Favorita'}</span>
+          <div class="hero-corner-item hero-corner-song" title="${escHtmlFeed_(s.titulo)}${s.artista ? ' — ' + escHtmlFeed_(s.artista) : ''}">
+            <div class="hero-corner-thumb hero-corner-thumb-song">
+              <img loading="lazy" decoding="async" src="${escHtmlFeed_(posterSrc)}" alt="${escHtmlFeed_(s.titulo)}" onerror="this.onerror=null;this.parentElement.innerHTML='<span class=&quot;hero-corner-fallback-ico&quot;>🎵</span>';">
             </div>
-          </div>
-          <div class="profile-fav-song-card" style="margin-bottom:0;">
-            <div class="fav-song-main-row" style="display:flex; align-items:center; justify-content:space-between; gap:16px; padding:4px 0 8px 0;">
-              <div style="display:flex; align-items:center; gap:14px; min-width:0; flex:1;">
-                <div class="fav-song-cover-box" style="width:54px; height:54px; min-width:54px; max-width:54px; border-radius:8px; overflow:hidden; border:2px solid #10b981; box-shadow:0 0 12px rgba(16,185,129,0.25); position:relative; flex-shrink:0; background:var(--bg);">
-                  <img loading="lazy" decoding="async" src="${escHtmlFeed_(typeof optimizarUrlPoster === 'function' ? optimizarUrlPoster(s.poster || '', 'thumb') : (s.poster || ''))}" alt="${escHtmlFeed_(s.titulo)}" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="this.onerror=null;this.parentElement.innerHTML='🎵';">
-                  ${s.previewUrl ? `
-                    <button type="button" class="btn-play-song-badge" onclick="event.stopPropagation(); toggleReproducirMuestraCancion('${s.previewUrl}', this)" title="${tPlayPreview}" aria-label="${tPlayPreview}" style="position:absolute; inset:0; margin:auto; width:28px; height:28px; border-radius:50%; background:rgba(0,0,0,0.65); border:1.5px solid #10b981; color:#fff; display:grid; place-items:center; cursor:pointer; backdrop-filter:blur(3px);">
-                      <svg class="icon-play-state" viewBox="0 0 24 24" fill="currentColor" style="width:14px;height:14px;margin-left:2px;"><path d="M8 5v14l11-7z"/></svg>
-                    </button>
-                  ` : ''}
-                </div>
-                <div class="fav-song-text-block" style="flex:1; min-width:0;">
-                  <h4 class="fav-song-title-txt" style="font-size:1rem; font-weight:600; color:var(--text); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:0;" title="${s.titulo}">${s.titulo}</h4>
-                  <div class="fav-song-artist-txt" style="font-size:0.8rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:3px;" title="${s.artista || ''}">
-                    <span style="opacity:0.75;">${l === 'en' ? 'By:' : 'De:'}</span> <strong>${s.artista || ''}</strong>
-                    ${s.album ? ` · <span style="opacity:0.8;">${s.album}</span>` : ''}
-                  </div>
-                  ${s.previewUrl ? `
-                    <div style="font-size:0.72rem; color:#10b981; display:flex; align-items:center; gap:4px; margin-top:3px; font-weight:600;">
-                      <svg class="h-icon" viewBox="0 0 24 24" fill="currentColor" style="width:12px;height:12px;"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
-                      <span>${l === 'en' ? 'Audio sample (30s)' : 'Muestra de audio (30s)'}</span>
-                    </div>
-                  ` : ''}
-                </div>
-              </div>
-              ${s.previewUrl ? `
-                <div class="fav-song-actions-wrap" style="flex-shrink:0;">
-                  <button type="button" class="btn-song-action-icon btn-song-play-main" onclick="toggleReproducirMuestraCancion('${s.previewUrl}', this)" title="${tPlayPreview}" aria-label="${tPlayPreview}">
-                    <svg class="icon-play-state" viewBox="0 0 24 24" fill="currentColor" style="width:15px;height:15px;color:#10b981;"><path d="M8 5v14l11-7z"/></svg>
-                  </button>
-                </div>
-              ` : ''}
-            </div>
+            ${s.previewUrl ? `
+              <button type="button" class="hero-corner-play-btn" onclick="event.stopPropagation(); toggleReproducirMuestraCancion('${String(s.previewUrl).replace(/'/g, "\\'")}', this)" title="${tPlayPreview}" aria-label="${tPlayPreview}">
+                <svg class="icon-play-state" viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;margin-left:1px;"><path d="M8 5v14l11-7z"/></svg>
+              </button>
+            ` : ''}
           </div>
         `;
         amSongBox.style.display = 'block';
@@ -2876,24 +2847,9 @@ function abrirVistaPerfilAmigo(emailAmigo, pushNav = true) {
         const c = a.personajeFavorito;
         const esImg = c.imagen && (c.imagen.startsWith('http') || c.imagen.startsWith('data:'));
         amCharBox.innerHTML = `
-          <div class="home-clean-section-header" style="margin:4px 0 8px;">
-            <div class="home-clean-title">
-              <span class="emoji-dyn"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 18.75h-9m9 0a3 3 0 0 1 3-3h1.5a1.5 1.5 0 0 0 1.5-1.5v-1.125c0-.828-.672-1.5-1.5-1.5H18m-1.5 7.125v1.5a1.5 1.5 0 0 1-1.5 1.5h-6a1.5 1.5 0 0 1-1.5-1.5v-1.5m0 0a3 3 0 0 1-3-3H4.5A1.5 1.5 0 0 1 3 13.125V12c0-.828.672-1.5 1.5-1.5H6m10.5 8.25H7.5m9-8.25V4.875A1.875 1.875 0 0 0 14.625 3H9.375A1.875 1.875 0 0 0 7.5 4.875V10.5a4.5 4.5 0 0 0 9 0Z"/></svg></span>
-              <span>${l === 'en' ? 'Favorite Character' : 'Personaje Favorito'}</span>
-            </div>
-          </div>
-          <div class="profile-fav-char-card" style="margin-bottom:0;">
-            <div class="fav-char-main-row">
-              <div class="fav-char-avatar-box">
-                ${esImg ? `<img loading="lazy" decoding="async" src="${escHtmlFeed_(c.imagen)}" alt="${escHtmlFeed_(c.nombre)}" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';"><span style="display:none;" class="emoji-dyn">${getHeroIcon('trophy', '', 20)}</span>` : `<span>${escHtmlFeed_(c.imagen) || getHeroIcon('trophy', '', 20)}</span>`}
-              </div>
-              <div class="fav-char-text-block">
-                <h4 class="fav-char-name-txt" title="${c.nombre}">${c.nombre}</h4>
-                <div class="fav-char-work-txt" title="${c.obra || ''}">
-                  <span style="opacity:0.75;">${l === 'en' ? 'From:' : 'De:'}</span> <strong>${c.obra || ''}</strong>
-                </div>
-                ${c.cita ? `<div class="fav-char-quote-txt" title="${c.cita}">“${c.cita}”</div>` : ''}
-              </div>
+          <div class="hero-corner-item hero-corner-char" title="${escHtmlFeed_(c.nombre)}${c.obra ? ' — ' + escHtmlFeed_(c.obra) : ''}">
+            <div class="hero-corner-thumb hero-corner-thumb-char">
+              ${esImg ? `<img loading="lazy" decoding="async" src="${escHtmlFeed_(c.imagen)}" alt="${escHtmlFeed_(c.nombre)}" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';"><span style="display:none;" class="emoji-dyn">${getHeroIcon('trophy', '', 20)}</span>` : `<span class="hero-corner-fallback-ico">${escHtmlFeed_(c.imagen) || getHeroIcon('trophy', '', 20)}</span>`}
             </div>
           </div>
         `;
@@ -2903,10 +2859,11 @@ function abrirVistaPerfilAmigo(emailAmigo, pushNav = true) {
         amCharBox.style.display = 'none';
       }
     }
-    // Métricas del amigo
+    // Métricas del amigo (mismo formato 3 columnas que perfil personal)
     const totalRegs = res.metricas?.total || 0;
+    const avgVal = Number(res.metricas?.promedio || 0);
     document.getElementById('amigo-stat-total').textContent = totalRegs;
-    document.getElementById('amigo-stat-promedio').innerHTML = `${getHeroIcon('star', '', 14)} ${(res.metricas?.promedio || 0).toFixed(1)}`;
+    document.getElementById('amigo-stat-promedio').textContent = avgVal > 0 ? avgVal.toFixed(1) : '—';
     document.getElementById('amigo-stat-horas').textContent = typeof formatearDuracionHm === 'function' ? formatearDuracionHm(res.metricas?.horasJuegos || 0, true) : `${res.metricas?.horasJuegos || 0}h00m`;
     const elAmigoWatched = document.getElementById('amigo-stat-watched-horas');
     if (elAmigoWatched) elAmigoWatched.textContent = typeof formatearDuracionHm === 'function' ? formatearDuracionHm(res.metricas?.horasVistas || 0, true) : `${res.metricas?.horasVistas || 0}h00m`;
@@ -2917,27 +2874,36 @@ function abrirVistaPerfilAmigo(emailAmigo, pushNav = true) {
       txtRegsBtn.textContent = l === 'en' ? `View Records (${totalRegs})` : `Ver Registros (${totalRegs})`;
     }
 
-    // Favoritos del amigo (excluyendo portada y personaje favorito)
+    // Favoritos del amigo en repisas individuales (4 columnas unificadas, igual que perfil personal)
     const favGrid = document.getElementById('amigo-grid-favoritos');
     const favs = a.favoritos || {};
     const favKeys = Object.keys(favs).filter(k => k && k.includes('__') && k !== 'portada' && k !== 'personajeFavorito' && favs[k] && typeof favs[k] === 'object' && favs[k].titulo);
     if (!favKeys.length) {
-      favGrid.innerHTML = `<div style="color:var(--muted);font-size:0.82rem;text-align:center;padding:12px 0;">${l === 'en' ? 'This friend has not configured their favorite works yet.' : 'Este amigo aún no ha configurado sus obras favoritas.'}</div>`;
+      favGrid.innerHTML = `<div style="grid-column:1 / -1; color:var(--muted);font-size:0.82rem;text-align:center;padding:12px 0;">${l === 'en' ? 'This friend has not configured their favorite works yet.' : 'Este amigo aún no ha configurado sus obras favoritas.'}</div>`;
     } else {
       favGrid.innerHTML = favKeys.map(k => {
         const item = favs[k];
         const [cat, sub] = k.split('__');
         const subI18n = I18N[l]?.subs?.[sub] || sub;
-        const catEmo = CONFIG[cat]?.emoji || getHeroIcon('trophy');
+        const subObj = CONFIG[cat]?.subs?.find(s => s.id === sub);
+        const subIcon = subObj?.emoji || CONFIG[cat]?.emoji || getHeroIcon('trophy');
+        const posterSrc = item.poster ? (typeof optimizarUrlPoster === 'function' ? optimizarUrlPoster(item.poster, 'thumb') : item.poster) : '';
         return `
           <div class="fav-slot-card">
-            <div class="fav-slot-poster" title="${item.titulo}">
-              ${item.poster ? `<img loading="lazy" decoding="async" src="${item.poster}" alt="${item.titulo}">` : `<span style="font-size:1.3rem;">${catEmo}</span>`}
+            <div class="fav-slot-poster" title="${escHtmlFeed_(item.titulo)}">
+              <span class="fav-slot-subcat-icon" title="${escHtmlFeed_(subI18n)}">${subIcon}</span>
+              ${posterSrc ? `<img loading="lazy" decoding="async" src="${escHtmlFeed_(posterSrc)}" alt="${escHtmlFeed_(item.titulo)}">` : `<span style="font-size:1.3rem;">${subIcon}</span>`}
             </div>
             <div class="fav-slot-info">
-              <div class="fav-slot-subcat" title="${subI18n}">${subI18n}</div>
-              <div class="fav-slot-title" title="${item.titulo}">${item.titulo}</div>
-              <div class="fav-slot-meta">${item.calificacion ? `★ ${Number(item.calificacion).toFixed(1)}` : '&nbsp;'}</div>
+              <div class="fav-slot-title" title="${escHtmlFeed_(item.titulo)}">${escHtmlFeed_(item.titulo)}</div>
+            </div>
+            <div class="fav-individual-shelf" aria-hidden="true">
+              <svg viewBox="0 0 120 12" preserveAspectRatio="none" class="fav-shelf-svg">
+                <rect x="0" y="1" width="120" height="4" rx="1.5" fill="currentColor" opacity="0.32"/>
+                <line x1="2" y1="1.5" x2="118" y2="1.5" stroke="currentColor" stroke-width="1" opacity="0.5"/>
+                <path d="M14 5 L18 11 L22 5 Z" fill="currentColor" opacity="0.22"/>
+                <path d="M98 5 L102 11 L106 5 Z" fill="currentColor" opacity="0.22"/>
+              </svg>
             </div>
           </div>
         `;
