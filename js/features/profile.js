@@ -1935,6 +1935,29 @@ function renderizarUltimosAgregadosPerfil() {
       ? `<span class="feed-rewatch-icon" title="${typeof t === 'function' ? t('badge_rewatch') : 'Rewatch'}">${getHeroIcon('rewatch', '', 14)}</span>`
       : '';
 
+    const formatDateBadge = (r) => {
+      const fFin = r.fechaFin || r.fecha_fin || '';
+      const fIni = r.fechaInicio || r.fecha_inicio || '';
+      const raw = (fFin && fFin !== 'Sin fecha' && !(typeof esEnProgresoTexto === 'function' && esEnProgresoTexto(fFin)))
+        ? fFin
+        : ((fIni && fIni !== 'Sin fecha') ? fIni : '');
+      if (raw) {
+        const mIso = String(raw).match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (mIso) return `${mIso[3]}/${mIso[2]}/${mIso[1].slice(2)}`;
+        const mSlash = String(raw).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        if (mSlash) return `${mSlash[1].padStart(2, '0')}/${mSlash[2].padStart(2, '0')}/${mSlash[3].slice(2)}`;
+        return String(raw);
+      }
+      if (r.timestamp && Number(r.timestamp) > 0) {
+        const d = new Date(Number(r.timestamp));
+        if (!isNaN(d.getTime())) {
+          return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(2)}`;
+        }
+      }
+      return '';
+    };
+    const fechaTxt = formatDateBadge(it);
+
     const safeId = String(it.id || '').replace(/'/g, "\\'");
     return `
       <div class="amigo-feed-row home-friend-card perfil-recent-card" onclick="if(typeof abrirFichaTecnica==='function') abrirFichaTecnica('${safeId}')">
@@ -1944,7 +1967,10 @@ function renderizarUltimosAgregadosPerfil() {
             <span class="home-en-progreso-subcat-icon-overlay" title="${esc(subNom)}">${catIcon}</span>
           </div>
           <div class="feed-card-info">
-            <div class="feed-card-title">${esc(it.titulo)}${rwIconHtml}</div>
+            <div class="perfil-recent-title-row">
+              <div class="feed-card-title">${esc(it.titulo)}${rwIconHtml}</div>
+              ${fechaTxt ? `<span class="perfil-recent-date">${esc(fechaTxt)}</span>` : ''}
+            </div>
             ${it.tituloIngles && it.tituloIngles !== it.titulo ? `<div class="feed-card-subtitle">${esc(it.tituloIngles)}</div>` : ''}
             ${creatorYearTxt ? `<div class="feed-card-meta">${creatorYearTxt}</div>` : ''}
             ${ratingTimeHtml}

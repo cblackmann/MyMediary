@@ -980,17 +980,83 @@
   display: flex !important;
   flex-direction: row !important;
   align-items: stretch !important;
-  gap: 12px !important;
+  gap: 10px !important;
   overflow-x: auto !important;
   overflow-y: hidden !important;
   scroll-snap-type: x mandatory !important;
-  padding: 2px 0 8px !important;
+  padding: 2px 22px 4px 4px !important;
   width: 100% !important;
   box-sizing: border-box !important;
-  scrollbar-width: thin !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 28px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 28px), transparent 100%) !important;
+}
+.perfil-recents-carousel::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 .perfil-recents-carousel .perfil-recent-card {
   margin: 0 !important;
+  padding: 9px 11px !important;
+  min-height: 0 !important;
+}
+.perfil-recents-carousel .perfil-recent-card .feed-card-body {
+  gap: 10px !important;
+  align-items: center !important;
+}
+.perfil-recents-carousel .perfil-recent-card .feed-card-poster-wrap {
+  width: 48px !important;
+  min-width: 48px !important;
+  height: 72px !important;
+}
+.perfil-recents-carousel .perfil-recent-card .feed-card-info {
+  gap: 2px !important;
+  min-width: 0 !important;
+}
+.perfil-recents-carousel .perfil-recent-title-row {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+.perfil-recents-carousel .perfil-recent-title-row .feed-card-title {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  font-size: 0.86rem !important;
+  line-height: 1.2 !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 1 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+}
+.perfil-recents-carousel .perfil-recent-date {
+  flex-shrink: 0 !important;
+  font-size: 0.68rem !important;
+  font-weight: 600 !important;
+  color: var(--muted) !important;
+  opacity: 0.85 !important;
+  white-space: nowrap !important;
+  line-height: 1.3 !important;
+}
+.perfil-recents-carousel .perfil-recent-card .feed-card-subtitle,
+.perfil-recents-carousel .perfil-recent-card .feed-card-meta {
+  font-size: 0.72rem !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.perfil-recents-carousel .perfil-recent-card .feed-review-integrated {
+  font-size: 0.72rem !important;
+  line-height: 1.25 !important;
+  margin-top: 2px !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 1 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
 }
 
 /* ==========================================================================
@@ -1456,40 +1522,3 @@
 
 .cat-wide-card.cat-wide-lecturas:hover { border-color: var(--cat-border-lecturas) !important; }
 .cat-wide-card.cat-wide-lecturas .cat-wide-title .emoji-dyn { color: var(--cat-color-lecturas); }
-
-/* ==========================================================================
-   EFECTO GLASS UNIFICADO EN TARJETAS (IGUAL AL MENÚ FLOTANTE INFERIOR)
-   ========================================================================== */
-[data-theme] :is(
-  .cat-wide-card,
-  .cat-grid-card,
-  .home-friend-card,
-  .amigo-feed-card,
-  .amigo-feed-row,
-  .amigo-wide-card:not(.has-profile-bg-card):not(.has-custom-cover),
-  .home-en-progreso-card,
-  .home-streaks-strip,
-  .home-reading-tracker-card,
-  .watchlist-card,
-  .discover-card,
-  .stats-kpi-card,
-  .stats-section-box,
-  .stats-ranking-row,
-  .all-watchlists-panel,
-  .home-spotify-card-compact,
-  .home-playstation-card-compact,
-  .home-friend-music-card,
-  .home-friend-game-card,
-  .home-live-card
-) {
-  background: var(--t-nav-bg, var(--bottom-nav-bg)) !important;
-  backdrop-filter: blur(28px) saturate(190%) contrast(105%) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(190%) contrast(105%) !important;
-  border: 1px solid var(--bottom-nav-border, var(--t-border)) !important;
-  box-shadow: var(--bottom-nav-shadow) !important;
-}
-[data-theme] .amigo-wide-card.has-profile-bg-card {
-  backdrop-filter: blur(28px) saturate(190%) contrast(105%) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(190%) contrast(105%) !important;
-  box-shadow: var(--bottom-nav-shadow) !important;
-}
