@@ -78,6 +78,48 @@
 #vista-perfil {
   padding-bottom: 48px !important;
 }
+#vista-perfil.has-profile-bg::before,
+#vista-perfil-amigo.has-profile-bg::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: var(--profile-bg-color);
+  background-image: var(--profile-bg-pattern);
+  background-repeat: repeat;
+  background-size: 96px 96px;
+}
+#vista-perfil.has-profile-bg > *,
+#vista-perfil-amigo.has-profile-bg > * {
+  position: relative;
+  z-index: 1;
+}
+#profile-covers-options-list.profile-covers-grid {
+  grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)) !important;
+  gap: 8px !important;
+}
+#profile-covers-options-list .cover-option-tile {
+  min-height: 78px !important;
+  padding: 10px 8px !important;
+  border-width: 1.5px !important;
+  border-style: solid !important;
+}
+#profile-covers-options-list .cover-option-tile.cover-tile-default {
+  background: var(--card) !important;
+  border-color: var(--border) !important;
+  color: var(--text) !important;
+}
+#profile-covers-options-list .cover-option-tile.cover-tile-default .cover-tile-icon,
+#profile-covers-options-list .cover-option-tile.cover-tile-default .cover-tile-name {
+  color: var(--text) !important;
+  text-shadow: none !important;
+  filter: none !important;
+}
+[data-theme$="-light"] #profile-covers-options-list .cover-tile-name {
+  color: var(--text) !important;
+  text-shadow: none !important;
+}
 #vista-perfil .home-clean-section {
   margin-bottom: 26px !important;
 }

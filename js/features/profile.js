@@ -252,85 +252,135 @@ function quitarFotoPersonalizada() {
 }
 
 // ==========================================
-// SISTEMA DE PORTADAS DE PERFIL
+// SISTEMA DE FONDOS DE PESTAÑA DE PERFIL
 // ==========================================
-const PORTADAS_DISPONIBLES = [
- {
- id: 'cinefilo',
- nombre: 'Cinéfilo',
- nombreEn: 'Cinephile',
- icono: getHeroIcon('clapperboard'),
- imagen: './assets/covers/cinefilo.jpg',
- previewClass: 'cover-cinefilo'
- },
- {
- id: 'melomano',
- nombre: 'Melómano',
- nombreEn: 'Music Lover',
- icono: getHeroIcon('disc'),
- imagen: './assets/covers/melomano.jpg',
- previewClass: 'cover-melomano'
- },
- {
- id: 'gamer',
- nombre: 'Gamer',
- nombreEn: 'Gamer',
- icono: getHeroIcon('gamepad'),
- imagen: './assets/covers/gamer.jpg',
- previewClass: 'cover-gamer'
- },
- {
- id: 'lector',
- nombre: 'Lector',
- nombreEn: 'Reader',
- icono: getHeroIcon('book'),
- imagen: './assets/covers/lector.jpg',
- previewClass: 'cover-lector'
- },
- {
- id: 'superheroe',
- nombre: 'Superhéroe',
- nombreEn: 'Superhero',
- icono: getHeroIcon('comic-boom'),
- imagen: './assets/covers/superheroe.jpg',
- previewClass: 'cover-superheroe'
- },
- {
- id: 'otaku',
- nombre: 'Otaku',
- nombreEn: 'Otaku',
- icono: getHeroIcon('manga'),
- imagen: './assets/covers/otaku.jpg',
- previewClass: 'cover-otaku'
- }
+const FONDOS_PERFIL_DISPONIBLES = [
+  { id: 'predeterminada', nombre: 'Predeterminado', nombreEn: 'Default', iconKey: 'x-mark', hexDark: '', hexLight: '', esDefault: true },
+  { id: 'peliculas', nombre: 'Películas', nombreEn: 'Movies', iconKey: 'clapperboard', hexDark: '#b8869b', hexLight: '#945d73' },
+  { id: 'cortos', nombre: 'Cortometrajes', nombreEn: 'Short Films', iconKey: 'short-film', hexDark: '#d8afc0', hexLight: '#b8869b' },
+  { id: 'documentales', nombre: 'Documentales', nombreEn: 'Documentaries', iconKey: 'video-camera', hexDark: '#6fa882', hexLight: '#477d59' },
+  { id: 'docuseries', nombre: 'Docuseries', nombreEn: 'Docuseries', iconKey: 'docuseries', hexDark: '#9bc9aa', hexLight: '#6fa882' },
+  { id: 'series', nombre: 'Series', nombreEn: 'TV Shows', iconKey: 'tv', hexDark: '#6ba3a8', hexLight: '#4a7e83' },
+  { id: 'musica', nombre: 'Música', nombreEn: 'Music', iconKey: 'musical-note', hexDark: '#c97b84', hexLight: '#a8525c' },
+  { id: 'discos', nombre: 'Discos', nombreEn: 'Albums', iconKey: 'disc', hexDark: '#c97b84', hexLight: '#a8525c' },
+  { id: 'artistas', nombre: 'Artistas', nombreEn: 'Artists', iconKey: 'microphone', hexDark: '#c97b84', hexLight: '#a8525c' },
+  { id: 'conciertos', nombre: 'Conciertos', nombreEn: 'Concerts', iconKey: 'ticket', hexDark: '#c97b84', hexLight: '#a8525c' },
+  { id: 'juegos', nombre: 'Videojuegos', nombreEn: 'Video Games', iconKey: 'gamepad', hexDark: '#5b89b8', hexLight: '#3b6a99' },
+  { id: 'lecturas', nombre: 'Lecturas', nombreEn: 'Readings', iconKey: 'book-open', hexDark: '#a89f91', hexLight: '#7c7263' },
+  { id: 'libros', nombre: 'Libros', nombreEn: 'Books', iconKey: 'book', hexDark: '#c7a26b', hexLight: '#96723c' },
+  { id: 'comics', nombre: 'Cómics', nombreEn: 'Comics', iconKey: 'comic-boom', hexDark: '#c87d55', hexLight: '#a3552a' },
+  { id: 'mangas', nombre: 'Mangas', nombreEn: 'Manga', iconKey: 'manga', hexDark: '#b85d65', hexLight: '#963f47' }
 ];
+const PORTADAS_DISPONIBLES = FONDOS_PERFIL_DISPONIBLES;
+
+const LEGACY_PROFILE_BG_MAP = {
+  cinefilo: 'peliculas',
+  melomano: 'musica',
+  gamer: 'juegos',
+  lector: 'libros',
+  superheroe: 'comics',
+  otaku: 'mangas'
+};
+
+function esPortadaImagenPersonalizada() {
+  return false;
+}
+
+function normalizarIdFondoPerfil(id) {
+  const raw = String(id || '').trim().toLowerCase();
+  if (!raw || raw === 'predeterminada') return 'predeterminada';
+  if (LEGACY_PROFILE_BG_MAP[raw]) return LEGACY_PROFILE_BG_MAP[raw];
+  return FONDOS_PERFIL_DISPONIBLES.some(p => p.id === raw) ? raw : 'predeterminada';
+}
 
 function esPortadaValida(cover) {
-  return PORTADAS_DISPONIBLES.some(p => p.id === cover);
+  const norm = normalizarIdFondoPerfil(cover);
+  return norm !== 'predeterminada';
 }
 
 function obtenerPortadaActual() {
   const raw = perfilUsuario?.portada || perfilUsuario?.preferencias?.portada || perfilUsuario?.favoritos?.portada || '';
-  return esPortadaValida(raw) ? raw : 'predeterminada';
+  return normalizarIdFondoPerfil(raw);
+}
+
+function _extraerInnerSvgHeroicon(iconKey) {
+  const rawSvg = (typeof HEROICONS !== 'undefined' && HEROICONS[iconKey]) ? HEROICONS[iconKey] : '';
+  const match = rawSvg.match(/<svg[^>]*>([\s\S]*?)<\/svg>/i);
+  return match ? match[1] : '<circle cx="12" cy="12" r="6"/>';
+}
+
+function generarDataUriPatronFondoPerfil(iconKey, strokeColor = '#ffffff', iconOpacity = 0.24, dashOpacity = 0.19) {
+  const inner = _extraerInnerSvgHeroicon(iconKey);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">`
+    + `<g fill="none" stroke="${strokeColor}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="${iconOpacity}">`
+    + `<g transform="translate(13,13) scale(0.9167)">${inner}</g>`
+    + `<g transform="translate(61,61) scale(0.9167)">${inner}</g>`
+    + `</g>`
+    + `<g stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-opacity="${dashOpacity}">`
+    + `<path d="M68 24h8"/>`
+    + `<path d="M20 72h8"/>`
+    + `</g>`
+    + `</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+function actualizarLabelFondoEnModalEditar(idFondo = null) {
+  const lbl = document.getElementById('edit-profile-bg-current-lbl');
+  if (!lbl) return;
+  const actual = normalizarIdFondoPerfil(idFondo !== null ? idFondo : obtenerPortadaActual());
+  const obj = FONDOS_PERFIL_DISPONIBLES.find(x => x.id === actual);
+  lbl.textContent = obj ? tLang(obj.nombre, obj.nombreEn) : tLang('Predeterminado', 'Default');
+}
+
+function aplicarFondoPestanaPerfil(targetElId = 'vista-perfil', idFondo = null) {
+  const el = typeof targetElId === 'string' ? document.getElementById(targetElId) : targetElId;
+  if (!el) return;
+
+  const actual = normalizarIdFondoPerfil(idFondo !== null && idFondo !== undefined ? idFondo : obtenerPortadaActual());
+  const obj = FONDOS_PERFIL_DISPONIBLES.find(x => x.id === actual);
+
+  if (!obj || obj.esDefault) {
+    el.classList.remove('has-profile-bg');
+    el.style.removeProperty('--profile-bg-color');
+    el.style.removeProperty('--profile-bg-pattern');
+    if (el.id === 'vista-perfil') actualizarLabelFondoEnModalEditar('predeterminada');
+    return;
+  }
+
+  const isLight = (document.documentElement.getAttribute('data-theme') || '').endsWith('-light');
+  const hex = isLight ? obj.hexLight : obj.hexDark;
+  const bgColor = isLight
+    ? `color-mix(in srgb, ${hex} 18%, var(--bg))`
+    : `color-mix(in srgb, ${hex} 28%, var(--bg))`;
+  const patternUrl = generarDataUriPatronFondoPerfil(
+    obj.iconKey,
+    hex,
+    isLight ? 0.18 : 0.24,
+    isLight ? 0.14 : 0.19
+  );
+
+  el.classList.add('has-profile-bg');
+  el.style.setProperty('--profile-bg-color', bgColor);
+  el.style.setProperty('--profile-bg-pattern', patternUrl);
+  if (el.id === 'vista-perfil') actualizarLabelFondoEnModalEditar(obj.id);
 }
 
 function aplicarPortadaEnHeroCard(targetElId = 'perfil-hero-card', idCover = null) {
   const el = typeof targetElId === 'string' ? document.getElementById(targetElId) : targetElId;
   if (!el) return;
-  PORTADAS_DISPONIBLES.forEach(p => el.classList.remove(`cover-${p.id}`));
-  el.classList.remove('cover-espacio', 'cover-arcade', 'cover-bosque', 'cover-castillo', 'cover-predeterminada', 'has-custom-cover', 'has-custom-image-cover');
+  FONDOS_PERFIL_DISPONIBLES.forEach(p => el.classList.remove(`cover-${p.id}`));
+  el.classList.remove('cover-cinefilo', 'cover-melomano', 'cover-gamer', 'cover-lector', 'cover-superheroe', 'cover-otaku', 'cover-espacio', 'cover-arcade', 'cover-bosque', 'cover-castillo', 'cover-predeterminada', 'has-custom-cover', 'has-custom-image-cover');
   el.style.backgroundImage = '';
   el.style.backgroundSize = '';
   el.style.backgroundPosition = '';
   el.style.backgroundRepeat = '';
-  if (el.id === 'perfil-hero-card') return;
 
-  const rawCover = (idCover !== null && idCover !== undefined) ? idCover : obtenerPortadaActual();
-  const cover = esPortadaValida(rawCover) ? rawCover : 'predeterminada';
-  if (cover !== 'predeterminada') {
-    el.classList.add(`cover-${cover}`, 'has-custom-cover');
-  } else {
-    el.classList.add('cover-predeterminada');
+  if (el.id === 'perfil-hero-card' || el.id === 'vista-perfil') {
+    aplicarFondoPestanaPerfil('vista-perfil', idCover);
+    return;
+  }
+  if (el.id === 'amigo-modal-hero-card' || el.id === 'vista-perfil-amigo') {
+    aplicarFondoPestanaPerfil('vista-perfil-amigo', idCover);
   }
 }
 
@@ -349,14 +399,25 @@ function renderizarOpcionesPortadas() {
   const c = document.getElementById('profile-covers-options-list');
   if (!c) return;
   const actual = obtenerPortadaActual();
+  const isLight = (document.documentElement.getAttribute('data-theme') || '').endsWith('-light');
 
-  const presetsHtml = PORTADAS_DISPONIBLES.map(p => {
+  const presetsHtml = FONDOS_PERFIL_DISPONIBLES.map(p => {
     const isAct = p.id === actual;
+    const iconoHtml = getHeroIcon(p.iconKey, '', 22);
+    let tileStyle = '';
+    if (!p.esDefault) {
+      const hex = isLight ? p.hexLight : p.hexDark;
+      const bg = isLight
+        ? `color-mix(in srgb, ${hex} 20%, var(--bg))`
+        : `color-mix(in srgb, ${hex} 30%, var(--bg))`;
+      const pat = generarDataUriPatronFondoPerfil(p.iconKey, hex, isLight ? 0.24 : 0.30, isLight ? 0.18 : 0.22);
+      tileStyle = `style="background-color:${bg}; background-image:${pat}; background-repeat:repeat; background-size:64px 64px; border-color:${isAct ? hex : 'var(--border)'}; color:${isLight ? 'var(--text)' : '#f8fafc'};"`;
+    }
     return `
-      <button type="button" class="cover-option-tile ${p.previewClass} ${isAct ? 'active' : ''}" onclick="seleccionarPortadaPerfil('${p.id}')">
-        <span class="cover-tile-icon">${p.icono}</span>
+      <button type="button" class="cover-option-tile ${p.esDefault ? 'cover-tile-default' : ''} ${isAct ? 'active' : ''}" ${tileStyle} onclick="seleccionarPortadaPerfil('${p.id}')">
+        <span class="cover-tile-icon" ${!p.esDefault ? `style="color:${isLight ? p.hexLight : p.hexDark};"` : ''}>${iconoHtml}</span>
         <span class="cover-tile-name">${tLang(p.nombre, p.nombreEn)}</span>
-        ${isAct ? `<span class="cover-tile-check">${getHeroIcon('check', '', 16)}</span>` : ''}
+        ${isAct ? `<span class="cover-tile-check">${getHeroIcon('check', '', 15)}</span>` : ''}
       </button>
     `;
   }).join('');
@@ -365,19 +426,19 @@ function renderizarOpcionesPortadas() {
 }
 
 function seleccionarPortadaPerfil(idCover) {
-  perfilUsuario.portada = idCover;
+  const norm = normalizarIdFondoPerfil(idCover);
+  perfilUsuario.portada = norm;
   if (!perfilUsuario.preferencias) perfilUsuario.preferencias = {};
-  perfilUsuario.preferencias.portada = idCover;
+  perfilUsuario.preferencias.portada = norm;
   if (!perfilUsuario.favoritos) perfilUsuario.favoritos = {};
-  perfilUsuario.favoritos.portada = idCover;
+  perfilUsuario.favoritos.portada = norm;
   guardarPerfilLocal();
-  aplicarPortadaEnHeroCard('perfil-hero-card', idCover);
+  aplicarFondoPestanaPerfil('vista-perfil', norm);
   renderizarOpcionesPortadas();
 
-  const esImg = esPortadaImagenPersonalizada(idCover);
-  const pObj = PORTADAS_DISPONIBLES.find(x => x.id === idCover);
-  const pNom = esImg ? tLang('Personalizada', 'Custom') : (pObj ? tLang(pObj.nombre, pObj.nombreEn) : idCover);
-  mostrarToastPersonalizado(userPrefs.lang === 'en' ? `Cover "${pNom}" applied` : `Portada "${pNom}" aplicada`);
+  const pObj = FONDOS_PERFIL_DISPONIBLES.find(x => x.id === norm);
+  const pNom = pObj ? tLang(pObj.nombre, pObj.nombreEn) : norm;
+  mostrarToastPersonalizado(userPrefs.lang === 'en' ? `Background "${pNom}" applied` : `Fondo "${pNom}" aplicado`);
 
   if (typeof SERVER_API !== 'undefined' && SERVER_API.guardarPerfilUsuario && estado.userEmail) {
     Promise.resolve(SERVER_API.guardarPerfilUsuario(perfilUsuario, estado.userEmail))
@@ -1414,6 +1475,7 @@ function abrirModalEditarPerfil() {
  box.appendChild(b);
  });
  }
+ actualizarLabelFondoEnModalEditar();
  document.getElementById('modal-editar-perfil').style.display = 'flex';
 }
 function cerrarModalEditarPerfil() {
@@ -1892,6 +1954,9 @@ window.renderizarUltimosAgregadosPerfil = renderizarUltimosAgregadosPerfil;
 
 window.esPortadaImagenPersonalizada = esPortadaImagenPersonalizada;
 window.obtenerPortadaActual = obtenerPortadaActual;
+window.aplicarFondoPestanaPerfil = aplicarFondoPestanaPerfil;
+window.FONDOS_PERFIL_DISPONIBLES = FONDOS_PERFIL_DISPONIBLES;
+window.generarDataUriPatronFondoPerfil = generarDataUriPatronFondoPerfil;
 window.aplicarPortadaEnHeroCard = aplicarPortadaEnHeroCard;
 window.abrirModalElegirPortada = abrirModalElegirPortada;
 window.cerrarModalElegirPortada = cerrarModalElegirPortada;

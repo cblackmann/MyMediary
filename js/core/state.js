@@ -987,6 +987,7 @@ if (userEmailActivo) {
  if (cfgBadge) cfgBadge.style.display = 'none';
 }
 if (typeof renderizarResumenMetricasPerfil === 'function') renderizarResumenMetricasPerfil();
+if (typeof aplicarFondoPestanaPerfil === 'function') aplicarFondoPestanaPerfil('vista-perfil');
 renderizarCancionFavorita();
 renderizarPersonajeFavorito();
 if (typeof actualizarSaludoInicio === 'function') actualizarSaludoInicio();

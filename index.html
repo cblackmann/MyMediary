@@ -168,7 +168,7 @@
   <link rel="stylesheet" href="./styles/minimalist.css?v=369">
   <link rel="stylesheet" href="./styles/responsive.css?v=365">
   <link rel="stylesheet" href="./styles/themes.css?v=419">
-  <link rel="stylesheet" href="./styles/profile-stats.css?v=429">
+  <link rel="stylesheet" href="./styles/profile-stats.css?v=430">
   <link rel="stylesheet" href="./styles/calendar.css?v=420">
 </head>
 <body>
@@ -1230,6 +1230,18 @@
         </div>
       </div>
     </div>
+    <div class="form-group" style="padding-bottom:12px; border-bottom:1px solid var(--border);">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+        <div>
+          <label style="margin:0;" data-i18n="profile_bg_modal_title">Fondo de perfil</label>
+          <div id="edit-profile-bg-current-lbl" style="font-size:0.78rem; color:var(--muted); margin-top:2px;" data-i18n="profile_bg_default">Predeterminado</div>
+        </div>
+        <button type="button" class="btn-today-pill" onclick="abrirModalElegirPortada()" style="padding:7px 14px; font-size:0.8rem; font-weight:600; display:inline-flex; align-items:center; gap:6px;">
+          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="M9.53 16.122a3 3 0 0 0-5.78 1.128 2.25 2.25 0 0 1-2.4 2.245 4.5 4.5 0 0 0 8.4-2.245c0-.399-.078-.78-.22-1.128Zm0 0a15.998 15.998 0 0 0 3.388-1.62m-5.043-.025a15.994 15.994 0 0 1 1.622-3.39m3.42 3.42 6.84-6.84a2.25 2.25 0 1 0-3.182-3.182l-6.84 6.84m3.182 3.182-3.182-3.182"/></svg>
+          <span data-i18n="profile_bg_change_btn">Cambiar fondo</span>
+        </button>
+      </div>
+    </div>
     <div class="modal-actions" style="margin-top:16px;">
       <button type="button" class="btn-modal-cancel" onclick="cerrarModalEditarPerfil()" data-i18n="btn_cancel">Cancelar</button>
       <button type="button" class="btn-modal-save" onclick="guardarCambiosPerfilUsuario()" data-i18n="btn_save_profile">Guardar Perfil</button>
@@ -1279,7 +1291,7 @@
   <div class="modal-box" style="max-width:540px; max-height:90vh; overflow-y:auto;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--border);">
       <h3 style="margin:0; display:flex; align-items:center; gap:8px;">
-        <span><svg style="width:18px;height:18px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z"/></svg></span> <span data-i18n="profile_cover_modal_title">Fondo temático</span>
+        <span><svg style="width:18px;height:18px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z"/></svg></span> <span data-i18n="profile_bg_modal_title">Fondo de perfil</span>
       </h3>
       <button type="button" class="btn-close-form" onclick="cerrarModalElegirPortada()" style="position:static;"><svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6l12 12"/></svg></button>
     </div>
@@ -3202,12 +3214,12 @@
   <script defer src="./js/core/config.js?v=409"></script>
   <script defer src="./js/i18n/es.js?v=400"></script>
   <script defer src="./js/i18n/en.js?v=400"></script>
-  <script defer src="./js/core/state.js?v=429"></script>
+  <script defer src="./js/core/state.js?v=430"></script>
   <script defer src="./js/i18n/i18n.js?v=369"></script>
   <script defer src="./js/core/pwa.js?v=417"></script>
   <script defer src="./js/core/supabase-api.js?v=409"></script>
   <script defer src="./js/features/auth.js"></script>
-  <script defer src="./js/features/profile.js?v=429"></script>
+  <script defer src="./js/features/profile.js?v=430"></script>
   <script defer src="./js/features/friends.js?v=409"></script>
   <script defer src="./js/features/notifications.js?v=408"></script>
   <script defer src="./js/features/roulette.js?v=326"></script>
@@ -3218,7 +3230,7 @@
   <script defer src="./js/integrations/steam.js?v=409"></script>
   <script defer src="./js/integrations/lastfm.js?v=409"></script>
   <script defer src="./js/integrations/playstation.js?v=409"></script>
-  <script defer src="./js/features/navigation.js?v=429"></script>
+  <script defer src="./js/features/navigation.js?v=430"></script>
   <script defer src="./js/features/catalog.js?v=428"></script>
   <script defer src="./js/features/discover-extra.js?v=421"></script>
   <script defer src="./js/features/calendar.js?v=368"></script>
