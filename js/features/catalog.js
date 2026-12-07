@@ -4602,10 +4602,10 @@ l.forEach(reg => {
       : `${minsLecturaAcum}m`)
     : '';
   const lectTimeDesktopHtml = esLecturaEnProg
-    ? `<div class="col-reading-time" title="${tLang('Tiempo acumulado de lectura', 'Accumulated reading time')}">${getHeroIcon('clock', '', 12)} <span>${lectTimeFmt}</span></div>`
+    ? `<div class="col-reading-time" onclick="event.stopPropagation(); abrirEditorTiempoLecturaObra('${reg.id}')" title="${tLang('Editar tiempo de lectura', 'Edit reading time')}">${getHeroIcon('clock', '', 12)} <span>${lectTimeFmt}</span></div>`
     : '';
   const lectTimeMobileHtml = esLecturaEnProg
-    ? `<div class="m-card-reading-time" title="${tLang('Tiempo acumulado de lectura', 'Accumulated reading time')}">${getHeroIcon('clock', '', 13)} <span>${lectTimeFmt}</span></div>`
+    ? `<div class="m-card-reading-time" onclick="event.stopPropagation(); abrirEditorTiempoLecturaObra('${reg.id}')" title="${tLang('Editar tiempo de lectura', 'Edit reading time')}">${getHeroIcon('clock', '', 13)} <span>${lectTimeFmt}</span></div>`
     : '';
   tr.innerHTML = ` ${r ? `<td><div class="editable-cell col-fecha" onclick="abrirEditorFecha('${reg.id}')" title="${fI}">${cuadroI}</div></td><td><div class="editable-cell col-fecha" onclick="abrirEditorFecha('${reg.id}')" title="${fF}">${enProg ? fFDisplay : cuadroF}</div></td>` : `<td><div class="editable-cell col-fecha" onclick="abrirEditorFecha('${reg.id}')" title="${fI}">${cuadroI}</div></td>`} ${isJ ? `<td><div class="editable-cell col-horas" onclick="abrirEditorHoras('${reg.id}')">${enProg ? '—' : horasFmt}</div></td>` : ''} <td><div class="col-titulo-wrapper clickable-title" title="${tVerFichaFull}" onclick="abrirFichaTecnica('${reg.id}')"><img class="col-thumb" loading="lazy" decoding="async" src="${optimizarUrlPoster(reg.poster, 'thumb')||'data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'36\' height=\'50\' fill=\'%23334155\'><rect width=\'100%\' height=\'100%\'/></svg>'}"><div><div class="col-main-title">${reg.titulo}${iconRwHtml}</div>${titEnDesktopHtml}<div class="col-sub-meta">${meta}</div>${lectTimeDesktopHtml}</div></div></td> <td><div class="editable-cell" onclick="abrirEditorCalificacion('${reg.id}')">${stars || '<span style="color:var(--border)">—</span>'}</div></td> <td><div class="editable-cell col-comment" onclick="abrirEditorComentario('${reg.id}')">${com || '<span style="color:var(--border)">—</span>'}</div></td> <td style="text-align:center; white-space:nowrap;">${enProg ? `<button type="button" class="btn-delete" onclick="event.stopPropagation(); abrirModalTerminarObra('${reg.id}')" title="${userPrefs.lang === 'en' ? 'Mark as finished & review' : 'Completar y calificar obra'}" aria-label="${userPrefs.lang === 'en' ? 'Finish' : 'Terminar'}" style="margin-right:6px; color:#10b981;">${getHeroIcon('check-circle', '', 16)}</button>` : ''}<button type="button" class="btn-delete" title="${tEditarFull}" style="margin-right:6px; color:var(--accent);" onclick="abrirEditorRegistroCompleto('${reg.id}')"><svg class="h-icon" style="width:13px;height:13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/></svg></button><button type="button" class="btn-delete" title="${tEliminarReg}" onclick="confirmarEliminar('${reg.id}')"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6l12 12"/></svg></button>${badgeLikesHtml ? `<div style="margin-top:4px; display:flex; justify-content:center;">${badgeLikesHtml}</div>` : ''}</td>`;
   tbFrag.appendChild(tr);
@@ -5421,6 +5421,48 @@ document.getElementById('modal-titulo').textContent = titModal;
 document.getElementById('modal-contenido').innerHTML = `<div style="margin-bottom:12px;"><label style="font-size:.85rem; color:var(--muted);">${lblModal}</label><input type="number" step="0.1" id="edit-horas-input" class="form-input" placeholder="${tLang('Ej: 2.5', 'e.g. 2.5')}" value="${(reg.horas||'').replace(' hrs','').trim()}" min="0.1"></div>`;
 document.getElementById('btn-modal-confirmar').onclick = () => { const hVal = document.getElementById('edit-horas-input').value.trim(); cerrarModal(); google.script.run.withSuccessHandler(res => { if (res.exito) cargarRegistros(); }).actualizarRegistro(id, { horas: hVal ? `${hVal} hrs` : '' }, estado.userEmail);
 }; document.getElementById('modal-edicion').style.display = 'flex'; }
+
+function abrirEditorTiempoLecturaObra(id) {
+  const reg = (estado.registros || []).find(r => String(r.id) === String(id));
+  if (!reg) return;
+  const l = userPrefs.lang || 'es';
+  const totalMin = (typeof obtenerTiempoAcumuladoObra === 'function') ? obtenerTiempoAcumuladoObra(reg.id) : 0;
+  const curH = Math.floor(totalMin / 60);
+  const curM = totalMin % 60;
+
+  document.getElementById('modal-titulo').textContent = l === 'en' ? 'Edit Reading Time' : 'Editar Tiempo de Lectura';
+  document.getElementById('modal-contenido').innerHTML = `
+    <div style="margin-bottom:12px;">
+      <div style="font-size:0.84rem; color:var(--muted); margin-bottom:10px;">${reg.titulo}</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div>
+          <label style="font-size:0.78rem; color:var(--muted); display:block; margin-bottom:4px;">${l === 'en' ? 'Hours' : 'Horas'}</label>
+          <input type="number" id="edit-lectura-horas-input" class="form-input" min="0" step="1" value="${curH}">
+        </div>
+        <div>
+          <label style="font-size:0.78rem; color:var(--muted); display:block; margin-bottom:4px;">${l === 'en' ? 'Minutes' : 'Minutos'}</label>
+          <input type="number" id="edit-lectura-mins-input" class="form-input" min="0" max="59" step="1" value="${curM}">
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById('btn-modal-confirmar').onclick = () => {
+    const hVal = Math.max(0, parseInt(document.getElementById('edit-lectura-horas-input')?.value || '0', 10) || 0);
+    const mVal = Math.max(0, parseInt(document.getElementById('edit-lectura-mins-input')?.value || '0', 10) || 0);
+    const nuevoTotal = hVal * 60 + mVal;
+    if (typeof establecerTiempoAcumuladoObra === 'function') {
+      establecerTiempoAcumuladoObra(reg.id, nuevoTotal);
+    }
+    cerrarModal();
+    if (typeof filtrarYMostrarHistorial === 'function') filtrarYMostrarHistorial();
+    if (typeof mostrarToastPersonalizado === 'function') {
+      const fmt = (typeof formatearMinutosLecturaTotal === 'function' && nuevoTotal > 0) ? formatearMinutosLecturaTotal(nuevoTotal) : `${nuevoTotal}m`;
+      mostrarToastPersonalizado(l === 'en' ? `Reading time updated (${fmt})` : `Tiempo de lectura actualizado (${fmt})`);
+    }
+  };
+  document.getElementById('modal-edicion').style.display = 'flex';
+}
+window.abrirEditorTiempoLecturaObra = abrirEditorTiempoLecturaObra;
 function abrirEditorCalificacion(id) { const reg = estado.registros.find(r => r.id === id); if (!reg) return; const l = userPrefs.lang || 'es'; let tempCal = Number(reg.calificacion) || 0; document.getElementById('modal-titulo').textContent = l === 'en' ? 'Edit Rating' : 'Editar Calificación';
 document.getElementById('modal-contenido').innerHTML = `<div style="text-align:center; padding:15px 0;"><div class="stars-wrapper" id="modal-rating-stars"></div><div id="modal-rating-label" style="font-size:1.15rem; color:var(--accent); margin-top:10px; font-weight:700;">${tempCal.toFixed(1)} / 5</div></div>`;
 const render = val => {

@@ -657,6 +657,7 @@ function actualizarProgresoLineaCronometro(elapsedSec) {
 
   document.querySelectorAll('#reading-time-track-wrap .size-line-node').forEach(node => {
     const nIdx = Number(node.dataset.idx);
+    node.style.setProperty('--node-color', COLORES_TIEMPO_LECTURA[nIdx] || '#10b981');
     node.classList.remove('active');
     node.classList.toggle('reached', nIdx <= reachedIdx);
   });
@@ -673,6 +674,8 @@ function actualizarLineaTiempoLecturaUI(tiempo) {
     if (modalBox) modalBox.style.setProperty('--rt-color', '#38bdf8');
     if (fillEl) fillEl.style.setProperty('--rt-pct', '0%');
     document.querySelectorAll('#reading-time-track-wrap .size-line-node').forEach(node => {
+      const nIdx = Number(node.dataset.idx);
+      node.style.setProperty('--node-color', COLORES_TIEMPO_LECTURA[nIdx] || '#38bdf8');
       node.classList.remove('active', 'reached');
     });
     document.querySelectorAll('#reading-time-line-labels .size-line-lbl-btn').forEach(lbl => {
@@ -692,6 +695,7 @@ function actualizarLineaTiempoLecturaUI(tiempo) {
   }
   document.querySelectorAll('#reading-time-track-wrap .size-line-node').forEach(node => {
     const nIdx = Number(node.dataset.idx);
+    node.style.setProperty('--node-color', COLORES_TIEMPO_LECTURA[nIdx] || colorActual);
     node.classList.toggle('active', nIdx === idx);
     node.classList.toggle('reached', nIdx <= idx);
   });
@@ -810,6 +814,36 @@ function obtenerTiempoAcumuladoObra(regId) {
   return item ? (Number(item.totalMinutos) || 0) : 0;
 }
 window.obtenerTiempoAcumuladoObra = obtenerTiempoAcumuladoObra;
+
+function establecerTiempoAcumuladoObra(regId, nuevoTotalMin) {
+  if (!regId) return 0;
+  const mins = Math.max(0, Math.round(Number(nuevoTotalMin) || 0));
+  const hoyStr = (typeof obtenerFechaHoyStr === 'function') ? obtenerFechaHoyStr() : `${String(new Date().getDate()).padStart(2, '0')}/${String(new Date().getMonth() + 1).padStart(2, '0')}/${new Date().getFullYear()}`;
+  const mapa = obtenerMapaTiempoPorObra();
+  const idStr = String(regId);
+
+  if (mins <= 0) {
+    mapa[idStr] = { totalMinutos: 0, sesionesPorDia: {} };
+  } else {
+    const prevSesiones = (mapa[idStr] && mapa[idStr].sesionesPorDia) ? Object.assign({}, mapa[idStr].sesionesPorDia) : {};
+    let sumOtros = 0;
+    Object.keys(prevSesiones).forEach(k => {
+      if (k !== hoyStr) sumOtros += (Number(prevSesiones[k]) || 0);
+    });
+    if (mins >= sumOtros) {
+      const diff = mins - sumOtros;
+      if (diff > 0) prevSesiones[hoyStr] = diff;
+      else delete prevSesiones[hoyStr];
+      mapa[idStr] = { totalMinutos: mins, sesionesPorDia: prevSesiones };
+    } else {
+      mapa[idStr] = { totalMinutos: mins, sesionesPorDia: { [hoyStr]: mins } };
+    }
+  }
+
+  guardarMapaTiempoPorObra(mapa);
+  return mapa[idStr].totalMinutos;
+}
+window.establecerTiempoAcumuladoObra = establecerTiempoAcumuladoObra;
 
 function seleccionarTiempoLectura(tiempo) {
   _cronometroSegundosDetenido = 0;
@@ -1554,6 +1588,30 @@ function desmarcarLecturaHoy() {
     }
 
     guardarTiempoLecturaFecha(hoyStr, null);
+    if (typeof obtenerMapaTiempoPorObra === 'function' && typeof guardarMapaTiempoPorObra === 'function') {
+      const mapaObras = obtenerMapaTiempoPorObra();
+      const hoyIdx = (typeof fechaStrToDayIndex === 'function') ? fechaStrToDayIndex(hoyStr) : null;
+      let huboCambioObra = false;
+      Object.keys(mapaObras).forEach(idObra => {
+        const ses = mapaObras[idObra]?.sesionesPorDia;
+        if (!ses || typeof ses !== 'object') return;
+        let modObra = false;
+        Object.keys(ses).forEach(fKey => {
+          const coincide = (fKey === hoyStr) || (hoyIdx !== null && typeof fechaStrToDayIndex === 'function' && fechaStrToDayIndex(fKey) === hoyIdx);
+          if (coincide) {
+            delete ses[fKey];
+            modObra = true;
+          }
+        });
+        if (modObra) {
+          mapaObras[idObra].totalMinutos = Object.values(ses).reduce((a, b) => a + (Number(b) || 0), 0);
+          huboCambioObra = true;
+        }
+      });
+      if (huboCambioObra) {
+        guardarMapaTiempoPorObra(mapaObras);
+      }
+    }
     if (typeof limpiarCronometroLectura === 'function') limpiarCronometroLectura();
 
     cerrarModalTiempoLectura();
@@ -1566,6 +1624,9 @@ function desmarcarLecturaHoy() {
     if (typeof actualizarBotonLecturaHoyInicio === 'function') actualizarBotonLecturaHoyInicio();
     if (typeof actualizarBotonLecturaHoyLibros === 'function') actualizarBotonLecturaHoyLibros();
     if (typeof renderizarRachasActualesInicio === 'function') renderizarRachasActualesInicio();
+    if (typeof filtrarYMostrarHistorial === 'function' && typeof estado !== 'undefined' && estado?.categoria === 'Lecturas') {
+      filtrarYMostrarHistorial();
+    }
     if (typeof estado !== 'undefined' && estado.categoria === 'Lecturas' && typeof renderizarBannerRachaSubcategoria === 'function') {
       renderizarBannerRachaSubcategoria(estado.categoria, estado.subcategoria || 'Libros');
     }
