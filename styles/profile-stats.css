@@ -730,8 +730,15 @@
   flex-shrink: 0 !important;
 }
 
-/* KPI GRID EN PERFIL (3 COLUMNAS CON ESPACIADO EQUILIBRADO) */
-#vista-perfil .stats-kpi-grid,
+/* KPI GRID EN PERFIL COMO LISTA VERTICAL */
+#vista-perfil .stats-kpi-grid {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  margin-bottom: 18px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
 #vista-perfil-amigo .stats-kpi-grid {
   display: grid !important;
   grid-template-columns: repeat(2, 1fr) !important;
@@ -741,14 +748,33 @@
   box-sizing: border-box !important;
 }
 @media (min-width: 640px) {
-  #vista-perfil .stats-kpi-grid {
-    grid-template-columns: repeat(3, 1fr) !important;
-  }
   #vista-perfil-amigo .stats-kpi-grid {
     grid-template-columns: repeat(4, 1fr) !important;
   }
 }
-#vista-perfil .stats-kpi-card,
+#vista-perfil .stats-kpi-card {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  grid-template-areas:
+    "label val"
+    "sub val" !important;
+  align-items: center !important;
+  gap: 2px 12px !important;
+  padding: 10px 0 !important;
+  border-radius: 0 !important;
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  border-bottom: 1px solid var(--border) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+#vista-perfil .stats-kpi-card:last-child {
+  border-bottom: none !important;
+}
 #vista-perfil-amigo .stats-kpi-card {
   padding: 4px 0 !important;
   border-radius: 0 !important;
@@ -762,10 +788,21 @@
 }
 #vista-perfil .stats-kpi-card:hover,
 #vista-perfil-amigo .stats-kpi-card:hover {
-  border-color: transparent !important;
+  border-color: var(--border) !important;
   transform: none !important;
 }
-#vista-perfil .stats-kpi-label,
+#vista-perfil .stats-kpi-label {
+  grid-area: label !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  color: var(--text) !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  line-height: 1.25 !important;
+  margin-bottom: 0 !important;
+  min-height: 0 !important;
+}
 #vista-perfil-amigo .stats-kpi-label {
   font-size: 0.72rem !important;
   color: var(--muted) !important;
@@ -780,11 +817,21 @@
 }
 #vista-perfil .stats-kpi-label svg,
 #vista-perfil-amigo .stats-kpi-label svg {
-  width: 14px !important;
-  height: 14px !important;
+  width: 15px !important;
+  height: 15px !important;
   flex-shrink: 0 !important;
 }
-#vista-perfil .stats-kpi-val,
+#vista-perfil .stats-kpi-val {
+  grid-area: val !important;
+  justify-self: end !important;
+  text-align: right !important;
+  font-size: 1.05rem !important;
+  font-weight: 700 !important;
+  color: var(--text) !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  margin-bottom: 0 !important;
+}
 #vista-perfil-amigo .stats-kpi-val {
   font-size: 1.25rem !important;
   font-weight: 600 !important;
@@ -793,7 +840,12 @@
   word-break: break-word !important;
   margin-bottom: 3px !important;
 }
-#vista-perfil .stats-kpi-sub,
+#vista-perfil .stats-kpi-sub {
+  grid-area: sub !important;
+  font-size: 0.7rem !important;
+  color: var(--muted) !important;
+  line-height: 1.25 !important;
+}
 #vista-perfil-amigo .stats-kpi-sub {
   font-size: 0.7rem !important;
   color: var(--muted) !important;
@@ -813,40 +865,49 @@
   font-weight: 700 !important;
 }
 
-/* ÍNDICE DE BOTONES DE CATEGORÍA DE ESTADÍSTICAS (5 COLUMNAS EN UNA SOLA FILA CON ESPACIO) */
+/* ÍNDICE DE CATEGORÍAS DE ESTADÍSTICAS: LAS 6 EN UNA FILA, SOLO ÍCONO AL NO ESTAR ACTIVA, TÍTULO + COLOR AL SELECCIONAR */
 #perfil-stats-cats-index {
   display: grid !important;
-  grid-template-columns: repeat(5, 1fr) !important;
-  gap: 8px !important;
-  margin: 24px 0 22px !important;
-  padding: 0 !important;
+  grid-auto-flow: column !important;
+  grid-auto-columns: minmax(0, 1fr) !important;
+  gap: 4px !important;
+  margin: 18px 0 16px !important;
+  padding: 4px 0 6px !important;
   width: 100% !important;
   overflow: visible !important;
   box-sizing: border-box !important;
 }
 #perfil-stats-cats-index .home-indice-btn {
-  flex: auto !important;
+  position: relative !important;
+  flex: none !important;
   min-width: 0 !important;
   width: 100% !important;
   height: auto !important;
-  min-height: 64px !important;
-  padding: 10px 4px !important;
-  border-radius: 6px !important;
+  min-height: 52px !important;
+  padding: 6px 2px 10px !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
   box-sizing: border-box !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 6px !important;
-  transition: all 0.15s ease !important;
+  gap: 4px !important;
+  opacity: 0.58 !important;
+  transition: opacity 0.16s ease, transform 0.16s ease !important;
 }
-#perfil-stats-cats-index .home-indice-icon svg {
-  width: 20px !important;
-  height: 20px !important;
+#perfil-stats-cats-index .home-indice-btn:hover {
+  opacity: 0.9 !important;
 }
-#perfil-stats-cats-index .home-indice-label,
-#perfil-stats-cats-index .home-indice-name {
-  font-size: 0.68rem !important;
+#perfil-stats-cats-index .home-indice-btn:not(.active) .home-indice-icon {
+  color: var(--muted) !important;
+}
+#perfil-stats-cats-index .home-indice-btn .home-indice-label,
+#perfil-stats-cats-index .home-indice-btn .home-indice-name {
+  display: none !important;
+  font-size: 0.64rem !important;
   font-weight: 700 !important;
   line-height: 1.15 !important;
   text-align: center !important;
@@ -854,8 +915,58 @@
   overflow: hidden !important;
   text-overflow: ellipsis !important;
   max-width: 100% !important;
+}
+#perfil-stats-cats-index .home-indice-btn .home-indice-icon svg {
+  width: 21px !important;
+  height: 21px !important;
+}
+#perfil-stats-cats-index .home-indice-btn.active {
+  opacity: 1 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+#perfil-stats-cats-index .home-indice-btn.active .home-indice-icon {
+  transform: scale(1.1) !important;
+}
+#perfil-stats-cats-index .home-indice-btn.active .home-indice-label,
+#perfil-stats-cats-index .home-indice-btn.active .home-indice-name {
   display: block !important;
 }
+#perfil-stats-cats-index .home-indice-btn.active::after {
+  content: "" !important;
+  position: absolute !important;
+  bottom: 1px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: 22px !important;
+  height: 2.5px !important;
+  border-radius: 999px !important;
+  background: currentColor !important;
+}
+#perfil-stats-cats-index .home-indice-btn[data-cat="Peliculas"].active .home-indice-icon,
+#perfil-stats-cats-index .home-indice-btn[data-cat="Peliculas"].active .home-indice-name { color: var(--cat-color-peliculas) !important; }
+#perfil-stats-cats-index .home-indice-btn[data-cat="Peliculas"].active::after { background: var(--cat-color-peliculas) !important; }
+
+#perfil-stats-cats-index .home-indice-btn[data-cat="Documentales"].active .home-indice-icon,
+#perfil-stats-cats-index .home-indice-btn[data-cat="Documentales"].active .home-indice-name { color: var(--cat-color-documentales) !important; }
+#perfil-stats-cats-index .home-indice-btn[data-cat="Documentales"].active::after { background: var(--cat-color-documentales) !important; }
+
+#perfil-stats-cats-index .home-indice-btn[data-cat="Series"].active .home-indice-icon,
+#perfil-stats-cats-index .home-indice-btn[data-cat="Series"].active .home-indice-name { color: var(--cat-color-series) !important; }
+#perfil-stats-cats-index .home-indice-btn[data-cat="Series"].active::after { background: var(--cat-color-series) !important; }
+
+#perfil-stats-cats-index .home-indice-btn[data-cat="Musica"].active .home-indice-icon,
+#perfil-stats-cats-index .home-indice-btn[data-cat="Musica"].active .home-indice-name { color: var(--cat-color-musica) !important; }
+#perfil-stats-cats-index .home-indice-btn[data-cat="Musica"].active::after { background: var(--cat-color-musica) !important; }
+
+#perfil-stats-cats-index .home-indice-btn[data-cat="Juegos"].active .home-indice-icon,
+#perfil-stats-cats-index .home-indice-btn[data-cat="Juegos"].active .home-indice-name { color: var(--cat-color-juegos) !important; }
+#perfil-stats-cats-index .home-indice-btn[data-cat="Juegos"].active::after { background: var(--cat-color-juegos) !important; }
+
+#perfil-stats-cats-index .home-indice-btn[data-cat="Lecturas"].active .home-indice-icon,
+#perfil-stats-cats-index .home-indice-btn[data-cat="Lecturas"].active .home-indice-name { color: var(--cat-color-lecturas) !important; }
+#perfil-stats-cats-index .home-indice-btn[data-cat="Lecturas"].active::after { background: var(--cat-color-lecturas) !important; }
 
 /* CHIPS DE DISTRIBUCIÓN DE TIEMPO EN PERFIL (GRILLA 2 COLUMNAS Y ÚLTIMO FULL CON AIRE) */
 #vista-perfil .stats-chips-container {
@@ -912,6 +1023,45 @@
 #vista-perfil .stats-chip-cat strong {
   margin-left: auto !important;
   white-space: nowrap !important;
+  font-weight: 700 !important;
+  color: var(--text) !important;
+}
+
+/* RÉCORDS DE RITMO EN PERFIL (FORMATO LISTA) */
+#vista-perfil .profile-records-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  margin-top: 4px !important;
+  margin-bottom: 14px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+#vista-perfil .profile-record-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  padding: 10px 0 !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+#vista-perfil .profile-record-row:last-child {
+  border-bottom: none !important;
+}
+#vista-perfil .profile-record-left {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+#vista-perfil .profile-record-row .profile-stat-label {
+  margin-bottom: 0 !important;
+}
+#vista-perfil .profile-record-row .profile-stat-val {
+  flex-shrink: 0 !important;
+  text-align: right !important;
+  font-size: 0.98rem !important;
   font-weight: 700 !important;
   color: var(--text) !important;
 }
@@ -1468,13 +1618,7 @@
 .home-indice-btn.home-indice-mangas:hover { border-color: var(--cat-border-mangas); background: var(--cat-bg-mangas); box-shadow: 0 4px 14px rgba(184, 93, 101, 0.2); }
 .home-indice-btn.home-indice-mangas .home-indice-icon { color: var(--cat-color-mangas); }
 
-/* Botones de Categorías en Perfil Stats */
-.home-indice-btn.perfil-stats-cat-btn[data-cat="Peliculas"].active { background: var(--cat-bg-peliculas) !important; border-color: var(--cat-border-peliculas) !important; color: var(--cat-color-peliculas) !important; box-shadow: 0 4px 12px rgba(184, 134, 155, 0.2) !important; }
-.home-indice-btn.perfil-stats-cat-btn[data-cat="Documentales"].active { background: var(--cat-bg-documentales) !important; border-color: var(--cat-border-documentales) !important; color: var(--cat-color-documentales) !important; box-shadow: 0 4px 12px rgba(111, 168, 130, 0.2) !important; }
-.home-indice-btn.perfil-stats-cat-btn[data-cat="Series"].active { background: var(--cat-bg-series) !important; border-color: var(--cat-border-series) !important; color: var(--cat-color-series) !important; box-shadow: 0 4px 12px rgba(107, 163, 168, 0.2) !important; }
-.home-indice-btn.perfil-stats-cat-btn[data-cat="Musica"].active { background: var(--cat-bg-musica) !important; border-color: var(--cat-border-musica) !important; color: var(--cat-color-musica) !important; box-shadow: 0 4px 12px rgba(201, 123, 132, 0.2) !important; }
-.home-indice-btn.perfil-stats-cat-btn[data-cat="Juegos"].active { background: var(--cat-bg-juegos) !important; border-color: var(--cat-border-juegos) !important; color: var(--cat-color-juegos) !important; box-shadow: 0 4px 12px rgba(91, 137, 184, 0.2) !important; }
-.home-indice-btn.perfil-stats-cat-btn[data-cat="Lecturas"].active { background: var(--cat-bg-lecturas) !important; border-color: var(--cat-border-lecturas) !important; color: var(--cat-color-lecturas) !important; box-shadow: 0 4px 12px rgba(168, 159, 145, 0.2) !important; }
+/* Botones de Categorías en Perfil Stats: color y barra manejados por #perfil-stats-cats-index */
 
 /* Modal de Agregado Rápido (btn-quick-sub) */
 .btn-quick-sub.btn-quick-peliculas:hover { border-color: var(--cat-border-peliculas); background: var(--cat-bg-peliculas); }

@@ -231,7 +231,7 @@ function renderizarCardMejorCalificado_(itemsInput, labelCat) {
         ${item.comentario ? `<p style="font-size:0.74rem; color:var(--muted); font-style:italic; margin:4px 0 0 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:0.9;">"${escHtmlStats_(item.comentario)}"</p>` : ''}
       </div>
       <div style="flex-shrink:0; margin-left:10px;">
-        <span style="font-size:0.8rem; font-weight:600; color:var(--star-active, #c8955a); background:rgba(200,149,90,0.15); border:1px solid rgba(200,149,90,0.35); padding:4px 9px; border-radius:12px; display:inline-flex; align-items:center; gap:3px;">
+        <span style="font-size:0.84rem; font-weight:700; color:var(--star-active, #c8955a); display:inline-flex; align-items:center; gap:3px;">
           ${getHeroIcon("star", "", 12)} ${Number(item.calificacion).toFixed(1)}
         </span>
       </div>
@@ -1051,95 +1051,28 @@ function renderizarStatsGeneral_(ctx) {
   const lblLecturas = tLang('Lecturas', 'Reading');
 
   return `
-    <!-- 1. KPIS GENERALES: TIEMPO DE LA CUENTA, PRODUCTOS AGREGADOS, NOTA PROMEDIO -->
-    <div class="stats-kpi-grid">
-      <div class="stats-kpi-card">
-        <div class="stats-kpi-label"><span>${getHeroIcon("user", "", 16)}</span> <span>${tLang('Tiempo de la Cuenta', 'Account Age')}</span></div>
-        <div class="stats-kpi-val">${calcularTiempoCuenta()}</div>
-        <div class="stats-kpi-sub">${tLang('Antigüedad en Mediary', 'Time on Mediary')}</div>
-      </div>
-      <div class="stats-kpi-card">
-        <div class="stats-kpi-label"><span>${getHeroIcon("folder", "", 16)}</span> <span>${tLang('Productos Agregados', 'Logged Items')}</span></div>
-        <div class="stats-kpi-val">${total}</div>
-        <div class="stats-kpi-sub">${curPeriodo === 'year' ? tLang(`Agregados en ${nowYear}`, `Added in ${nowYear}`) : tLang('En todo el historial', 'All time')}</div>
-      </div>
-      <div class="stats-kpi-card">
-        <div class="stats-kpi-label"><span>${getHeroIcon("star", "", 16)}</span> <span>${tLang('Nota Promedio', 'Average Rating')}</span></div>
-        <div class="stats-kpi-val" style="color:var(--star-active, #c8955a); display:flex; align-items:center; gap:4px;">${getHeroIcon("star", "", 16)} ${ratingAvg}</div>
-        <div class="stats-kpi-sub">${tLang(`${numCalifs} notas otorgadas`, `${numCalifs} ratings given`)}</div>
-      </div>
-    </div>
-
-    <!-- DISTRIBUCIÓN DE TIEMPO POR CATEGORÍA -->
-    <div class="stats-section-box">
-      <div class="stats-section-title">
-        <span>${tLang('Distribución del Tiempo', 'Time Distribution')}</span>
-        <span style="font-size:0.75rem; color:var(--muted); font-weight:600;">${formatearHorasStats_(horasTotal)} total</span>
-      </div>
-      <div style="height:8px; border-radius:4px; background:var(--card); display:flex; overflow:hidden; margin-bottom:12px;">
-        <div style="width:${pctPelis}%; background:var(--cat-color-peliculas);" title="${lblPelis}: ${pctPelis}%"></div>
-        <div style="width:${pctDocs}%; background:var(--cat-color-documentales);" title="${lblDocs}: ${pctDocs}%"></div>
-        <div style="width:${pctSeries}%; background:var(--cat-color-series);" title="${lblSeries}: ${pctSeries}%"></div>
-        <div style="width:${pctMusica}%; background:var(--cat-color-musica);" title="${lblMusica}: ${pctMusica}%"></div>
-        <div style="width:${pctJuegos}%; background:var(--cat-color-juegos);" title="${lblJuegos}: ${pctJuegos}%"></div>
-        <div style="width:${pctLecturas}%; background:var(--cat-color-lecturas);" title="${lblLecturas}: ${pctLecturas}%"></div>
-      </div>
-
-      <div class="stats-chips-container">
-        <div class="stats-chip-cat stats-chip-cat-peliculas" onclick="cambiarCatStats('Peliculas')">
-          <span style="width:8px; height:8px; border-radius:50%; background:var(--cat-color-peliculas); flex-shrink:0;"></span>
-          <span>${lblPelis}:</span>
-          <strong>${formatearHorasStats_(horasPelis)} (${pctPelis}%)</strong>
+    <!-- RÉCORDS DE RITMO EN FORMATO LISTA -->
+    <div class="profile-records-list">
+      <div class="profile-record-row">
+        <div class="profile-record-left">
+          <div class="profile-stat-label" data-i18n="stat_best_day">${t('stat_best_day') || tLang('Día récord', 'Record Day')}</div>
+          <div class="profile-stat-sub" id="prof-best-day-sub">${maxDiaSub}</div>
         </div>
-        <div class="stats-chip-cat stats-chip-cat-documentales" onclick="cambiarCatStats('Documentales')">
-          <span style="width:8px; height:8px; border-radius:50%; background:var(--cat-color-documentales); flex-shrink:0;"></span>
-          <span>${lblDocs}:</span>
-          <strong>${formatearHorasStats_(horasDocs)} (${pctDocs}%)</strong>
-        </div>
-        <div class="stats-chip-cat stats-chip-cat-series" onclick="cambiarCatStats('Series')">
-          <span style="width:8px; height:8px; border-radius:50%; background:var(--cat-color-series); flex-shrink:0;"></span>
-          <span>${lblSeries}:</span>
-          <strong>${formatearHorasStats_(horasSeries)} (${pctSeries}%)</strong>
-        </div>
-        <div class="stats-chip-cat stats-chip-cat-musica" onclick="cambiarCatStats('Musica')">
-          <span style="width:8px; height:8px; border-radius:50%; background:var(--cat-color-musica); flex-shrink:0;"></span>
-          <span>${lblMusica}:</span>
-          <strong>${formatearHorasStats_(horasMusica)} (${pctMusica}%)</strong>
-        </div>
-        <div class="stats-chip-cat stats-chip-cat-juegos" onclick="cambiarCatStats('Juegos')">
-          <span style="width:8px; height:8px; border-radius:50%; background:var(--cat-color-juegos); flex-shrink:0;"></span>
-          <span>${lblJuegos}:</span>
-          <strong>${formatearHorasStats_(horasJuegosTotal)} (${pctJuegos}%)</strong>
-        </div>
-        <div class="stats-chip-cat stats-chip-cat-lecturas" onclick="cambiarCatStats('Lecturas')">
-          <span style="width:8px; height:8px; border-radius:50%; background:var(--cat-color-lecturas); flex-shrink:0;"></span>
-          <span>${lblLecturas}:</span>
-          <strong>${formatearHorasStats_(horasLecturas)} (${pctLecturas}%)</strong>
-        </div>
-      </div>
-    </div>
-
-    <!-- RÉCORDS DE RITMO DIRECTAMENTE EN LA SECCIÓN GENERAL -->
-    <div class="profile-grid-records" style="margin-top:12px;">
-      <div class="profile-stat-box">
-        <div class="profile-stat-label" data-i18n="stat_best_day">${t('stat_best_day') || tLang('Día récord', 'Record Day')}</div>
         <div class="profile-stat-val" id="prof-best-day-val">${maxDiaTxt}</div>
-        <div class="profile-stat-sub" id="prof-best-day-sub">${maxDiaSub}</div>
       </div>
-      <div class="profile-stat-box">
-        <div class="profile-stat-label" data-i18n="stat_best_week">${t('stat_best_week') || tLang('Semana récord', 'Record Week')}</div>
-        <div class="profile-stat-val" id="prof-best-week-val" style="font-size:0.88rem; line-height:1.25;">${maxSemTxt}</div>
-        <div class="profile-stat-sub" id="prof-best-week-sub">${maxSemSub}</div>
+      <div class="profile-record-row">
+        <div class="profile-record-left">
+          <div class="profile-stat-label" data-i18n="stat_best_week">${t('stat_best_week') || tLang('Semana récord', 'Record Week')}</div>
+          <div class="profile-stat-sub" id="prof-best-week-sub">${maxSemSub}</div>
+        </div>
+        <div class="profile-stat-val" id="prof-best-week-val" style="font-size:0.86rem; line-height:1.25;">${maxSemTxt}</div>
       </div>
-      <div class="profile-stat-box">
-        <div class="profile-stat-label" data-i18n="stat_best_month">${t('stat_best_month') || tLang('Mes récord', 'Record Month')}</div>
+      <div class="profile-record-row">
+        <div class="profile-record-left">
+          <div class="profile-stat-label" data-i18n="stat_best_month">${t('stat_best_month') || tLang('Mes récord', 'Record Month')}</div>
+          <div class="profile-stat-sub" id="prof-best-month-sub">${maxMesSub}</div>
+        </div>
         <div class="profile-stat-val" id="prof-best-month-val">${maxMesTxt}</div>
-        <div class="profile-stat-sub" id="prof-best-month-sub">${maxMesSub}</div>
-      </div>
-      <div class="profile-stat-box">
-        <div class="profile-stat-label" data-i18n="stat_best_streak">${t('stat_best_streak') || tLang('Racha más alta', 'Longest Streak')}</div>
-        <div class="profile-stat-val" id="prof-best-streak-val" style="color:#f59e0b;">${rachaGlobal.valTxt}</div>
-        <div class="profile-stat-sub" id="prof-best-streak-sub">${rachaGlobal.subTxt}</div>
       </div>
     </div>
   `;
