@@ -2226,10 +2226,10 @@ html[data-ui-style="modern"] #vista-calendario .btn-cal-volver-inicio:hover {
 #mobile-bottom-nav.mobile-bottom-nav,
 [data-theme] #mobile-bottom-nav.mobile-bottom-nav,
 html[data-app-theme="minimalist"] #mobile-bottom-nav.mobile-bottom-nav {
-  width: calc(100% - 56px) !important;
-  max-width: 360px !important;
-  height: 56px !important;
-  padding: 5px 8px !important;
+  width: calc(100% - 36px) !important;
+  max-width: 400px !important;
+  height: 50px !important;
+  padding: 4px 8px !important;
   border-radius: 30px !important;
   background: rgba(25, 31, 36, 0.26) !important;
   background: color-mix(in srgb, var(--card) 26%, transparent) !important;
@@ -2247,8 +2247,8 @@ html[data-app-theme="minimalist"] #mobile-bottom-nav.mobile-bottom-nav {
 }
 
 #mobile-bottom-nav .mobile-nav-btn .icon svg.h-icon {
-  width: 25px !important;
-  height: 25px !important;
+  width: 24px !important;
+  height: 24px !important;
   transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), stroke-width 0.18s ease, filter 0.2s ease !important;
 }
 
@@ -2257,12 +2257,20 @@ html[data-app-theme="minimalist"] #mobile-bottom-nav.mobile-bottom-nav {
 }
 
 #mobile-bottom-nav .mobile-nav-btn.active .icon {
-  transform: scale(1.16) !important;
+  transform: scale(1.14) !important;
 }
 
 #mobile-bottom-nav .mobile-nav-btn.active .icon svg.h-icon {
-  stroke-width: 2.35 !important;
+  stroke-width: 2.2 !important;
   filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 45%, transparent)) !important;
+}
+
+#mobile-bottom-nav .mobile-nav-btn.active:not(#m-btn-listas-ext) .icon svg.h-icon path {
+  fill: currentColor !important;
+}
+
+#mobile-bottom-nav #m-btn-listas-ext.active .icon svg.h-icon path:last-child {
+  fill: currentColor !important;
 }
 
 #mobile-bottom-nav .mobile-nav-indicator {
