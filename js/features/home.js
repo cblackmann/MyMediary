@@ -2046,6 +2046,9 @@ function renderizarObrasEnProgresoInicio() {
         <div class="home-en-progreso-card" id="home-prog-${r.id}">
           <div class="home-en-progreso-poster-wrap" onclick="abrirFichaTecnica('${r.id}')" title="${l === 'en' ? 'View details' : 'Ver ficha técnica'}">
             <span class="home-en-progreso-subcat-icon-overlay" title="${info.label}">${info.emoji}</span>
+            <button type="button" class="btn-eliminar-progreso-overlay" onclick="event.stopPropagation(); confirmarEliminarEnProgreso('${r.id}')" title="${l === 'en' ? 'Remove' : 'Eliminar'}" aria-label="${l === 'en' ? 'Remove' : 'Eliminar'}">
+              ${getHeroIcon('x-mark', '', 17)}
+            </button>
             <img src="${optimizarUrlPoster(posterSrc, 'thumb')}" class="home-en-progreso-card-poster" alt="${r.titulo}" loading="lazy" decoding="async">
             <button type="button" class="btn-terminar-poster-overlay" onclick="event.stopPropagation(); abrirModalTerminarObra('${r.id}')" title="${l === 'en' ? 'Mark as finished & review' : 'Completar y calificar obra'}" aria-label="${l === 'en' ? 'Finish' : 'Terminar'}">
               ${getHeroIcon('check-circle', '', 22)}
@@ -2059,6 +2062,18 @@ function renderizarObrasEnProgresoInicio() {
   }).join('');
 }
 window.renderizarObrasEnProgresoInicio = renderizarObrasEnProgresoInicio;
+
+function confirmarEliminarEnProgreso(id) {
+  const reg = (Array.isArray(estado.registros) ? estado.registros : []).find(r => String(r.id) === String(id));
+  if (typeof confirmarEliminar === 'function') {
+    confirmarEliminar(id, reg ? reg.titulo : '');
+    const msgEl = document.getElementById('confirm-eliminar-mensaje');
+    if (msgEl && reg && reg.titulo) {
+      msgEl.innerHTML = `<strong>"${String(reg.titulo).replace(/</g, '&lt;').replace(/>/g, '&gt;')}"</strong>`;
+    }
+  }
+}
+window.confirmarEliminarEnProgreso = confirmarEliminarEnProgreso;
 
 
 const CATS_DEFECTO = ['Peliculas', 'Documentales', 'Series', 'Musica', 'Juegos', 'Lecturas'];

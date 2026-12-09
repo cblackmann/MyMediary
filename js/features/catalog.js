@@ -4305,6 +4305,7 @@ const eliminadoTit = fallbackTarget ? fallbackTarget.titulo : '';
 const btn = document.getElementById('btn-confirmar-eliminar-si'), txt = btn.textContent; btn.textContent = tLang('Eliminando...', 'Deleting...'); btn.disabled = true; google.script.run.withSuccessHandler(res => { btn.textContent = txt; btn.disabled = false; cerrarModalEliminar(); if (res?.exito) {
 estado.registros = estado.registros.filter(r => String(r.id) !== String(idTarget));
 filtrarYMostrarHistorial();
+if (typeof renderizarObrasEnProgresoInicio === 'function') renderizarObrasEnProgresoInicio();
 cargarRegistros();
 if (eliminadoCat === 'Musica' && (eliminadoSub === 'Discos' || eliminadoSub === 'Disco') && eliminadoCreador) {
   recalcularYActualizarPromedioArtista(eliminadoCreador).then(() => cargarRegistros());
