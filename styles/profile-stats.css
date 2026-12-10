@@ -1134,13 +1134,18 @@
   overflow-x: auto !important;
   overflow-y: hidden !important;
   scroll-snap-type: x mandatory !important;
-  padding: 2px 22px 4px 4px !important;
+  padding: 2px max(12px, calc(50% - 165px)) 4px max(12px, calc(50% - 165px)) !important;
   width: 100% !important;
   box-sizing: border-box !important;
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 28px), transparent 100%) !important;
-  mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 28px), transparent 100%) !important;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%) !important;
+}
+@media (max-width: 600px) {
+  .perfil-recents-carousel {
+    padding: 2px max(8px, calc(50% - 44vw)) 4px max(8px, calc(50% - 44vw)) !important;
+  }
 }
 .perfil-recents-carousel::-webkit-scrollbar {
   display: none !important;
@@ -1151,6 +1156,7 @@
   margin: 0 !important;
   padding: 9px 11px !important;
   min-height: 0 !important;
+  scroll-snap-align: center !important;
 }
 .perfil-recents-carousel .perfil-recent-card .feed-card-body {
   gap: 10px !important;

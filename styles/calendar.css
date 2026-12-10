@@ -3042,8 +3042,8 @@ svg.active-liked {
   max-width: 340px;
   border-bottom: none;
   border-right: 1px solid var(--border);
-  padding: 6px 16px 6px 2px;
-  scroll-snap-align: start;
+  padding: 6px 14px;
+  scroll-snap-align: center !important;
 }
 
 .home-friend-feed-scroll .amigo-feed-row.home-friend-card:last-child {
@@ -5116,14 +5116,35 @@ html .all-watchlists-bar .wl-cat-pill.active::after {
 
 /* Difuminado horizontal en carruseles para elementos que no entran completos */
 .discover-carousel-track,
-.home-live-carousel,
-.home-friend-feed-scroll,
 .home-friend-songs-scroll,
 .all-watchlists-bar,
 .discover-collections-grid {
   -webkit-mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 28px), transparent 100%);
   mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 28px), transparent 100%);
   padding-right: 22px !important;
+}
+
+.home-live-carousel {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  padding: 2px 0 4px 0 !important;
+}
+
+.home-friend-feed-scroll {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  scroll-snap-type: x mandatory !important;
+  padding: 4px max(12px, calc(50% - 165px)) 14px max(12px, calc(50% - 165px)) !important;
+}
+
+.home-friend-feed-scroll .amigo-feed-card {
+  scroll-snap-align: center !important;
+}
+
+@media (max-width: 600px) {
+  .home-friend-feed-scroll {
+    padding: 4px max(8px, calc(50% - 44vw)) 14px max(8px, calc(50% - 44vw)) !important;
+  }
 }
 
 @media (max-width: 768px) {
