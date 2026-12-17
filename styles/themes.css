@@ -157,40 +157,43 @@
   height: 26px;
   padding: 0;
   line-height: 1;
-  background: none;
-  border: 1px solid transparent;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
   color: var(--muted);
-  border-radius: 4px;
+  border-radius: 0 !important;
   display: grid;
   place-items: center;
   cursor: pointer;
-  transition: var(--tr);
+  transition: color 0.15s ease, transform 0.15s ease;
 }
 
 .m-card-btn-action svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
 }
 
 .m-card-btn-action.btn-m-delete:hover {
-  background: rgba(239, 68, 68, 0.18);
-  color: var(--danger);
-  border-color: rgba(239, 68, 68, 0.4);
+  background: transparent !important;
+  color: var(--danger) !important;
+  border: none !important;
+  transform: scale(1.1);
 }
 
 .m-card-btn-action.btn-m-edit {
-  color: var(--accent);
+  color: var(--muted);
 }
 
 .m-card-btn-action.btn-m-edit svg {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
 }
 
 .m-card-btn-action.btn-m-edit:hover {
-  background: rgba(56, 189, 248, 0.18);
-  color: var(--accent);
-  border-color: rgba(56, 189, 248, 0.4);
+  background: transparent !important;
+  color: var(--accent) !important;
+  border: none !important;
+  transform: scale(1.12);
 }
 
 .m-card-btn-action.btn-m-finish {
@@ -198,9 +201,10 @@
 }
 
 .m-card-btn-action.btn-m-finish:hover {
-  background: rgba(16, 185, 129, 0.18);
+  background: transparent !important;
   color: #10b981;
-  border-color: rgba(16, 185, 129, 0.4);
+  border: none !important;
+  transform: scale(1.12);
 }
 
 .m-card-bottom-right-actions {
