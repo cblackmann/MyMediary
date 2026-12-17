@@ -4547,9 +4547,11 @@ l.forEach(reg => {
   const iconRwHtml = reg.esRewatch
     ? `<span class="history-rewatch-icon" title="${t('badge_rewatch')}" aria-label="${t('badge_rewatch')}">${getHeroIcon('rewatch', '', 14)}</span>`
     : '';
-  const fFDisplay = enProg
-    ? `<span class="badge-en-progreso" style="background:rgba(56,189,248,0.12); color:var(--accent); font-weight:700; padding:2px 8px; border-radius:2px; font-size:0.75rem; border:1px solid rgba(56,189,248,0.3); white-space:nowrap;display:inline-flex;align-items:center;gap:3px;">${getHeroIcon('clock', '', 12)} ${obtenerTextoEnProgreso(c, s) || tLang('Aún viendo', 'Still watching')}</span>`
-    : fF;
+  const txtEnProg = enProg ? (obtenerTextoEnProgreso(c, s) || tLang('Aún viendo', 'Still watching')) : '';
+  const inProgBadgeHtml = enProg
+    ? `<span class="feed-status-inprog-text"><span class="feed-status-inprog-dot"></span><span>${txtEnProg}</span></span>`
+    : '';
+  const fFDisplay = enProg ? inProgBadgeHtml : fF;
   const fechaParaMes = (!r) ? fI : ((fF && fF !== 'Sin fecha' && !esEnProgresoTexto(fF)) ? fF : fI);
   const mesData = enProg
     ? { clave: 'EN_PROGRESO', mesNombre: (obtenerTextoEnProgreso(c, s) || (userPrefs.lang === 'en' ? 'In progress' : 'En curso')), anio: '' }
@@ -4631,14 +4633,14 @@ l.forEach(reg => {
         ${titEnMobileHtml}
         ${meta ? `<div class="m-card-meta">${meta}</div>` : ''}
         ${lectTimeMobileHtml}
-        ${!enProg ? `
+        ${enProg ? `<div class="m-card-inprog-row">${inProgBadgeHtml}</div>` : `
         <div class="m-card-rating-time-row">
           <div class="m-card-rating editable-cell" onclick="abrirEditorCalificacion('${reg.id}')">${stars}</div>
           ${horasHtml}
         </div>
         <div class="m-card-comment-row">
           <div class="m-card-comment editable-cell" onclick="abrirEditorComentario('${reg.id}')">${com}</div>
-        </div>` : ''}
+        </div>`}
       </div>
     </div>
   `;

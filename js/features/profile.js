@@ -1895,7 +1895,33 @@ function renderizarUltimosAgregadosPerfil() {
     return 0;
   };
 
-  regs.sort((a, b) => getTs(b) - getTs(a));
+  const getDayVal = (r) => {
+    const fFin = r.fechaFin || r.fecha_fin || '';
+    const fIni = r.fechaInicio || r.fecha_inicio || '';
+    const raw = (fFin && fFin !== 'Sin fecha' && !(typeof esEnProgresoTexto === 'function' && esEnProgresoTexto(fFin)))
+      ? fFin
+      : ((fIni && fIni !== 'Sin fecha') ? fIni : '');
+    if (raw) {
+      const mIso = String(raw).match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (mIso) return Number(`${mIso[1]}${mIso[2]}${mIso[3]}`);
+      const mSlash = String(raw).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (mSlash) return Number(`${mSlash[3]}${mSlash[2].padStart(2, '0')}${mSlash[1].padStart(2, '0')}`);
+    }
+    if (r.timestamp && Number(r.timestamp) > 0) {
+      const d = new Date(Number(r.timestamp));
+      if (!isNaN(d.getTime())) {
+        return Number(`${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`);
+      }
+    }
+    return 0;
+  };
+
+  regs.sort((a, b) => {
+    const dayA = getDayVal(a);
+    const dayB = getDayVal(b);
+    if (dayB !== dayA) return dayB - dayA;
+    return getTs(a) - getTs(b);
+  });
   const recientes = regs.slice(0, 15);
 
   cont.innerHTML = recientes.map(it => {
@@ -1968,7 +1994,7 @@ function renderizarUltimosAgregadosPerfil() {
           </div>
           <div class="feed-card-info">
             <div class="perfil-recent-title-row">
-              <div class="feed-card-title">${esc(it.titulo)}${rwIconHtml}</div>
+              <div class="feed-card-title"><span class="perfil-recent-title-text">${esc(it.titulo)}</span>${rwIconHtml}</div>
               ${fechaTxt ? `<span class="perfil-recent-date">${esc(fechaTxt)}</span>` : ''}
             </div>
             ${it.tituloIngles && it.tituloIngles !== it.titulo ? `<div class="feed-card-subtitle">${esc(it.tituloIngles)}</div>` : ''}
