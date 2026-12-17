@@ -1762,7 +1762,7 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
       <div class="prod-detail-friends-list">
         ${combined.map(rev => {
           const starsHtml = rev.calificacion > 0
-            ? `<div class="prod-detail-friend-stars">${'★'.repeat(Math.round(rev.calificacion))}${'☆'.repeat(Math.max(0, 5 - Math.round(rev.calificacion)))}</div>`
+            ? `<div class="prod-detail-friend-stars">${renderEstrellasVisuales(rev.calificacion)}</div>`
             : '';
           const commHtml = rev.comentario ? `<p class="prod-detail-friend-comment">"${esc(rev.comentario)}"</p>` : '';
           const editBtnHtml = (rev.isMine && rev.id)
