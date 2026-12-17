@@ -156,7 +156,7 @@ function actualizarBotonModoCalendario() {
   }
 
   const modeLabels = {
-    dia: (typeof t === 'function' && t('cal_mode_exact')) ? t('cal_mode_exact') : (l === 'en' ? 'Specific date' : 'Fecha específica'),
+    dia: (typeof t === 'function' && t('cal_mode_exact')) ? t('cal_mode_exact') : (l === 'en' ? 'Date' : 'Fecha'),
     mes: (typeof t === 'function' && t('cal_mode_month')) ? t('cal_mode_month') : (l === 'en' ? 'Month and year' : 'Mes y año'),
     anio: (typeof t === 'function' && t('cal_mode_year')) ? t('cal_mode_year') : (l === 'en' ? 'Year only' : 'Solo año')
   };
@@ -532,8 +532,7 @@ function cargarWatchlist() { if (!estado.watchlist?.length && estado.userEmail) 
 // --- AGREGADO RÁPIDO (+) EN MÓVIL ---
 function abrirModalAgregadoRapido() { if (typeof renderizarOpcionesAgregadoRapido === 'function') renderizarOpcionesAgregadoRapido(); document.getElementById('modal-agregado-rapido').style.display = 'flex'; }
 function cerrarModalAgregadoRapido() { document.getElementById('modal-agregado-rapido').style.display = 'none'; }
-function ejecutarAgregadoRapido(cat, sub) { cerrarModalAgregadoRapido(); cambiarCat(cat, sub); setTimeout(() => { const inp = document.getElementById('input-search'); if (inp) { inp.focus(); inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-}, 250); }
+function ejecutarAgregadoRapido(cat, sub) { cerrarModalAgregadoRapido(); cambiarCat(cat, sub); setTimeout(() => { const isCon = cat === 'Musica' && (sub === 'Conciertos' || sub === 'Concierto'); const inp = document.getElementById(isCon ? 'concierto-gira' : 'input-search'); if (inp) { inp.focus(); inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 250); }
 function ejecutarAgregadoRapidoWatchlists(cat = null) {
   const catPrevia = cat || (CONFIG[estado.categoria] ? estado.categoria : null);
   cerrarModalAgregadoRapido();

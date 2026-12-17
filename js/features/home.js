@@ -2856,7 +2856,7 @@ function renderizarSubcategoriasResumenInicio() {
     const catClass = metaCol ? `home-indice-${metaCol.key}` : '';
     const key = `${s.cat}::${s.sub}`;
     return `
-      <button type="button" class="home-indice-btn ${catClass}" data-cat="${s.cat}" data-sub="${s.sub}" data-key="${key}" onclick="cambiarCat('${s.cat}', '${s.sub}')" title="${s.label}">
+      <button type="button" class="home-indice-btn ${catClass}" data-cat="${s.cat}" data-sub="${s.sub}" data-key="${key}" onclick="ejecutarAgregadoRapido('${s.cat}', '${s.sub}')" title="${s.label}">
         <span class="home-indice-icon emoji-dyn">${s.emoji}</span>
         <span class="home-indice-name">${s.label}</span>
       </button>

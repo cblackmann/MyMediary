@@ -82,7 +82,7 @@ window.MEDIARY_I18N_EN = {
   "date_opt_exact_short": "Exact",
   "date_opt_month": "Month",
   "date_opt_year": "Year",
-  "cal_mode_exact": "Specific date",
+  "cal_mode_exact": "Date",
   "cal_mode_month": "Month and year",
   "cal_mode_year": "Year only",
   "cal_popup_mode_title": "Date precision",

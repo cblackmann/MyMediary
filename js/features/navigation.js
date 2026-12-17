@@ -1880,14 +1880,14 @@ if (!esTemp) { document.getElementById('input-temporada-num').value = ''; docume
 const admiteRw = subAdmiteRewatch(c, s);
 const boxRw = document.getElementById('grupo-rewatch-checkbox');
 if (boxRw) {
-  boxRw.style.display = (admiteRw && !esTemp) ? 'block' : 'none';
+  boxRw.style.display = admiteRw ? 'block' : 'none';
   const chkRw = document.getElementById('chk-es-rewatch');
   if (chkRw) chkRw.checked = false;
   document.querySelectorAll('.btn-rewatch-toggle').forEach(btn => btn.classList.remove('active'));
 }
 const boxRwSeries = document.getElementById('box-rewatch-series');
 if (boxRwSeries) {
-  boxRwSeries.style.display = (admiteRw && esTemp) ? 'inline-flex' : 'none';
+  boxRwSeries.style.display = 'none';
 }
 const btnFiltroRw = document.getElementById('btn-filtro-rewatches');
 if (btnFiltroRw) {
