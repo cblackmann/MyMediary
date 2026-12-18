@@ -85,42 +85,46 @@
 .home-live-idle-text {font-size:0.76rem;font-weight:600;color:var(--muted);white-space:nowrap;}
 
 /* TARJETA DE ACTIVIDAD EN TIEMPO REAL (COMPACTA, DISCO - ESTILO SENCILLO Y PLANO) */
-.home-live-card-simple {display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:4px;padding:10px 12px;width:100%;max-width:440px;margin:0 auto;box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,0.06);transition:max-width 0.3s ease,min-width 0.3s ease,padding 0.25s ease,border-radius 0.25s ease,border-color 0.2s ease;position:relative;overflow:hidden;}
+.home-live-card-simple {display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:4px;padding:12px 14px;width:100%;max-width:440px;margin:0 auto;box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,0.06);transition:max-width 0.3s ease,min-width 0.3s ease,padding 0.25s ease,border-radius 0.25s ease,border-color 0.2s ease;position:relative;overflow:hidden;}
 .home-live-card-simple:hover {border-color:var(--accent);}
 .home-live-card-simple.is-expanded {border-color:var(--border);}
 .home-live-card-simple.is-expanded:hover {border-color:var(--accent);}
-.home-live-top-row {display:flex;align-items:center;gap:10px;width:100%;}
-.home-live-cover-box {width:44px;height:44px;min-width:44px;border-radius:3px;overflow:hidden;position:relative;background:var(--bg);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.home-live-top-row {display:flex;align-items:center;gap:12px;width:100%;}
+.home-live-cover-box {width:52px;height:52px;min-width:52px;border-radius:4px;overflow:hidden;position:relative;background:var(--bg);border:none;box-shadow:0 2px 8px rgba(0,0,0,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
 .home-live-cover-box img {width:100%;height:100%;object-fit:cover;display:block;}
 .home-live-cover-avatar {position:absolute;bottom:-2px;right:-2px;width:14px;height:14px;border-radius:50%;border:1.5px solid var(--card);overflow:hidden;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:9px;}
 .home-live-cover-avatar img {width:100%;height:100%;object-fit:cover;}
-.home-live-info-box {flex:1 1 0%;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px;overflow:hidden;}
-.home-live-title-row {font-size:0.86rem;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;}
+.home-live-info-box {flex:1 1 0%;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px;overflow:hidden;}
+.home-live-title-row {font-size:0.9rem;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;}
 .home-live-title-scroll {display:inline-block;will-change:transform;max-width:100%;}
-.home-live-album-row {font-size:0.72rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px;line-height:1.15;}
+.home-live-album-row {font-size:0.71rem;color:var(--muted);opacity:0.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px;line-height:1.15;}
 .home-live-album-row svg {width:11px;height:11px;flex-shrink:0;stroke:var(--muted);}
-.home-live-subtitle-row {font-size:0.74rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px;line-height:1.15;}
+.home-live-subtitle-row {font-size:0.76rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px;line-height:1.15;}
 .home-live-pulse-dot {width:5px;height:5px;min-width:5px;border-radius:50%;background:#10b981;display:inline-block;}
-.home-live-action-box {display:flex;align-items:center;gap:5px;flex-shrink:0;}
-.home-live-platform-icon {display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex-shrink:0;cursor:pointer;opacity:0.85;transition:opacity 0.15s ease;}
-.home-live-platform-icon:hover {opacity:1;}
-.btn-live-toggle-expand {background:var(--bg);border:1px solid var(--border);color:var(--muted);width:24px;height:24px;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:border-color 0.15s ease,color 0.15s ease;}
-.btn-live-toggle-expand:hover {border-color:var(--accent);color:var(--text);}
-.btn-live-toggle-expand svg {width:11px;height:11px;transition:transform 0.25s ease;}
+.home-live-action-box {display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.home-live-platform-icon {display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex-shrink:0;cursor:pointer;opacity:0.88;transition:opacity 0.15s ease,transform 0.15s ease;}
+.home-live-platform-icon:hover {opacity:1;transform:scale(1.08);}
+.btn-live-toggle-expand,
+.btn-live-quick-add {background:transparent !important;border:none !important;box-shadow:none !important;border-radius:0 !important;color:var(--muted);width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:color 0.15s ease,transform 0.15s ease;}
+.btn-live-toggle-expand:hover,
+.btn-live-quick-add:hover {background:transparent !important;border:none !important;color:var(--accent);transform:scale(1.1);}
+.btn-live-toggle-expand svg {width:13px;height:13px;transition:transform 0.25s ease;}
 
-/* CONTROLES MULTIMEDIA Y BARRA DE PROGRESO DE LA TARJETA EN VIVO (SENCILLO Y PLANO) */
-.home-live-bottom-row {display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding-top:6px;border-top:1px solid var(--border);margin-top:2px;}
-.home-live-progress-container {flex:1;display:flex;align-items:center;gap:6px;min-width:0;}
+/* CONTROLES MULTIMEDIA Y BARRA DE PROGRESO DE LA TARJETA EN VIVO (MINIMALISTA, SIN TARJETAS) */
+.home-live-bottom-row {display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);margin-top:0;}
+[data-theme$="-light"] .home-live-bottom-row {border-top-color:rgba(0,0,0,0.07);}
+.home-live-progress-container {width:100%;display:flex;align-items:center;gap:8px;min-width:0;}
 .home-live-time {font-size:0.65rem;color:var(--muted);font-variant-numeric:tabular-nums;flex-shrink:0;}
 .home-live-progress-bar {flex:1;height:3px;background:var(--border);border-radius:2px;overflow:hidden;}
 .home-live-progress-fill {height:100%;background:#1DB954;border-radius:2px;transition:width 0.3s ease;}
-.home-live-media-controls {display:flex;align-items:center;gap:4px;flex-shrink:0;}
-.btn-live-media-ctrl {background:var(--bg);border:1px solid var(--border);color:var(--text);width:26px;height:26px;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:border-color 0.15s ease,background 0.15s ease,color 0.15s ease;}
-.btn-live-media-ctrl:hover {border-color:var(--accent);color:var(--accent);}
+.home-live-media-controls {display:flex;align-items:center;justify-content:center;gap:22px;flex-shrink:0;}
+.btn-live-media-ctrl {background:transparent !important;border:none !important;box-shadow:none !important;border-radius:0 !important;color:var(--muted);width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:color 0.15s ease,transform 0.15s ease;}
+.btn-live-media-ctrl:hover {background:transparent !important;border:none !important;color:var(--text);transform:scale(1.12);}
 .btn-live-media-ctrl:active {transform:scale(0.95);}
-.btn-live-media-ctrl svg {width:12px;height:12px;}
-.btn-live-media-play {background:var(--bg);border-color:var(--border);color:var(--text);width:28px;height:28px;}
-.btn-live-media-play:hover {border-color:#1DB954;color:#1DB954;background:var(--card);}
+.btn-live-media-ctrl svg {width:16px;height:16px;}
+.btn-live-media-play {background:transparent !important;border:none !important;color:var(--text);width:32px;height:32px;}
+.btn-live-media-play svg {width:21px;height:21px;}
+.btn-live-media-play:hover {background:transparent !important;border:none !important;color:#1DB954;transform:scale(1.15);}
 
 /* VERSIÓN REDUCIDA / COLAPSADA (FORMATO MÁS CUADRADO, HORIZONTALMENTE REDUCIDO Y CON MARQUEE DE TÍTULO) */
 .home-live-card-simple.is-collapsed {padding:5px 8px !important;border-radius:4px !important;max-width:175px !important;min-width:150px !important;gap:0 !important;}
