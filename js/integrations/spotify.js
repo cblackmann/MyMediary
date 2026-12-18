@@ -2037,16 +2037,16 @@ function dibujarTarjetaSpotifySimple(data) {
           <div class="home-live-title-row" title="${escHtmlSpotify_(trackTitle)}">
             <span class="home-live-title-scroll">${escHtmlSpotify_(trackTitle)}</span>
           </div>
-          <div class="home-live-subtitle-row" title="${escHtmlSpotify_(artistNames)}">
-            <span class="home-live-pulse-dot"></span>
-            <span>${escHtmlSpotify_(artistNames)}</span>
-          </div>
           ${albumName ? `
             <div class="home-live-album-row" title="${escHtmlSpotify_(albumName)}" style="${isCollapsed ? 'display:none;' : ''}">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="1"/></svg>
               <span>${escHtmlSpotify_(albumName)}</span>
             </div>
           ` : ''}
+          <div class="home-live-subtitle-row" title="${escHtmlSpotify_(artistNames)}">
+            <span class="home-live-pulse-dot"></span>
+            <span>${escHtmlSpotify_(artistNames)}</span>
+          </div>
         </div>
         <div class="home-live-action-box" onclick="event.stopPropagation()">
           <a href="https://open.spotify.com" target="_blank" rel="noopener noreferrer" class="home-live-platform-icon" title="${l === 'en' ? 'Open Spotify' : 'Abrir Spotify'}" onclick="event.stopPropagation()">
