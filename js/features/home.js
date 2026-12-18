@@ -2918,7 +2918,7 @@ function renderizarRachasActualesInicio() {
   cont.innerHTML = `
     <div class="home-streaks-strip">
       <!-- 1. Películas -->
-      <div class="home-streak-col col-pelis ${rPeliculas.esActivaHoy ? 'active' : ''}" onclick="cambiarCat('Peliculas', 'Películas')" title="${l === 'en' ? 'View movies' : 'Ver películas'}">
+      <div class="home-streak-col col-pelis ${rPeliculas.rachaActual > 0 ? 'has-streak' : 'is-zero'} ${rPeliculas.esActivaHoy ? 'active' : ''}" onclick="cambiarCat('Peliculas', 'Películas')" title="${l === 'en' ? 'View movies' : 'Ver películas'}">
         <div class="home-streak-col-header">
           <span class="home-streak-cat-icon icon-pelis">${getHeroIcon("clapperboard", "", 14)}</span>
           <span class="home-streak-cat-name">${l === 'en' ? 'Movies' : 'Películas'}</span>
@@ -2930,13 +2930,13 @@ function renderizarRachasActualesInicio() {
         </div>
         <div class="home-streak-col-action">
           <button type="button" class="btn-streak-icon-plain ${rPeliculas.esActivaHoy ? 'done' : ''}" onclick="event.stopPropagation(); ejecutarAgregadoRapido('Peliculas', 'Películas')" title="${rPeliculas.esActivaHoy ? (l === 'en' ? 'Movie logged today! Click to log another' : '¡Película vista hoy! Toca para registrar otra') : (l === 'en' ? 'Log movie' : 'Anotar película')}" aria-label="${rPeliculas.esActivaHoy ? (l === 'en' ? 'Logged today' : 'Registrado hoy') : (l === 'en' ? 'Log movie' : 'Anotar película')}">
-            ${rPeliculas.esActivaHoy ? getHeroIcon('check-circle', '', 18) : getHeroIcon('plus-circle', '', 18)}
+            ${rPeliculas.esActivaHoy ? getHeroIcon('check', '', 14) : getHeroIcon('plus', '', 14)}
           </button>
         </div>
       </div>
 
       <!-- 2. Música -->
-      <div class="home-streak-col col-musica ${rMusica.esActivaHoy ? 'active' : ''}" onclick="cambiarCat('Musica', 'Discos')" title="${l === 'en' ? 'View albums' : 'Ver discos'}">
+      <div class="home-streak-col col-musica ${rMusica.rachaActual > 0 ? 'has-streak' : 'is-zero'} ${rMusica.esActivaHoy ? 'active' : ''}" onclick="cambiarCat('Musica', 'Discos')" title="${l === 'en' ? 'View albums' : 'Ver discos'}">
         <div class="home-streak-col-header">
           <span class="home-streak-cat-icon icon-musica">${getHeroIcon("disc", "", 14)}</span>
           <span class="home-streak-cat-name">${l === 'en' ? 'Music' : 'Música'}</span>
@@ -2948,13 +2948,13 @@ function renderizarRachasActualesInicio() {
         </div>
         <div class="home-streak-col-action">
           <button type="button" class="btn-streak-icon-plain ${rMusica.esActivaHoy ? 'done' : ''}" onclick="event.stopPropagation(); ejecutarAgregadoRapido('Musica', 'Discos')" title="${rMusica.esActivaHoy ? (l === 'en' ? 'Album logged today! Click to log another' : '¡Disco escuchado hoy! Toca para registrar otro') : (l === 'en' ? 'Log album' : 'Anotar disco')}" aria-label="${rMusica.esActivaHoy ? (l === 'en' ? 'Logged today' : 'Registrado hoy') : (l === 'en' ? 'Log album' : 'Anotar disco')}">
-            ${rMusica.esActivaHoy ? getHeroIcon('check-circle', '', 18) : getHeroIcon('plus-circle', '', 18)}
+            ${rMusica.esActivaHoy ? getHeroIcon('check', '', 14) : getHeroIcon('plus', '', 14)}
           </button>
         </div>
       </div>
 
       <!-- 3. Lectura -->
-      <div class="home-streak-col col-lectura ${rLectura.esActivaHoy ? 'active' : ''}" onclick="toggleLecturaHoy(event)" style="cursor:pointer;" title="${rLectura.esActivaHoy ? (tiempoHoyTxt ? (l === 'en' ? `Read today: ${tiempoHoyTxt}. Click to adjust or unmark` : `Leído hoy: ${tiempoHoyTxt}. Toca para ajustar tiempo o desmarcar`) : (l === 'en' ? 'Read today! Click to adjust or unmark' : '¡Leído hoy! Toca para ajustar tiempo o desmarcar')) : (l === 'en' ? 'Mark reading today' : 'Registrar lectura de hoy')}">
+      <div class="home-streak-col col-lectura ${rLectura.rachaActual > 0 ? 'has-streak' : 'is-zero'} ${rLectura.esActivaHoy ? 'active' : ''}" onclick="toggleLecturaHoy(event)" style="cursor:pointer;" title="${rLectura.esActivaHoy ? (tiempoHoyTxt ? (l === 'en' ? `Read today: ${tiempoHoyTxt}. Click to adjust or unmark` : `Leído hoy: ${tiempoHoyTxt}. Toca para ajustar tiempo o desmarcar`) : (l === 'en' ? 'Read today! Click to adjust or unmark' : '¡Leído hoy! Toca para ajustar tiempo o desmarcar')) : (l === 'en' ? 'Mark reading today' : 'Registrar lectura de hoy')}">
         <div class="home-streak-col-header">
           <span class="home-streak-cat-icon icon-lectura">${getHeroIcon("book-open", "", 14)}</span>
           <span class="home-streak-cat-name">${l === 'en' ? 'Reading' : 'Lectura'}</span>
@@ -2965,8 +2965,8 @@ function renderizarRachasActualesInicio() {
           <span class="home-streak-unit">${rLectura.rachaActual === 1 ? (l === 'en' ? 'day' : 'día') : (l === 'en' ? 'days' : 'días')}</span>
         </div>
         <div class="home-streak-col-action" onclick="event.stopPropagation(); toggleLecturaHoy(event)">
-          <button type="button" class="btn-streak-icon-plain ${rLectura.esActivaHoy ? 'done' : ''}" onclick="event.stopPropagation(); toggleLecturaHoy(event)" title="${rLectura.esActivaHoy ? (tiempoHoyTxt ? (l === 'en' ? `Read today: ${tiempoHoyTxt}. Click to adjust or unmark` : `Leído hoy: ${tiempoHoyTxt}. Toca para ajustar tiempo o desmarcar`) : (l === 'en' ? 'Read today! Click to adjust or unmark' : '¡Leído hoy! Toca para ajustar tiempo o desmarcar')) : (l === 'en' ? 'Mark reading today' : 'Marcar lectura de hoy')}" aria-label="${rLectura.esActivaHoy ? (l === 'en' ? 'Marked today' : 'Marcado hoy') : (l === 'en' ? 'Mark reading today' : 'Marcar lectura de hoy')}">
-            ${rLectura.esActivaHoy ? getHeroIcon('check-circle', '', 18) : getHeroIcon('plus-circle', '', 18)}
+          <button type="button" class="btn-streak-icon-plain ${rLectura.esActivaHoy ? 'done' : ''} ${(rLectura.esActivaHoy && tiempoHoyTxt) ? 'has-time' : ''}" onclick="event.stopPropagation(); toggleLecturaHoy(event)" title="${rLectura.esActivaHoy ? (tiempoHoyTxt ? (l === 'en' ? `Read today: ${tiempoHoyTxt}. Click to adjust or unmark` : `Leído hoy: ${tiempoHoyTxt}. Toca para ajustar tiempo o desmarcar`) : (l === 'en' ? 'Read today! Click to adjust or unmark' : '¡Leído hoy! Toca para ajustar tiempo o desmarcar')) : (l === 'en' ? 'Mark reading today' : 'Marcar lectura de hoy')}" aria-label="${rLectura.esActivaHoy ? (l === 'en' ? 'Marked today' : 'Marcado hoy') : (l === 'en' ? 'Mark reading today' : 'Marcar lectura de hoy')}">
+            ${rLectura.esActivaHoy ? getHeroIcon('check', '', 14) : getHeroIcon('plus', '', 14)}
             ${(rLectura.esActivaHoy && tiempoHoyTxt) ? `<span>${formatTiempoPill(tiempoHoyTxt)}</span>` : ''}
           </button>
         </div>

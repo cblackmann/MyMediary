@@ -393,14 +393,16 @@ html[data-ui-style="modern"] #home-sec-streaks {
 
 /* RACHAS COMPACTAS MINIMALISTAS */
 html[data-ui-style="modern"] .home-streaks-strip {
-  background: rgba(255, 255, 255, 0.02) !important;
-  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  background: var(--t-surface, var(--card)) !important;
+  border: 1px solid var(--t-border, var(--border)) !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22) !important;
   border-radius: 4px !important;
   margin-bottom: 14px !important;
 }
 [data-theme$="-light"][data-ui-style="modern"] .home-streaks-strip {
-  background: rgba(0, 0, 0, 0.02) !important;
-  border-color: rgba(0, 0, 0, 0.07) !important;
+  background: var(--t-surface, var(--card)) !important;
+  border-color: var(--t-border, var(--border)) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
 }
 html[data-ui-style="modern"] .home-streak-col {
   padding: 12px 8px !important;
@@ -408,10 +410,10 @@ html[data-ui-style="modern"] .home-streak-col {
   gap: 5px !important;
 }
 html[data-ui-style="modern"] .home-streak-col:not(:last-child) {
-  border-right: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-right: 1px solid var(--t-border, var(--border)) !important;
 }
 [data-theme$="-light"][data-ui-style="modern"] .home-streak-col:not(:last-child) {
-  border-right-color: rgba(0, 0, 0, 0.07) !important;
+  border-right-color: var(--t-border, var(--border)) !important;
 }
 html[data-ui-style="modern"] .btn-streak-pill {
   font-family: inherit !important;
