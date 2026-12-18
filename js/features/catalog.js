@@ -2547,17 +2547,17 @@ function renderizarDiscoverVista(forzar = false) {
       splitCard.className = 'discover-feature-split-card';
       splitCard.id = 'btn-discover-feature-split';
       splitCard.innerHTML = `
-        <button type="button" class="discover-feature-half-btn" id="btn-discover-colecciones-open" onclick="if(typeof abrirIndiceColeccionesDiscover==='function')abrirIndiceColeccionesDiscover()">
-          <span class="discover-feature-half-icon">
-            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(90 12 12)"><path d="M6 6.878V6a2.25 2.25 0 0 1 2.25-2.25h7.5A2.25 2.25 0 0 1 18 6v.878m-12 0c.235-.083.487-.128.75-.128h10.5c.263 0 .515.045.75.128m-12 0A2.25 2.25 0 0 0 4.5 9v.878m13.5-3A2.25 2.25 0 0 1 19.5 9v.878m-15 0a2.246 2.246 0 0 0 .75-.128m13.5 0c.235-.083.487-.128.75-.128m-15 0A2.25 2.25 0 0 0 3 12v6a2.25 2.25 0 0 0 2.25 2.25h13.5A2.25 2.25 0 0 0 21 18v-6a2.25 2.25 0 0 0-2.25-2.25m-15 0h15"/></g></svg>
-          </span>
-          <span class="discover-feature-half-label" data-i18n="btn_discover_collections">${typeof tLang === 'function' ? tLang('Explorar Colecciones', 'Explore Collections') : 'Explorar Colecciones'}</span>
-        </button>
         <button type="button" class="discover-feature-half-btn" id="btn-discover-swipe-open" onclick="if(typeof abrirModoSwipeDiscover==='function')abrirModoSwipeDiscover()">
           <span class="discover-feature-half-icon">
             <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/></svg>
           </span>
           <span class="discover-feature-half-label" data-i18n="btn_discover_swipe">Swipe</span>
+        </button>
+        <button type="button" class="discover-feature-half-btn" id="btn-discover-colecciones-open" onclick="if(typeof abrirIndiceColeccionesDiscover==='function')abrirIndiceColeccionesDiscover()">
+          <span class="discover-feature-half-icon">
+            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(90 12 12)"><path d="M6 6.878V6a2.25 2.25 0 0 1 2.25-2.25h7.5A2.25 2.25 0 0 1 18 6v.878m-12 0c.235-.083.487-.128.75-.128h10.5c.263 0 .515.045.75.128m-12 0A2.25 2.25 0 0 0 4.5 9v.878m13.5-3A2.25 2.25 0 0 1 19.5 9v.878m-15 0a2.246 2.246 0 0 0 .75-.128m13.5 0c.235-.083.487-.128.75-.128m-15 0A2.25 2.25 0 0 0 3 12v6a2.25 2.25 0 0 0 2.25 2.25h13.5A2.25 2.25 0 0 0 21 18v-6a2.25 2.25 0 0 0-2.25-2.25m-15 0h15"/></g></svg>
+          </span>
+          <span class="discover-feature-half-label" data-i18n="btn_discover_collections">${typeof tLang === 'function' ? tLang('Colecciones', 'Collections') : 'Colecciones'}</span>
         </button>
       `;
       dGridFrag.appendChild(splitCard);

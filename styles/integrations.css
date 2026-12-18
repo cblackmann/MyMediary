@@ -155,7 +155,8 @@
 .home-friend-repeat-banner {display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--accent-subtle);border:1px solid var(--accent-border);border-radius:4px !important;margin-bottom:8px;font-size:0.76rem;color:var(--text);line-height:1.3;}
 
 /* TARJETAS REDUCTIBLES (ESTILO EDITORIAL UNIFICADO) */
-.home-live-expandable-card {cursor:pointer;user-select:none;background:var(--t-surface, var(--card));border:1px solid var(--t-border, var(--border));transition:padding .32s cubic-bezier(.4,0,.2,1),min-height .32s cubic-bezier(.4,0,.2,1),max-width .32s cubic-bezier(.4,0,.2,1),border-radius .32s cubic-bezier(.4,0,.2,1),border-color .2s ease,box-shadow .25s ease !important;will-change:min-height,padding,max-width,border-radius;position:relative;}
+.home-live-expandable-card {cursor:pointer;user-select:none;background:linear-gradient(155deg, color-mix(in srgb, var(--accent) 18%, var(--card)) 0%, var(--card) 100%) !important;border:1px solid color-mix(in srgb, var(--accent) 32%, var(--border)) !important;transition:padding .32s cubic-bezier(.4,0,.2,1),min-height .32s cubic-bezier(.4,0,.2,1),max-width .32s cubic-bezier(.4,0,.2,1),border-radius .32s cubic-bezier(.4,0,.2,1),border-color .2s ease,box-shadow .25s ease !important;will-change:min-height,padding,max-width,border-radius;position:relative;}
+.home-live-expandable-card:hover {border-color:var(--accent) !important;}
 .home-live-expandable-card:active {transform:scale(0.992);}
 .home-live-expandable-card button,
 .home-live-expandable-card a {cursor:pointer;}
