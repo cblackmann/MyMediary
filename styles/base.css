@@ -794,11 +794,15 @@ textarea.comment-box:hover {border-color:rgba(56,189,248,.4)}textarea.comment-bo
 .m-card-btn-delete {position:absolute;top:10px;right:10px;width:28px;height:28px;padding:0;line-height:1;background:transparent !important;border:none !important;box-shadow:none !important;color:var(--muted);font-size:1.1rem;border-radius:0 !important;display:grid;place-items:center;cursor:pointer;transition:color 0.15s ease,transform 0.15s ease}.m-card-btn-delete:hover {background:transparent !important;color:var(--danger) !important;border:none !important;transform:scale(1.1)}.m-card-bottom {border-top:1px solid var(--border);padding-top:7px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .m-card-rating {flex-shrink:0;display:inline-flex;align-items:center}.m-card-comment {font-size:.8rem;color:var(--muted);font-style:italic;word-break:break-word;text-align:left !important;margin-left:0;margin-top:0;line-height:1.38;}/* ESTILOS DE WATCHLIST & DISCOVER */ .watchlist-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px;width:100%}
 .discover-grid {display:grid;grid-template-columns:repeat(auto-fill, minmax(160px, 1fr));gap:14px;margin-top:14px}.watchlist-card,
-.discover-card {background:var(--card);border:1px solid var(--border);border-radius:4px;overflow:hidden;display:flex;flex-direction:column;position:relative;transition:var(--tr);min-width:0}
-.watchlist-card:hover,
-.discover-card:hover {border-color:var(--accent);transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,0.4)}.watchlist-poster,
-.discover-poster {width:100%;aspect-ratio:2/3;object-fit:cover;background:#334155;cursor:pointer;display:block}.watchlist-body,
-.discover-body {padding:10px 12px;flex:1;display:flex;flex-direction:column;justify-content:space-between}.watchlist-item-title,
+.discover-card {background:transparent;border:none;border-radius:0;overflow:visible;display:flex;flex-direction:column;position:relative;transition:var(--tr);min-width:0}
+.watchlist-card:hover {border-color:var(--accent);transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,0.4)}
+.discover-card:hover {transform:translateY(-2px)}.watchlist-poster {width:100%;aspect-ratio:2/3;object-fit:cover;background:var(--card);cursor:pointer;display:block}
+.discover-poster {width:100%;aspect-ratio:2/3;object-fit:cover;background:transparent;cursor:pointer;display:block;position:relative;z-index:1;opacity:0;transition:opacity 0.18s ease}
+.discover-poster.is-loaded {opacity:1}
+.discover-poster-wrap {position:relative;width:100%;aspect-ratio:2/3;background:var(--card);border:1px solid var(--border);border-radius:4px;overflow:hidden}
+.poster-loading-placeholder {position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px;text-align:center;font-size:0.78rem;font-weight:700;color:var(--muted);line-height:1.25;word-break:break-word;overflow:hidden;background:var(--card);z-index:0;user-select:none}
+.watchlist-body,
+.discover-body {padding:8px 2px 2px;flex:1;display:flex;flex-direction:column;justify-content:space-between}.watchlist-item-title,
 .discover-item-title {font-weight:700;font-size:0.9rem;line-height:1.25;margin-bottom:4px}
 .watchlist-item-meta,
 .discover-item-meta {font-size:0.75rem;color:var(--muted);margin-bottom:8px}.watchlist-actions,

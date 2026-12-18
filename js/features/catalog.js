@@ -2584,7 +2584,8 @@ function renderizarDiscoverVista(forzar = false) {
 
       card.innerHTML = `
         <div class="discover-poster-wrap">
-          <img class="discover-poster" loading="lazy" src="${it.poster || posterFallback}">
+          <div class="poster-loading-placeholder">${titOrig}</div>
+          ${it.poster ? `<img class="discover-poster" loading="lazy" src="${it.poster}" alt="${titOrig}" onload="this.classList.add('is-loaded')" onerror="this.style.display='none'">` : ''}
           ${friendsBubblesHtml}
           <div class="discover-poster-actions">
             <button type="button" class="btn-discover-poster-icon btn-discover-wl-icon ${yaEnLista ? 'added' : ''}" title="${btnWlTitle}" aria-label="${btnWlTitle}">
@@ -2850,7 +2851,10 @@ function renderizarDiscoverEnCategoria(cat) {
       card.innerHTML = `
         ${it.motivo ? `<div class="discover-rec-badge">${formatearMotivoHeroicon(it.motivo)}</div>` : ''}
         ${it.anio ? `<div class="discover-year-badge">${it.anio}</div>` : ''}
-        <img class="discover-poster" loading="lazy" src="${it.poster || posterFallback}">
+        <div class="discover-poster-wrap">
+          <div class="poster-loading-placeholder">${titOrig}</div>
+          ${it.poster ? `<img class="discover-poster" loading="lazy" src="${it.poster}" alt="${titOrig}" onload="this.classList.add('is-loaded')" onerror="this.style.display='none'">` : ''}
+        </div>
         <div class="discover-body">
           <div>
             <div class="discover-item-title">${titOrig}</div>
