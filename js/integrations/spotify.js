@@ -2038,7 +2038,7 @@ function dibujarTarjetaSpotifySimple(data) {
             <span class="home-live-title-scroll">${escHtmlSpotify_(trackTitle)}</span>
           </div>
           ${albumName ? `
-            <div class="home-live-album-row" title="${escHtmlSpotify_(albumName)}" style="${isCollapsed ? 'display:none;' : ''}">
+            <div class="home-live-album-row" title="${escHtmlSpotify_(albumName)}">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="1"/></svg>
               <span>${escHtmlSpotify_(albumName)}</span>
             </div>
@@ -2057,7 +2057,7 @@ function dibujarTarjetaSpotifySimple(data) {
           </button>
         </div>
       </div>
-      <div class="home-live-bottom-row" style="${isCollapsed ? 'display:none;' : ''}">
+      <div class="home-live-bottom-row">
         <div class="home-live-progress-container">
           <span class="home-live-time">${fmtTime(progressMs)}</span>
           <div class="home-live-progress-bar">
@@ -2185,13 +2185,9 @@ function togglePersonalLiveCardCollapse(e) {
         card.classList.add('is-expanded');
       }
       const albumRow = card.querySelector('.home-live-album-row');
-      if (albumRow) {
-        albumRow.style.display = window._personalLiveCardCollapsed ? 'none' : 'flex';
-      }
+      if (albumRow) albumRow.style.display = '';
       const bottomRow = card.querySelector('.home-live-bottom-row');
-      if (bottomRow) {
-        bottomRow.style.display = window._personalLiveCardCollapsed ? 'none' : 'flex';
-      }
+      if (bottomRow) bottomRow.style.display = '';
       const toggleBtn = card.querySelector('.btn-live-toggle-expand');
       if (toggleBtn) {
         const l = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en') ? 'en' : 'es';
