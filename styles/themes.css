@@ -215,28 +215,30 @@
 }
 .btn-modal-delete-corner {
   position: absolute;
-  top: 14px;
-  right: 14px;
-  width: 30px;
-  height: 30px;
+  top: 12px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
   padding: 0;
-  border: none;
-  background: transparent;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
   color: var(--muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   z-index: 4;
-  transition: color 0.16s ease, transform 0.16s ease;
+  transition: color 0.15s ease, transform 0.15s ease;
 }
 .btn-modal-delete-corner:hover {
-  color: #ef4444;
+  color: var(--danger);
   transform: scale(1.1);
 }
 .btn-modal-delete-corner svg {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
 }
 
 .mobile-history-card .m-card-info {
@@ -674,26 +676,6 @@ html[data-theme$="-dark"] {
 
 .btn-change-cover {
   border-radius: 4px !important;
-}
-
-[data-theme="slate-dark"] .home-np-prog-fill-compact,
-[data-theme="slate-light"] .home-np-prog-fill-compact {
-  background: linear-gradient(90deg, #10b981, #1DB954) !important;
-}
-
-[data-theme="slate-dark"] .home-np-sp-logo-link svg path,
-[data-theme="slate-light"] .home-np-sp-logo-link svg path {
-  fill: #1DB954 !important;
-}
-
-[data-theme="espresso-dark"] .home-np-prog-fill-compact,
-[data-theme="espresso-light"] .home-np-prog-fill-compact {
-  background: linear-gradient(90deg, #10b981, #1DB954) !important;
-}
-
-[data-theme="espresso-dark"] .home-np-sp-logo-link svg path,
-[data-theme="espresso-light"] .home-np-sp-logo-link svg path {
-  fill: #1DB954 !important;
 }
 
 /* 3. UNIFIED THEME RULES (DRIVEN BY PALETTE TOKENS ABOVE) */

@@ -1596,7 +1596,7 @@ function renderizarStatsMusica_(ctx) {
     <div class="stats-kpi-grid">
       <div class="stats-kpi-card">
         <div class="stats-kpi-label"><span>${getHeroIcon("clock", "", 16)}</span> <span>${tLang('Total Horas', 'Total Hours')}</span></div>
-        <div class="stats-kpi-val" style="color:#d51007;">${formatearHorasStats_(horasTotalNum)}</div>
+        <div class="stats-kpi-val" style="color:var(--cat-color-musica);">${formatearHorasStats_(horasTotalNum)}</div>
         <div class="stats-kpi-sub">${tLang(`Horas de música en ${periodTxt}`, `Hours of music in ${periodTxt}`)}</div>
       </div>
       <div class="stats-kpi-card">
@@ -1659,7 +1659,7 @@ function renderizarStatsMusica_(ctx) {
               <span style="font-size:0.72rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block;">${escHtmlStats_(alb.artist || tLang('Artista', 'Artist'))}</span>
             </div>
             <div style="text-align:right; flex-shrink:0;">
-              <span style="font-size:0.78rem; font-weight:700; color:#d51007; display:block;">${(alb.playcount || 0).toLocaleString()}</span>
+              <span style="font-size:0.78rem; font-weight:700; color:var(--cat-color-musica); display:block;">${(alb.playcount || 0).toLocaleString()}</span>
               <span style="font-size:0.68rem; color:var(--muted);">scrobbles</span>
             </div>
           </div>
@@ -1668,7 +1668,7 @@ function renderizarStatsMusica_(ctx) {
     ` : `
       <div class="stats-section-box" style="text-align:center; padding:20px 14px;">
         <span style="font-size:0.84rem; color:var(--muted); display:block; margin-bottom:10px;">${tLang('Conecta tu cuenta de Last.fm o Spotify para sincronizar álbumes, artistas y reproducciones automáticamente.', 'Connect your Last.fm or Spotify account to automatically sync albums, artists, and plays.')}</span>
-        <button type="button" class="btn-primary" onclick="abrirModalConectarLastFm()" style="background:#d51007; color:#fff; border:none; padding:8px 18px; border-radius:3px; font-weight:700; font-size:0.82rem; cursor:pointer;">
+        <button type="button" class="btn-primary" onclick="abrirModalConectarLastFm()" style="background:var(--accent); color:var(--accent-contrast); border:none; padding:8px 18px; border-radius:4px; font-weight:700; font-size:0.82rem; cursor:pointer;">
           <span>${getHeroIcon("musical-note", "", 14)} ${tLang('Conectar Last.fm', 'Connect Last.fm')}</span>
         </button>
       </div>
@@ -1733,7 +1733,7 @@ function renderizarStatsJuegos_(ctx) {
       </div>
       <div class="stats-kpi-card">
         <div class="stats-kpi-label"><span>${getHeroIcon("clock", "", 16)}</span> <span>${tLang('Horas Jugadas', 'Hours Played')}</span></div>
-        <div class="stats-kpi-val" style="color:#66c0f4;">${formatearHorasStats_(horasGamingTotal)}</div>
+        <div class="stats-kpi-val" style="color:var(--cat-color-juegos);">${formatearHorasStats_(horasGamingTotal)}</div>
         <div class="stats-kpi-sub">${tLang(`${formatearHorasStats_(hPeriodo)} en Mediary`, `${formatearHorasStats_(hPeriodo)} on Mediary`)}</div>
       </div>
       <div class="stats-kpi-card">
