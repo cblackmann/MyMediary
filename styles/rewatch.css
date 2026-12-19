@@ -826,3 +826,115 @@
   opacity: 0.92;
   transform: translateY(-1px);
 }
+
+/* Botón sencillo solo ícono para compartir resumen como imagen */
+.rw-share-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  margin-top: 4px;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  color: var(--rw-accent, var(--accent));
+  cursor: pointer;
+  opacity: 0.9;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+
+.rw-share-icon-btn:hover {
+  opacity: 1;
+  transform: scale(1.12);
+}
+
+.rw-share-icon-btn:active {
+  transform: scale(0.94);
+}
+
+.rw-share-icon-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* Modal de vista previa / descarga / compartir imagen */
+.rw-share-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100050;
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  animation: rewatchFadeIn 0.2s ease-out;
+}
+
+.rw-share-modal-box {
+  width: 100%;
+  max-width: 360px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+
+.rw-share-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rw-share-modal-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+}
+
+.rw-share-preview-wrap {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  max-height: 56vh;
+}
+
+.rw-share-preview-img {
+  width: 100%;
+  max-height: 56vh;
+  object-fit: contain;
+  display: block;
+}
+
+.rw-share-modal-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.rw-share-modal-actions button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 12px;
+  border-radius: 4px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}

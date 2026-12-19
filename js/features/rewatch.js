@@ -739,9 +739,8 @@
           ${rows || `<p class="rw-body">${l === 'en' ? 'Log at least 2 entries in a category to unlock your recap.' : 'Agrega al menos 2 obras en una categoría para ver tu resumen.'}</p>`}
         </div>
         ${data.activeCats.length ? `
-          <button type="button" class="rw-action-btn rw-stagger-3" onclick="compartirMediaryRewatch(event)">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186 9.566-5.314m-9.566 7.5 9.566 5.314m0 0a2.25 2.25 0 1 0 3.935 2.186 2.25 2.25 0 0 0-3.935-2.186Zm0-12.814a2.25 2.25 0 1 0 3.933-2.185 2.25 2.25 0 0 0-3.933 2.185Z"/></svg>
-            <span>${l === 'en' ? 'Share summary' : 'Compartir resumen'}</span>
+          <button type="button" class="rw-share-icon-btn rw-stagger-3 rw-interactive" onclick="compartirImagenRewatch('final', '', event)" title="${l === 'en' ? 'Share image' : 'Compartir imagen'}" aria-label="${l === 'en' ? 'Share image' : 'Compartir imagen'}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186 9.566-5.314m-9.566 7.5 9.566 5.314m0 0a2.25 2.25 0 1 0 3.935 2.186 2.25 2.25 0 0 0-3.935-2.186Zm0-12.814a2.25 2.25 0 1 0 3.933-2.185 2.25 2.25 0 0 0-3.933 2.185Z"/></svg>
           </button>
         ` : ''}
       `;
@@ -896,6 +895,9 @@
           </div>
         </div>
         <div class="rw-top5-list rw-stagger-3">${topRows}</div>
+        <button type="button" class="rw-share-icon-btn rw-stagger-4 rw-interactive" onclick="compartirImagenRewatch('cat', '${c.cfg.id}', event)" title="${l === 'en' ? 'Share image' : 'Compartir imagen'}" aria-label="${l === 'en' ? 'Share image' : 'Compartir imagen'}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186 9.566-5.314m-9.566 7.5 9.566 5.314m0 0a2.25 2.25 0 1 0 3.935 2.186 2.25 2.25 0 0 0-3.935-2.186Zm0-12.814a2.25 2.25 0 1 0 3.933-2.185 2.25 2.25 0 0 0-3.933 2.185Z"/></svg>
+        </button>
       `;
     }
 
@@ -1256,29 +1258,416 @@
   }
   window.cambiarDesempateRewatch = cambiarDesempateRewatch;
 
-  function compartirMediaryRewatch(ev) {
-    if (ev) ev.stopPropagation();
+  function resolveCssVar_(name, fallback) {
+    try {
+      const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      return v || fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function loadPosterSafe_(url) {
+    return new Promise((resolve) => {
+      if (!url) { resolve(null); return; }
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      let done = false;
+      const timer = setTimeout(() => { if (!done) { done = true; resolve(null); } }, 2400);
+      img.onload = () => { if (!done) { done = true; clearTimeout(timer); resolve(img); } };
+      img.onerror = () => { if (!done) { done = true; clearTimeout(timer); resolve(null); } };
+      img.src = url;
+    });
+  }
+
+  function drawRoundRect_(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function truncateCanvasText_(ctx, text, maxW) {
+    const str = String(text || '');
+    if (ctx.measureText(str).width <= maxW) return str;
+    let out = str;
+    while (out.length > 1 && ctx.measureText(out + '…').width > maxW) {
+      out = out.slice(0, -1);
+    }
+    return out + '…';
+  }
+
+  async function generarImagenRewatchCanvas_(mode, catId) {
     const l = getLang_();
     const data = buildRewatchData_(_rwState.year);
-    const lines = [`Mediary Rewatch ${data.year}`];
-    data.activeCats.forEach(c => {
-      const lbl = l === 'en' ? c.cfg.labelEn : c.cfg.labelEs;
-      const fav = c.favorite ? ` — #1 ${c.favorite.titulo}` : '';
-      lines.push(`• ${lbl}: ${c.total}${fav}`);
-    });
-    const text = lines.join('\n');
+    const catData = mode === 'cat' ? data.activeCats.find(c => c.cfg.id === catId) : null;
 
-    if (navigator.share) {
-      navigator.share({ title: `Mediary Rewatch ${data.year}`, text }).catch(() => {});
+    const W = 1080;
+    const H = 1920;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    const bg = resolveCssVar_('--bg', '#0e1116');
+    const card = resolveCssVar_('--card', '#161b22');
+    const border = resolveCssVar_('--border', 'rgba(255,255,255,0.14)');
+    const text = resolveCssVar_('--text', '#f1f5f9');
+    const muted = resolveCssVar_('--muted', '#94a3b8');
+    const accent = resolveCssVar_(catData ? catData.cfg.colorVar : '--accent', '#6ba3c7');
+    const accent2 = resolveCssVar_(catData ? catData.cfg.accent2Var : '--cat-color-musica', '#c28aa3');
+    const starCol = resolveCssVar_('--star-active', '#d99b52');
+
+    // Fondo editorial con resplandor sutil del tema
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const g1 = ctx.createRadialGradient(200, 300, 40, 200, 300, 680);
+    g1.addColorStop(0, accent + '40');
+    g1.addColorStop(1, 'transparent');
+    ctx.fillStyle = g1;
+    ctx.fillRect(0, 0, W, H);
+
+    const g2 = ctx.createRadialGradient(880, 1620, 40, 880, 1620, 680);
+    g2.addColorStop(0, accent2 + '33');
+    g2.addColorStop(1, 'transparent');
+    ctx.fillStyle = g2;
+    ctx.fillRect(0, 0, W, H);
+
+    // Logo superior: Mediary Rewatch {year}
+    ctx.textAlign = 'center';
+    ctx.fillStyle = accent;
+    ctx.font = '700 28px "Instrument Sans", sans-serif';
+    ctx.fillText('✦  ' + (l === 'en' ? 'YEAR IN REVIEW' : 'TU AÑO EN RETROSPECTIVA'), W / 2, 168);
+
+    ctx.fillStyle = text;
+    ctx.font = 'italic 700 84px "Newsreader", Georgia, serif';
+    ctx.fillText('Mediary Rewatch', W / 2, 265);
+
+    ctx.fillStyle = accent;
+    ctx.font = '700 72px "Newsreader", Georgia, serif';
+    ctx.fillText(String(data.year), W / 2, 345);
+
+    // Línea divisoria sutil
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(140, 405);
+    ctx.lineTo(W - 140, 405);
+    ctx.stroke();
+
+    if (mode === 'cat' && catData) {
+      const lbl = l === 'en' ? catData.cfg.labelEn : catData.cfg.labelEs;
+      const isJuegos = catData.cfg.id === 'juegos';
+
+      ctx.fillStyle = text;
+      ctx.font = '700 56px "Newsreader", Georgia, serif';
+      ctx.fillText(lbl, W / 2, 495);
+
+      // Métricas en fila limpia (sin tarjetas)
+      const metrics = [
+        { val: String(catData.total), lbl: l === 'en' ? 'TOTAL' : 'TOTAL' }
+      ];
+      if (isJuegos) {
+        metrics.push({ val: fmtHoursShort_(catData.totalHours) || '0h', lbl: l === 'en' ? 'HOURS' : 'HORAS' });
+      }
+      metrics.push({ val: catData.hasRatings ? catData.avgRating.toFixed(1) : '—', lbl: l === 'en' ? 'AVG' : 'PROMEDIO' });
+      metrics.push({ val: catData.goal > 0 ? `${catData.total}/${catData.goal}` : '—', lbl: l === 'en' ? 'GOAL' : 'META' });
+
+      const mStart = 120;
+      const mW = (W - 240) / metrics.length;
+      metrics.forEach((m, i) => {
+        const cx = mStart + mW * i + mW / 2;
+        ctx.fillStyle = i === 0 ? accent : text;
+        ctx.font = '700 60px "Newsreader", Georgia, serif';
+        ctx.fillText(m.val, cx, 610);
+        ctx.fillStyle = muted;
+        ctx.font = '700 22px "Instrument Sans", sans-serif';
+        ctx.fillText(m.lbl, cx, 650);
+      });
+
+      // Divisor
+      ctx.strokeStyle = border;
+      ctx.beginPath();
+      ctx.moveTo(110, 705);
+      ctx.lineTo(W - 110, 705);
+      ctx.stroke();
+
+      // Top 5
+      ctx.textAlign = 'left';
+      ctx.fillStyle = accent;
+      ctx.font = '700 26px "Instrument Sans", sans-serif';
+      ctx.fillText(`TOP ${catData.top5.length}`, 110, 775);
+
+      let y = 820;
+      const rowH = 152;
+      for (let i = 0; i < catData.top5.length; i++) {
+        const it = catData.top5[i];
+        const posterImg = await loadPosterSafe_(it.poster ? (typeof optimizarUrlPoster === 'function' ? optimizarUrlPoster(it.poster, 'thumb') : it.poster) : '');
+
+        // Rank
+        ctx.textAlign = 'center';
+        ctx.fillStyle = accent;
+        ctx.font = '700 44px "Newsreader", Georgia, serif';
+        ctx.fillText(String(i + 1), 135, y + 72);
+
+        // Poster thumbnail
+        const px = 178, py = y + 8, pw = 80, ph = 116;
+        ctx.save();
+        drawRoundRect_(ctx, px, py, pw, ph, 6);
+        ctx.clip();
+        if (posterImg) {
+          ctx.drawImage(posterImg, px, py, pw, ph);
+        } else {
+          ctx.fillStyle = card;
+          ctx.fillRect(px, py, pw, ph);
+        }
+        ctx.restore();
+
+        // Title
+        const hrsStr = isJuegos ? fmtHoursShort_(getItemHoursMediary_(it)) : '';
+        const rightReserve = (hrsStr ? 140 : 0) + (Number(it.calificacion) > 0 ? 110 : 0);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = text;
+        ctx.font = '600 34px "Instrument Sans", sans-serif';
+        ctx.fillText(truncateCanvasText_(ctx, it.titulo || '—', W - 285 - 110 - rightReserve), 285, y + 74);
+
+        // Hours & rating
+        let rx = W - 110;
+        ctx.textAlign = 'right';
+        if (Number(it.calificacion) > 0) {
+          ctx.fillStyle = starCol;
+          ctx.font = '700 32px "Instrument Sans", sans-serif';
+          ctx.fillText(`★ ${Number(it.calificacion).toFixed(1)}`, rx, y + 74);
+          rx -= 125;
+        }
+        if (hrsStr) {
+          ctx.fillStyle = muted;
+          ctx.font = '600 28px "Instrument Sans", sans-serif';
+          ctx.fillText(hrsStr, rx, y + 74);
+        }
+
+        if (i < catData.top5.length - 1) {
+          ctx.strokeStyle = border;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(110, y + rowH - 8);
+          ctx.lineTo(W - 110, y + rowH - 8);
+          ctx.stroke();
+        }
+        y += rowH;
+      }
+    } else {
+      // Resumen final
+      ctx.fillStyle = text;
+      ctx.font = '700 46px "Newsreader", Georgia, serif';
+      ctx.fillText(l === 'en' ? 'Your year at a glance' : 'Tu año en un vistazo', W / 2, 480);
+
+      // Totales globales
+      ctx.fillStyle = accent;
+      ctx.font = '700 72px "Newsreader", Georgia, serif';
+      ctx.fillText(String(data.grandTotal), W / 2 - 190, 588);
+      ctx.fillStyle = muted;
+      ctx.font = '700 22px "Instrument Sans", sans-serif';
+      ctx.fillText(l === 'en' ? 'TOTAL ENTRIES' : 'TOTAL OBRAS', W / 2 - 190, 626);
+
+      ctx.fillStyle = starCol;
+      ctx.font = '700 66px "Newsreader", Georgia, serif';
+      ctx.fillText(data.hasGrandRatings ? `★ ${data.grandAvgRating.toFixed(1)}` : '—', W / 2 + 190, 588);
+      ctx.fillStyle = muted;
+      ctx.font = '700 22px "Instrument Sans", sans-serif';
+      ctx.fillText(l === 'en' ? 'AVG RATING' : 'NOTA PROMEDIO', W / 2 + 190, 626);
+
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(110, 675);
+      ctx.lineTo(W - 110, 675);
+      ctx.stroke();
+
+      const cats = data.activeCats.slice(0, 9);
+      const rowH = Math.min(130, Math.floor(1040 / Math.max(1, cats.length)));
+      let y = 710;
+      for (let i = 0; i < cats.length; i++) {
+        const c = cats[i];
+        const rowCol = resolveCssVar_(c.cfg.colorVar, accent);
+        const lbl = l === 'en' ? c.cfg.labelEn : c.cfg.labelEs;
+        const favTitle = c.favorite ? (c.favorite.titulo || '—') : '—';
+        const posterImg = await loadPosterSafe_(c.favorite && c.favorite.poster ? (typeof optimizarUrlPoster === 'function' ? optimizarUrlPoster(c.favorite.poster, 'thumb') : c.favorite.poster) : '');
+
+        const pw = Math.round(rowH * 0.56);
+        const ph = Math.round(rowH * 0.8);
+        const px = 110;
+        const py = y + Math.round((rowH - ph) / 2);
+
+        ctx.save();
+        drawRoundRect_(ctx, px, py, pw, ph, 5);
+        ctx.clip();
+        if (posterImg) {
+          ctx.drawImage(posterImg, px, py, pw, ph);
+        } else {
+          ctx.fillStyle = card;
+          ctx.fillRect(px, py, pw, ph);
+        }
+        ctx.restore();
+
+        const tx = px + pw + 26;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = rowCol;
+        ctx.font = '700 22px "Instrument Sans", sans-serif';
+        ctx.fillText(lbl.toUpperCase(), tx, y + rowH * 0.4);
+
+        ctx.fillStyle = text;
+        ctx.font = '700 32px "Instrument Sans", sans-serif';
+        ctx.fillText(truncateCanvasText_(ctx, favTitle, W - tx - 210), tx, y + rowH * 0.72);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = rowCol;
+        ctx.font = '700 48px "Newsreader", Georgia, serif';
+        ctx.fillText(String(c.total), W - 110, y + rowH * 0.56);
+        ctx.fillStyle = muted;
+        ctx.font = '700 18px "Instrument Sans", sans-serif';
+        ctx.fillText('TOTAL', W - 110, y + rowH * 0.76);
+
+        if (i < cats.length - 1) {
+          ctx.strokeStyle = border;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(110, y + rowH);
+          ctx.lineTo(W - 110, y + rowH);
+          ctx.stroke();
+        }
+        y += rowH;
+      }
+    }
+
+    // Firma inferior
+    ctx.textAlign = 'center';
+    ctx.fillStyle = muted;
+    ctx.font = '600 26px "Instrument Sans", sans-serif';
+    ctx.fillText(`Mediary · ${data.year}`, W / 2, H - 92);
+
+    return new Promise((resolve) => {
+      canvas.toBlob((blob) => resolve({ blob, dataUrl: canvas.toDataURL('image/png') }), 'image/png');
+    });
+  }
+
+  let _lastShareBlob = null;
+  let _lastShareFilename = 'mediary-rewatch.png';
+  let _lastShareUrl = '';
+
+  function cerrarModalShareRewatch_() {
+    const m = document.getElementById('rw-share-modal-overlay');
+    if (m) m.remove();
+    _rwState.paused = false;
+    const ov = document.getElementById('rewatch-overlay');
+    if (ov) ov.classList.remove('is-paused');
+    renderCurrentSlide_();
+  }
+  window.cerrarModalShareRewatch_ = cerrarModalShareRewatch_;
+
+  function descargarImagenRewatch_() {
+    if (!_lastShareUrl) return;
+    const a = document.createElement('a');
+    a.href = _lastShareUrl;
+    a.download = _lastShareFilename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+  window.descargarImagenRewatch_ = descargarImagenRewatch_;
+
+  async function enviarImagenNativaRewatch_() {
+    const l = getLang_();
+    if (!_lastShareBlob) return;
+    try {
+      const file = new File([_lastShareBlob], _lastShareFilename, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: `Mediary Rewatch ${_rwState.year}`
+        });
+        return;
+      }
+    } catch (_) {
       return;
     }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(() => {
-        if (typeof mostrarToast === 'function') {
-          mostrarToast(l === 'en' ? 'Rewatch summary copied!' : '¡Resumen de Rewatch copiado!', 'success');
-        }
-      }).catch(() => {});
+    descargarImagenRewatch_();
+    if (typeof mostrarToast === 'function') {
+      mostrarToast(l === 'en' ? 'Image downloaded!' : '¡Imagen descargada!', 'success');
     }
+  }
+  window.enviarImagenNativaRewatch_ = enviarImagenNativaRewatch_;
+
+  async function compartirImagenRewatch(mode, catId, ev) {
+    if (ev) ev.stopPropagation();
+    const l = getLang_();
+
+    // Pausar avance automático mientras se genera/comparte la imagen
+    clearTimer_();
+    _rwState.paused = true;
+    const ov = document.getElementById('rewatch-overlay');
+    if (ov) ov.classList.add('is-paused');
+
+    const slug = mode === 'cat' && catId ? `-${catId}` : '';
+    _lastShareFilename = `mediary-rewatch-${_rwState.year}${slug}.png`;
+
+    const { blob, dataUrl } = await generarImagenRewatchCanvas_(mode, catId);
+    _lastShareBlob = blob;
+    _lastShareUrl = dataUrl;
+
+    const existing = document.getElementById('rw-share-modal-overlay');
+    if (existing) existing.remove();
+
+    const canNativeFileShare = (() => {
+      try {
+        if (!blob || !navigator.canShare) return false;
+        const testFile = new File([blob], _lastShareFilename, { type: 'image/png' });
+        return navigator.canShare({ files: [testFile] });
+      } catch (_) {
+        return false;
+      }
+    })();
+
+    const modal = document.createElement('div');
+    modal.id = 'rw-share-modal-overlay';
+    modal.className = 'rw-share-modal-overlay';
+    modal.onclick = (e) => { if (e.target === modal) cerrarModalShareRewatch_(); };
+    modal.innerHTML = `
+      <div class="rw-share-modal-box">
+        <div class="rw-share-modal-head">
+          <h3 class="rw-share-modal-title">${l === 'en' ? 'Share Rewatch' : 'Compartir Rewatch'}</h3>
+          <button type="button" class="rewatch-close-btn" onclick="cerrarModalShareRewatch_()" aria-label="${l === 'en' ? 'Close' : 'Cerrar'}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="rw-share-preview-wrap">
+          <img class="rw-share-preview-img" src="${dataUrl}" alt="Mediary Rewatch ${_rwState.year}">
+        </div>
+        <div class="rw-share-modal-actions">
+          <button type="button" class="btn-modal-cancel" onclick="descargarImagenRewatch_()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+            <span>${l === 'en' ? 'Download' : 'Descargar'}</span>
+          </button>
+          ${canNativeFileShare ? `
+            <button type="button" class="btn-modal-save" onclick="enviarImagenNativaRewatch_()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186 9.566-5.314m-9.566 7.5 9.566 5.314m0 0a2.25 2.25 0 1 0 3.935 2.186 2.25 2.25 0 0 0-3.935-2.186Zm0-12.814a2.25 2.25 0 1 0 3.933-2.185 2.25 2.25 0 0 0-3.933 2.185Z"/></svg>
+              <span>${l === 'en' ? 'Share' : 'Compartir'}</span>
+            </button>
+          ` : ''}
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+  }
+  window.compartirImagenRewatch = compartirImagenRewatch;
+
+  function compartirMediaryRewatch(ev) {
+    compartirImagenRewatch('final', '', ev);
   }
   window.compartirMediaryRewatch = compartirMediaryRewatch;
 
@@ -1415,6 +1804,8 @@
     }
     const overlay = document.getElementById('rewatch-overlay');
     if (overlay) overlay.style.display = 'none';
+    const shareM = document.getElementById('rw-share-modal-overlay');
+    if (shareM) shareM.remove();
     document.body.style.overflow = '';
     window.removeEventListener('keydown', onRewatchKeydown_);
   }
