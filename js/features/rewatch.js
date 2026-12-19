@@ -183,8 +183,8 @@
       labelEs: 'Discos',
       labelEn: 'Albums',
       copyEs: {
-        countSingle: 'Escuchaste 1 disco completo este año.',
-        countPlural: (n) => `Sonaron ${n} discos completos en tu año.`,
+        countSingle: 'Escuchaste 1 disco este año.',
+        countPlural: (n) => `Sonaron ${n} discos en tu año.`,
         rewatchZero: 'Un año de puro descubrimiento musical.',
         rewatchOne: 'Y volviste a poner 1 disco en bucle.',
         rewatchPlural: (r) => `Y repetiste ${r} discos que ya conocías.`,
@@ -195,8 +195,8 @@
         summaryHeadline: 'Tu resumen sonoro'
       },
       copyEn: {
-        countSingle: 'You spun 1 full album this year.',
-        countPlural: (n) => `You played ${n} full albums this year.`,
+        countSingle: 'You spun 1 album this year.',
+        countPlural: (n) => `You played ${n} albums this year.`,
         rewatchZero: 'Pure musical discovery all year long.',
         rewatchOne: 'And you spun 1 old favorite again.',
         rewatchPlural: (r) => `And you revisited ${r} albums.`,
@@ -462,19 +462,59 @@
     });
   }
 
-  function matchesConfig_(r, cfg) {
-    if (!r || r.categoria !== cfg.cat) return false;
-    const sub = String(r.subcategoria || '');
-    if (cfg.id === 'peliculas') return sub !== 'Cortometrajes';
-    if (cfg.id === 'cortos') return sub === 'Cortometrajes';
-    if (cfg.id === 'documentales') return sub !== 'Series Documentales';
-    if (cfg.id === 'docuseries') return sub === 'Series Documentales';
-    if (cfg.id === 'temporadas') {
-      return sub === 'Temporadas' || sub.includes('Temporada') || /\[S\d+\]/i.test(r.titulo || '') || !sub;
+  function normStr_(s) {
+    return String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
+
+  function getItemHoursMediary_(r) {
+    if (!r) return 0;
+    if (typeof extraerHorasRegistro === 'function') {
+      const h = Number(extraerHorasRegistro(r));
+      return Number.isFinite(h) && h > 0 ? h : 0;
     }
-    if (cfg.id === 'discos') return !sub || sub === 'Discos' || sub === 'Álbumes';
-    if (cfg.id === 'juegos') return !sub || sub === 'Videojuegos';
-    return sub === cfg.sub;
+    const raw = parseFloat(String(r.horas || '').replace(',', '.'));
+    return Number.isFinite(raw) && raw > 0 ? raw : 0;
+  }
+
+  function fmtHoursShort_(h) {
+    const num = Number(h) || 0;
+    if (num <= 0) return '';
+    if (typeof formatearDuracionHm === 'function') {
+      return formatearDuracionHm(num, true);
+    }
+    const mins = Math.round(num * 60);
+    const hh = Math.floor(mins / 60);
+    const mm = mins % 60;
+    return mm > 0 ? `${hh}h${String(mm).padStart(2, '0')}m` : `${hh}h`;
+  }
+
+  function matchesConfig_(r, cfg) {
+    if (!r) return false;
+    const catN = normStr_(r.categoria);
+    const subN = normStr_(r.subcategoria);
+    if (catN !== normStr_(cfg.cat)) return false;
+
+    if (cfg.id === 'peliculas') return !subN.includes('corto');
+    if (cfg.id === 'cortos') return subN.includes('corto');
+    if (cfg.id === 'documentales') return !subN.includes('serie') && !subN.includes('docuserie');
+    if (cfg.id === 'docuseries') return subN.includes('serie') || subN.includes('docuserie');
+    if (cfg.id === 'temporadas') {
+      return !subN || subN.includes('temporada') || subN.includes('serie') || subN.includes('rewatch') || /\[S\d+\]/i.test(r.titulo || '');
+    }
+    if (cfg.id === 'discos') {
+      return !subN || subN.includes('disco') || subN.includes('album') || subN.includes('rewatch') || subN.includes('ep');
+    }
+    if (cfg.id === 'juegos') {
+      return !subN.includes('to play') && !subN.includes('wishlist');
+    }
+    if (cfg.id === 'libros') return subN.includes('libro') && !subN.includes('to read');
+    if (cfg.id === 'comics') return subN.includes('comic') && !subN.includes('to read');
+    if (cfg.id === 'mangas') return subN.includes('manga') && !subN.includes('to read');
+    return subN === normStr_(cfg.sub);
   }
 
   function buildRewatchData_(year) {
@@ -487,6 +527,8 @@
 
     const activeCats = [];
     let grandTotal = 0;
+    let grandRatedSum = 0;
+    let grandRatedCount = 0;
 
     getOrderedConfigs_().forEach(cfg => {
       const items = regs.filter(r => {
@@ -495,13 +537,21 @@
         return matchesConfig_(r, cfg);
       });
 
-      if (!items.length) return;
+      if (items.length < 2) return;
 
       grandTotal += items.length;
       const rewatches = items.filter(isRewatchRecord_).length;
       const rated = items.filter(r => Number(r.calificacion) > 0);
       const avgRating = rated.length
         ? (rated.reduce((acc, r) => acc + Number(r.calificacion), 0) / rated.length)
+        : 0;
+      rated.forEach(r => {
+        grandRatedSum += Number(r.calificacion);
+        grandRatedCount++;
+      });
+
+      const totalHours = cfg.id === 'juegos'
+        ? items.reduce((acc, r) => acc + getItemHoursMediary_(r), 0)
         : 0;
 
       const newItems = items.filter(r => !isRewatchRecord_(r));
@@ -536,6 +586,7 @@
         newItemsCount: newItems.length,
         total: items.length,
         rewatches,
+        totalHours,
         avgRating,
         hasRatings: rated.length > 0,
         goal: goalTarget > 0 ? goalTarget : 0,
@@ -550,7 +601,8 @@
       activeCats.push(catObj);
     });
 
-    return { year, grandTotal, activeCats };
+    const grandAvgRating = grandRatedCount > 0 ? (grandRatedSum / grandRatedCount) : 0;
+    return { year, grandTotal, grandAvgRating, hasGrandRatings: grandRatedCount > 0, activeCats };
   }
 
   function buildSlides_(data) {
@@ -649,6 +701,7 @@
     }
 
     if (slide.type === 'final') {
+      const grandAvgStr = data.hasGrandRatings ? data.grandAvgRating.toFixed(1) : '—';
       const rows = data.activeCats.map(c => {
         const lbl = l === 'en' ? c.cfg.labelEn : c.cfg.labelEs;
         const favTitle = c.favorite ? (c.favorite.titulo || '—') : '—';
@@ -659,7 +712,10 @@
               <div class="rw-final-cat">${esc_(lbl)}</div>
               <div class="rw-final-fav">${esc_(favTitle)}</div>
             </div>
-            <div class="rw-final-count">${c.total}</div>
+            <div class="rw-final-total-col">
+              <div class="rw-final-count">${c.total}</div>
+              <div class="rw-final-count-lbl">${l === 'en' ? 'total' : 'total'}</div>
+            </div>
           </div>
         `;
       }).join('');
@@ -667,8 +723,20 @@
       return `
         <div class="rw-eyebrow rw-stagger-1">Mediary Rewatch ${y}</div>
         <h2 class="rw-headline rw-stagger-1" style="font-size:1.35rem;">${l === 'en' ? 'Your year at a glance' : 'Tu año en un vistazo'}</h2>
+        ${data.activeCats.length ? `
+          <div class="rw-summary-metrics rw-stagger-2" style="grid-template-columns:repeat(2,1fr); max-width:260px;">
+            <div class="rw-metric-item">
+              <div class="rw-metric-val">${data.grandTotal}</div>
+              <div class="rw-metric-lbl">${l === 'en' ? 'Total entries' : 'Total obras'}</div>
+            </div>
+            <div class="rw-metric-item">
+              <div class="rw-metric-val" style="display:inline-flex;align-items:center;gap:4px;color:var(--star-active,#d99b52);">${starIcon_(15)} ${grandAvgStr}</div>
+              <div class="rw-metric-lbl">${l === 'en' ? 'Avg rating' : 'Nota promedio'}</div>
+            </div>
+          </div>
+        ` : ''}
         <div class="rw-final-grid rw-stagger-2">
-          ${rows || `<p class="rw-body">${l === 'en' ? 'Nothing logged yet this year.' : 'Sin registros este año aún.'}</p>`}
+          ${rows || `<p class="rw-body">${l === 'en' ? 'Log at least 2 entries in a category to unlock your recap.' : 'Agrega al menos 2 obras en una categoría para ver tu resumen.'}</p>`}
         </div>
         ${data.activeCats.length ? `
           <button type="button" class="rw-action-btn rw-stagger-3" onclick="compartirMediaryRewatch(event)">
@@ -745,20 +813,26 @@
         `;
       }
 
+      const isJuegos = c.cfg.id === 'juegos';
       const top1 = c.top5[0];
+      const top1Hrs = isJuegos ? fmtHoursShort_(getItemHoursMediary_(top1)) : '';
       const rest = c.top5.slice(1, 5);
       const top1Poster = top1 && top1.poster
         ? `<img src="${esc_(typeof optimizarUrlPoster === 'function' ? optimizarUrlPoster(top1.poster, 'thumb') : top1.poster)}" alt="${esc_(top1.titulo || '')}">`
         : `<div class="rw-top1-poster-fallback">${esc_(top1?.titulo || '—')}</div>`;
 
-      const restHtml = rest.map((it, idx) => `
-        <div class="rw-top5-row">
-          <div class="rw-top5-rank">${idx + 2}</div>
-          ${posterThumb_(it, 'rw-top5-thumb')}
-          <div class="rw-top5-name">${esc_(it.titulo || '—')}</div>
-          ${Number(it.calificacion) > 0 ? `<div class="rw-top5-score">${starIcon_(11)} ${Number(it.calificacion).toFixed(1)}</div>` : ''}
-        </div>
-      `).join('');
+      const restHtml = rest.map((it, idx) => {
+        const hrsStr = isJuegos ? fmtHoursShort_(getItemHoursMediary_(it)) : '';
+        return `
+          <div class="rw-top5-row">
+            <div class="rw-top5-rank">${idx + 2}</div>
+            ${posterThumb_(it, 'rw-top5-thumb')}
+            <div class="rw-top5-name">${esc_(it.titulo || '—')}</div>
+            ${hrsStr ? `<span class="rw-top5-hrs">${hrsStr}</span>` : ''}
+            ${Number(it.calificacion) > 0 ? `<div class="rw-top5-score">${starIcon_(11)} ${Number(it.calificacion).toFixed(1)}</div>` : ''}
+          </div>
+        `;
+      }).join('');
 
       return `
         <div class="rw-eyebrow rw-stagger-1">${esc_(lbl)} · Top ${c.top5.length}</div>
@@ -767,7 +841,10 @@
           <div class="rw-top1-spotlight rw-stagger-2">
             <div class="rw-top1-poster">${top1Poster}</div>
             <div class="rw-top1-title">#1 ${esc_(top1.titulo || '')}</div>
-            ${Number(top1.calificacion) > 0 ? `<div class="rw-rating-inline">${starIcon_(14)} <span>${Number(top1.calificacion).toFixed(1)}</span></div>` : ''}
+            <div style="display:inline-flex;align-items:center;gap:10px;">
+              ${Number(top1.calificacion) > 0 ? `<div class="rw-rating-inline">${starIcon_(14)} <span>${Number(top1.calificacion).toFixed(1)}</span></div>` : ''}
+              ${top1Hrs ? `<span class="rw-top5-hrs" style="font-size:0.82rem;">${top1Hrs}</span>` : ''}
+            </div>
             ${c.hasTie ? `<button type="button" class="rw-change-pick-btn rw-interactive" onclick="cambiarDesempateRewatch('${c.cfg.id}', event)">${l === 'en' ? 'Change tie-break pick' : 'Cambiar favorito del empate'}</button>` : ''}
           </div>
         ` : ''}
@@ -778,23 +855,37 @@
     if (slide.type === 'cat_summary') {
       const avgStr = c.hasRatings ? c.avgRating.toFixed(1) : '—';
       const goalStr = c.goal > 0 ? `${c.total}/${c.goal}` : '—';
-      const topRows = c.top5.map((it, idx) => `
-        <div class="rw-top5-row">
-          <div class="rw-top5-rank">${idx + 1}</div>
-          ${posterThumb_(it, 'rw-top5-thumb')}
-          <div class="rw-top5-name">${esc_(it.titulo || '—')}</div>
-          ${Number(it.calificacion) > 0 ? `<div class="rw-top5-score">${starIcon_(11)} ${Number(it.calificacion).toFixed(1)}</div>` : ''}
-        </div>
-      `).join('');
+      const isJuegos = c.cfg.id === 'juegos';
+      const totalHrsStr = isJuegos ? (fmtHoursShort_(c.totalHours) || '0h') : '';
+      const gridCols = isJuegos ? 'repeat(4, 1fr)' : 'repeat(3, 1fr)';
+
+      const topRows = c.top5.map((it, idx) => {
+        const hrsStr = isJuegos ? fmtHoursShort_(getItemHoursMediary_(it)) : '';
+        return `
+          <div class="rw-top5-row">
+            <div class="rw-top5-rank">${idx + 1}</div>
+            ${posterThumb_(it, 'rw-top5-thumb')}
+            <div class="rw-top5-name">${esc_(it.titulo || '—')}</div>
+            ${hrsStr ? `<span class="rw-top5-hrs">${hrsStr}</span>` : ''}
+            ${Number(it.calificacion) > 0 ? `<div class="rw-top5-score">${starIcon_(11)} ${Number(it.calificacion).toFixed(1)}</div>` : ''}
+          </div>
+        `;
+      }).join('');
 
       return `
         <div class="rw-eyebrow rw-stagger-1">${esc_(lbl)} · ${l === 'en' ? 'Summary' : 'Resumen'}</div>
         <h2 class="rw-headline rw-stagger-1" style="font-size:1.3rem;">${esc_(copy.summaryHeadline)}</h2>
-        <div class="rw-summary-metrics rw-stagger-2">
+        <div class="rw-summary-metrics rw-stagger-2" style="grid-template-columns:${gridCols};">
           <div class="rw-metric-item">
             <div class="rw-metric-val">${c.total}</div>
             <div class="rw-metric-lbl">${l === 'en' ? 'Total' : 'Total'}</div>
           </div>
+          ${isJuegos ? `
+            <div class="rw-metric-item">
+              <div class="rw-metric-val" style="font-size:1.18rem;">${totalHrsStr}</div>
+              <div class="rw-metric-lbl">${l === 'en' ? 'Hours' : 'Horas'}</div>
+            </div>
+          ` : ''}
           <div class="rw-metric-item">
             <div class="rw-metric-val">${avgStr}</div>
             <div class="rw-metric-lbl">${l === 'en' ? 'Avg' : 'Promedio'}</div>

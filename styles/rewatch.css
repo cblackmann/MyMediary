@@ -769,11 +769,38 @@
   text-overflow: ellipsis;
 }
 
+.rw-final-total-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  line-height: 1;
+  flex-shrink: 0;
+  min-width: 38px;
+}
+
 .rw-final-count {
   font-family: 'Newsreader', Georgia, serif;
-  font-size: 1.3rem;
+  font-size: 1.35rem;
   font-weight: 700;
-  color: var(--text);
+  color: var(--rw-row-color, var(--text));
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.rw-final-count-lbl {
+  font-size: 0.6rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.rw-top5-hrs {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
