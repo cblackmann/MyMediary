@@ -361,7 +361,14 @@
     touchStartX: 0,
     touchStartY: 0,
     editingTieCatId: null,
-    catDataMap: {}
+    catDataMap: {},
+    audio: null,
+    audioMuted: false,
+    currentAudioUrl: '',
+    slideTracks: {},
+    trackCache: {},
+    topAlbumTrack: null,
+    soundtrackSession: 0
   };
 
   function getLang_() {
@@ -497,13 +504,10 @@
         ? (rated.reduce((acc, r) => acc + Number(r.calificacion), 0) / rated.length)
         : 0;
 
-      const sorted = [...items].sort((a, b) => {
-        const diff = (Number(b.calificacion) || 0) - (Number(a.calificacion) || 0);
-        if (diff !== 0) return diff;
-        return (isRewatchRecord_(b) ? 1 : 0) - (isRewatchRecord_(a) ? 1 : 0);
-      });
+      const newItems = items.filter(r => !isRewatchRecord_(r));
+      const sorted = [...newItems].sort((a, b) => (Number(b.calificacion) || 0) - (Number(a.calificacion) || 0));
 
-      const maxRating = Number(sorted[0]?.calificacion) || 0;
+      const maxRating = sorted.length ? (Number(sorted[0]?.calificacion) || 0) : 0;
       const tiedTop = maxRating > 0
         ? sorted.filter(r => (Number(r.calificacion) || 0) === maxRating)
         : [];
@@ -529,6 +533,7 @@
       const catObj = {
         cfg,
         items,
+        newItemsCount: newItems.length,
         total: items.length,
         rewatches,
         avgRating,
@@ -732,6 +737,14 @@
         `;
       }
 
+      if (!c.top5.length) {
+        return `
+          <div class="rw-eyebrow rw-stagger-1">${esc_(lbl)}</div>
+          <h2 class="rw-headline rw-stagger-2">${l === 'en' ? 'Only rewatches here this year' : 'Solo registraste rewatches en esta categoría'}</h2>
+          <p class="rw-body rw-stagger-3">${l === 'en' ? 'Top lists only include first-time discoveries.' : 'Los tops solo consideran productos nuevos.'}</p>
+        `;
+      }
+
       const top1 = c.top5[0];
       const rest = c.top5.slice(1, 5);
       const top1Poster = top1 && top1.poster
@@ -812,6 +825,237 @@
     return c.hasTie && (!c.chosenPickId || _rwState.editingTieCatId === c.cfg.id);
   }
 
+  function normTrackKey_(title, artist) {
+    return `${String(title || '').toLowerCase().trim()}__${String(artist || '').toLowerCase().trim()}`;
+  }
+
+  function obtenerDiscosDelAnio_(year) {
+    const regs = (typeof estado !== 'undefined' && estado && Array.isArray(estado.registros)) ? estado.registros : [];
+    const discos = regs.filter(r => {
+      if (!r || r.categoria !== 'Musica') return false;
+      const sub = String(r.subcategoria || '');
+      if (sub && sub !== 'Discos' && sub !== 'Álbumes') return false;
+      const d = getRecordDate_(r);
+      return d && d.getFullYear() === year;
+    });
+
+    const tiePicks = loadTiePicks_(year);
+    const pickId = tiePicks.discos || null;
+
+    const newDiscos = discos.filter(r => !isRewatchRecord_(r));
+    const orderedSource = newDiscos.length ? [...newDiscos] : [...discos];
+    orderedSource.sort((a, b) => {
+      if (pickId && String(a.id) === String(pickId)) return -1;
+      if (pickId && String(b.id) === String(pickId)) return 1;
+      return (Number(b.calificacion) || 0) - (Number(a.calificacion) || 0);
+    });
+
+    const seen = new Set();
+    const result = [];
+    orderedSource.concat(discos).forEach(r => {
+      const k = `${String(r.titulo || '').toLowerCase().trim()}__${String(r.creador || r.artista || '').toLowerCase().trim()}`;
+      if (!r.titulo || seen.has(k)) return;
+      seen.add(k);
+      result.push(r);
+    });
+    return result;
+  }
+
+  async function fetchAlbumTracksItunes_(albumRec) {
+    const title = String(albumRec?.titulo || '').trim();
+    const artist = String(albumRec?.creador || albumRec?.artista || '').replace(/\s*\(.*?\)\s*/g, '').trim();
+    if (!title) return [];
+    const cacheKey = `${title.toLowerCase()}__${artist.toLowerCase()}`;
+    if (_rwState.trackCache[cacheKey]) return _rwState.trackCache[cacheKey];
+
+    try {
+      const term = artist ? `${title} ${artist}` : title;
+      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&limit=10`;
+      const resp = await fetch(url);
+      if (!resp.ok) {
+        _rwState.trackCache[cacheKey] = [];
+        return [];
+      }
+      const json = await resp.json();
+      const raw = Array.isArray(json?.results) ? json.results : [];
+      const tLow = title.toLowerCase();
+      const aLow = artist.toLowerCase();
+
+      const withPreview = raw.filter(it => it && it.previewUrl && it.trackName);
+      const exactAlbum = withPreview.filter(it => {
+        const col = String(it.collectionName || '').toLowerCase();
+        const art = String(it.artistName || '').toLowerCase();
+        return col.includes(tLow) || (aLow && art.includes(aLow) && col.split('(')[0].trim() === tLow.split('(')[0].trim());
+      });
+      const exactArtist = aLow ? withPreview.filter(it => String(it.artistName || '').toLowerCase().includes(aLow)) : [];
+      const chosen = exactAlbum.length ? exactAlbum : (exactArtist.length ? exactArtist : withPreview);
+
+      const mapped = chosen.map(it => ({
+        trackName: it.trackName || '',
+        artistName: it.artistName || artist || '',
+        albumName: it.collectionName || title,
+        previewUrl: it.previewUrl || ''
+      }));
+      _rwState.trackCache[cacheKey] = mapped;
+      return mapped;
+    } catch (_) {
+      _rwState.trackCache[cacheKey] = [];
+      return [];
+    }
+  }
+
+  async function prepararSoundtrackRewatch_(year, slides, sessionId) {
+    const discos = obtenerDiscosDelAnio_(year);
+    if (!discos.length) return;
+
+    const topAlbum = discos[0];
+    const usedUrls = new Set();
+    const usedKeys = new Set();
+    const slideTracks = {};
+
+    // 1. La canción más popular del disco mejor calificado va en la storie final
+    const topTracks = await fetchAlbumTracksItunes_(topAlbum);
+    if (sessionId !== _rwState.soundtrackSession || !_rwState.open) return;
+
+    let finalTrack = null;
+    if (topTracks.length) {
+      finalTrack = topTracks[0];
+      usedUrls.add(finalTrack.previewUrl);
+      usedKeys.add(normTrackKey_(finalTrack.trackName, finalTrack.artistName));
+      _rwState.topAlbumTrack = finalTrack;
+    }
+
+    const finalIdx = slides.findIndex(s => s.type === 'final');
+    if (finalIdx !== -1 && finalTrack) {
+      slideTracks[finalIdx] = finalTrack;
+    }
+
+    // 2. Pool de canciones distintas de todos los discos escuchados en el año
+    const pool = [];
+    const addUniqueToPool = (tr) => {
+      if (!tr || !tr.previewUrl) return;
+      const k = normTrackKey_(tr.trackName, tr.artistName);
+      if (usedUrls.has(tr.previewUrl) || usedKeys.has(k)) return;
+      usedUrls.add(tr.previewUrl);
+      usedKeys.add(k);
+      pool.push(tr);
+    };
+
+    // Agregar otras canciones del disco top (evitando repetir la de la storie final)
+    topTracks.slice(1).forEach(addUniqueToPool);
+
+    // Recorrer el resto de discos del año hasta cubrir todas las stories
+    const otherAlbums = discos.slice(1, 20);
+    for (let i = 0; i < otherAlbums.length && pool.length < slides.length; i++) {
+      const trs = await fetchAlbumTracksItunes_(otherAlbums[i]);
+      if (sessionId !== _rwState.soundtrackSession || !_rwState.open) return;
+      if (trs.length) {
+        // Primero el hit principal de cada disco para mayor variedad
+        addUniqueToPool(trs[0]);
+      }
+    }
+
+    // Si aún faltan pistas para cubrir todas las stories, tomar canciones adicionales de los discos ya cacheados
+    if (pool.length < slides.length) {
+      for (let i = 0; i < otherAlbums.length && pool.length < slides.length; i++) {
+        const key = `${String(otherAlbums[i].titulo || '').toLowerCase().trim()}__${String(otherAlbums[i].creador || otherAlbums[i].artista || '').replace(/\s*\(.*?\)\s*/g, '').toLowerCase().trim()}`;
+        const trs = _rwState.trackCache[key] || [];
+        trs.slice(1).forEach(tr => {
+          if (pool.length < slides.length) addUniqueToPool(tr);
+        });
+      }
+    }
+
+    let pIdx = 0;
+    slides.forEach((s, idx) => {
+      if (idx === finalIdx && finalTrack) return;
+      if (pool[pIdx]) {
+        slideTracks[idx] = pool[pIdx++];
+      }
+    });
+
+    _rwState.slideTracks = slideTracks;
+    if (_rwState.open && sessionId === _rwState.soundtrackSession) {
+      reproducirAudioSlideActual_();
+    }
+  }
+
+  function detenerAudioRewatch_() {
+    if (_rwState.audio) {
+      try { _rwState.audio.pause(); } catch (_) {}
+      _rwState.audio = null;
+    }
+    _rwState.currentAudioUrl = '';
+    actualizarBarraAudioUI_(null, false);
+  }
+
+  function actualizarBarraAudioUI_(track, playing) {
+    const btn = document.getElementById('rewatch-audio-btn');
+    if (!btn) return;
+    if (!track) {
+      btn.style.display = 'none';
+      return;
+    }
+    btn.style.display = 'inline-flex';
+    btn.classList.toggle('is-playing', !!playing && !_rwState.audioMuted);
+    const lbl = btn.querySelector('.rw-audio-track-label');
+    if (lbl) {
+      lbl.textContent = `${track.trackName} · ${track.artistName}`;
+    }
+  }
+
+  function reproducirAudioSlideActual_() {
+    if (!_rwState.open) return;
+    const track = _rwState.slideTracks[_rwState.index] || null;
+    if (!track || !track.previewUrl) {
+      detenerAudioRewatch_();
+      return;
+    }
+
+    if (_rwState.audioMuted || _rwState.paused) {
+      if (_rwState.audio) {
+        try { _rwState.audio.pause(); } catch (_) {}
+      }
+      actualizarBarraAudioUI_(track, false);
+      return;
+    }
+
+    if (_rwState.currentAudioUrl === track.previewUrl && _rwState.audio) {
+      _rwState.audio.play().catch(() => {});
+      actualizarBarraAudioUI_(track, true);
+      return;
+    }
+
+    if (_rwState.audio) {
+      try { _rwState.audio.pause(); } catch (_) {}
+    }
+
+    const audio = new Audio(track.previewUrl);
+    audio.volume = 0.72;
+    audio.loop = true;
+    _rwState.audio = audio;
+    _rwState.currentAudioUrl = track.previewUrl;
+    actualizarBarraAudioUI_(track, true);
+    audio.play().catch(() => {
+      actualizarBarraAudioUI_(track, false);
+    });
+  }
+
+  function toggleAudioRewatch(ev) {
+    if (ev) ev.stopPropagation();
+    _rwState.audioMuted = !_rwState.audioMuted;
+    const track = _rwState.slideTracks[_rwState.index] || null;
+    if (_rwState.audioMuted) {
+      if (_rwState.audio) {
+        try { _rwState.audio.pause(); } catch (_) {}
+      }
+      actualizarBarraAudioUI_(track, false);
+    } else {
+      reproducirAudioSlideActual_();
+    }
+  }
+  window.toggleAudioRewatch = toggleAudioRewatch;
+
   function renderCurrentSlide_() {
     const overlay = document.getElementById('rewatch-overlay');
     if (!overlay || !_rwState.open) return;
@@ -842,6 +1086,8 @@
       wrap.innerHTML = `<div class="rewatch-slide dir-${_rwState.dir}">${renderSlideHtml_(slide, data)}</div>`;
       wrap.scrollTop = 0;
     }
+
+    reproducirAudioSlideActual_();
 
     clearTimer_();
     const waitPick = isSlideWaitingForPick_(slide);
@@ -884,6 +1130,10 @@
     if (ev) ev.stopPropagation();
     saveTiePick_(_rwState.year, catId, regId);
     _rwState.editingTieCatId = null;
+    if (catId === 'discos') {
+      _rwState.soundtrackSession++;
+      prepararSoundtrackRewatch_(_rwState.year, _rwState.slides, _rwState.soundtrackSession);
+    }
     renderCurrentSlide_();
   }
   window.seleccionarEmpateRewatch = seleccionarEmpateRewatch;
@@ -945,9 +1195,15 @@
               <strong>Mediary Rewatch</strong>
               <span id="rewatch-header-year"></span>
             </div>
-            <button type="button" class="rewatch-close-btn" onclick="cerrarMediaryRewatch()" aria-label="Cerrar">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:22px;height:22px;"><path d="M18 6 6 18M6 6l12 12"/></svg>
-            </button>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <button type="button" id="rewatch-audio-btn" class="rw-audio-bar" onclick="toggleAudioRewatch(event)" style="display:none;" aria-label="Audio">
+                <span class="rw-audio-bars-anim"><i></i><i></i><i></i></span>
+                <span class="rw-audio-track-label"></span>
+              </button>
+              <button type="button" class="rewatch-close-btn" onclick="cerrarMediaryRewatch()" aria-label="Cerrar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:22px;height:22px;"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
           </div>
         </div>
         <div class="rewatch-tap-zones">
@@ -972,6 +1228,9 @@
         _rwState.paused = true;
         overlay.classList.add('is-paused');
         clearTimer_();
+        if (_rwState.audio) {
+          try { _rwState.audio.pause(); } catch (_) {}
+        }
       }, 220);
     }, { passive: true });
 
@@ -1003,6 +1262,10 @@
   }
 
   function abrirMediaryRewatch(customYear) {
+    if (typeof _audioMuestraCancionFav !== 'undefined' && _audioMuestraCancionFav) {
+      try { _audioMuestraCancionFav.pause(); } catch (_) {}
+    }
+
     const avail = getRewatchAvailability_();
     const year = customYear || avail.year || new Date().getFullYear();
     const data = buildRewatchData_(year);
@@ -1012,8 +1275,11 @@
     _rwState.index = 0;
     _rwState.dir = 'next';
     _rwState.paused = false;
+    _rwState.audioMuted = false;
     _rwState.editingTieCatId = null;
+    _rwState.slideTracks = {};
     _rwState.open = true;
+    _rwState.soundtrackSession++;
 
     const overlay = ensureOverlay_();
     const yEl = overlay.querySelector('#rewatch-header-year');
@@ -1023,12 +1289,15 @@
 
     window.addEventListener('keydown', onRewatchKeydown_);
     renderCurrentSlide_();
+    prepararSoundtrackRewatch_(year, _rwState.slides, _rwState.soundtrackSession);
   }
   window.abrirMediaryRewatch = abrirMediaryRewatch;
 
   function cerrarMediaryRewatch() {
     _rwState.open = false;
+    _rwState.soundtrackSession++;
     clearTimer_();
+    detenerAudioRewatch_();
     if (_rwState.holdTimer) {
       clearTimeout(_rwState.holdTimer);
       _rwState.holdTimer = null;

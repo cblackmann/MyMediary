@@ -10,27 +10,22 @@
 .btn-header-rewatch {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--accent) 22%, var(--card)) 0%,
-    color-mix(in srgb, var(--cat-color-musica, var(--accent)) 18%, var(--card)) 100%
-  );
+  gap: 4px;
+  padding: 2px 4px;
+  border-radius: 0;
+  border: none;
+  background: transparent;
   color: var(--text);
   cursor: pointer;
-  transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-  box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 22%, transparent);
+  transition: transform 0.18s ease, opacity 0.2s ease;
+  box-shadow: none;
   text-decoration: none;
   flex-shrink: 0;
 }
 
 .btn-header-rewatch:hover {
-  transform: translateY(-1px) scale(1.03);
-  border-color: var(--accent);
-  box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 32%, transparent);
+  transform: translateY(-1px) scale(1.04);
+  opacity: 0.92;
 }
 
 .btn-header-rewatch:active {
@@ -377,33 +372,91 @@
 }
 
 .rw-cat-icon-badge {
-  width: 52px;
-  height: 52px;
-  border-radius: 4px;
+  width: auto;
+  height: auto;
+  border-radius: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: var(--rw-accent, var(--accent));
-  background: color-mix(in srgb, var(--rw-accent, var(--accent)) 14%, var(--card));
-  border: 1px solid color-mix(in srgb, var(--rw-accent, var(--accent)) 35%, transparent);
+  background: transparent;
+  border: none;
 }
 
 .rw-cat-icon-badge svg {
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
 }
 
 .rw-rewatch-line {
-  font-size: 0.92rem;
-  font-weight: 600;
-  color: var(--text);
-  padding: 6px 12px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--rw-accent, var(--accent)) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--rw-accent, var(--accent)) 28%, transparent);
+  font-size: 0.94rem;
+  font-weight: 500;
+  color: var(--muted);
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  max-width: 320px;
+  line-height: 1.4;
+}
+
+/* Barra mínima de muestra musical (sin tarjeta) */
+.rw-audio-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+  background: transparent;
+  border: none;
+  padding: 2px 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  max-width: 210px;
+  transition: color 0.15s ease;
+}
+
+.rw-audio-bar:hover {
+  color: var(--text);
+}
+
+.rw-audio-bar.is-playing {
+  color: var(--text);
+}
+
+.rw-audio-track-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rw-audio-bars-anim {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 10px;
+  flex-shrink: 0;
+}
+
+.rw-audio-bars-anim i {
+  display: block;
+  width: 2px;
+  height: 4px;
+  background: currentColor;
+  border-radius: 1px;
+}
+
+.rw-audio-bar.is-playing .rw-audio-bars-anim i:nth-child(1) { animation: rwEq 0.7s ease-in-out infinite alternate; }
+.rw-audio-bar.is-playing .rw-audio-bars-anim i:nth-child(2) { animation: rwEq 0.55s ease-in-out 0.15s infinite alternate; }
+.rw-audio-bar.is-playing .rw-audio-bars-anim i:nth-child(3) { animation: rwEq 0.65s ease-in-out 0.3s infinite alternate; }
+
+@keyframes rwEq {
+  from { height: 3px; }
+  to { height: 10px; }
 }
 
 /* Barra de meta */
@@ -417,16 +470,16 @@
 
 .rw-goal-bar-track {
   width: 100%;
-  height: 8px;
+  height: 6px;
   background: color-mix(in srgb, var(--text) 14%, transparent);
-  border-radius: 4px;
+  border-radius: 3px;
   overflow: hidden;
 }
 
 .rw-goal-bar-fill {
   height: 100%;
   background: var(--rw-accent, var(--accent));
-  border-radius: 4px;
+  border-radius: 3px;
   transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -453,9 +506,9 @@
   height: 162px;
   border-radius: 4px;
   overflow: hidden;
-  border: 1.5px solid var(--rw-accent, var(--accent));
-  background: var(--card);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  border: none;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -498,7 +551,7 @@
   max-width: 330px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   text-align: left;
 }
 
@@ -507,7 +560,7 @@
   align-items: center;
   gap: 10px;
   padding: 6px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
 }
 
 .rw-top5-row:last-child {
@@ -529,8 +582,8 @@
   height: 40px;
   border-radius: 3px;
   object-fit: cover;
-  background: var(--card);
-  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  border: none;
   flex-shrink: 0;
 }
 
@@ -556,14 +609,14 @@
   flex-shrink: 0;
 }
 
-/* Tie-breaker interactivo */
+/* Tie-breaker interactivo (sin tarjetas) */
 .rw-tie-grid {
   width: 100%;
   max-width: 340px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 10px;
-  margin-top: 4px;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 12px;
+  margin-top: 6px;
 }
 
 .rw-tie-card {
@@ -571,31 +624,31 @@
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  padding: 8px;
-  border-radius: 4px;
-  border: 1px solid var(--border);
-  background: color-mix(in srgb, var(--card) 85%, transparent);
+  padding: 4px;
+  border-radius: 0;
+  border: none;
+  background: transparent;
   color: var(--text);
   cursor: pointer;
-  transition: transform 0.16s ease, border-color 0.16s ease;
+  transition: transform 0.16s ease, opacity 0.16s ease;
   font-family: inherit;
 }
 
 .rw-tie-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--rw-accent, var(--accent));
+  transform: translateY(-2px) scale(1.03);
 }
 
 .rw-tie-card img {
-  width: 68px;
-  height: 98px;
+  width: 78px;
+  height: 112px;
   object-fit: cover;
-  border-radius: 3px;
-  background: var(--bg);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }
 
 .rw-tie-card span {
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   font-weight: 600;
   line-height: 1.2;
   display: -webkit-box;
@@ -628,8 +681,8 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   padding: 10px 0;
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
+  border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
 }
 
 .rw-metric-item {
@@ -656,13 +709,13 @@
   color: var(--muted);
 }
 
-/* Resumen final */
+/* Resumen final (lista limpia sin tarjetas) */
 .rw-final-grid {
   width: 100%;
   max-width: 360px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
   text-align: left;
   max-height: 54vh;
   overflow-y: auto;
@@ -672,11 +725,16 @@
 .rw-final-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: 4px;
-  border: 1px solid var(--border);
-  background: linear-gradient(155deg, color-mix(in srgb, var(--rw-row-color, var(--accent)) 12%, var(--card)) 0%, var(--card) 100%);
+  gap: 12px;
+  padding: 9px 0;
+  border-radius: 0;
+  border: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  background: transparent;
+}
+
+.rw-final-row:last-child {
+  border-bottom: none;
 }
 
 .rw-final-poster {
@@ -684,8 +742,8 @@
   height: 48px;
   border-radius: 3px;
   object-fit: cover;
-  background: var(--bg);
-  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  border: none;
   flex-shrink: 0;
 }
 
@@ -703,7 +761,7 @@
 }
 
 .rw-final-fav {
-  font-size: 0.86rem;
+  font-size: 0.88rem;
   font-weight: 700;
   color: var(--text);
   white-space: nowrap;
@@ -713,7 +771,7 @@
 
 .rw-final-count {
   font-family: 'Newsreader', Georgia, serif;
-  font-size: 1.25rem;
+  font-size: 1.3rem;
   font-weight: 700;
   color: var(--text);
   font-variant-numeric: tabular-nums;
