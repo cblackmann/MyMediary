@@ -389,7 +389,7 @@
     const d = now.getDate();
     const y = now.getFullYear();
     if (m === 11 && d >= 15) return { disponible: true, year: y };
-    if (m === 0 && d <= 15) return { disponible: true, year: y - 1 };
+    if (m === 0 && d <= 5) return { disponible: true, year: y - 1 };
     return { disponible: false, year: y };
   }
 
