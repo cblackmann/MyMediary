@@ -356,6 +356,7 @@
     index: 0,
     dir: 'next',
     timer: null,
+    phaseTimer: null,
     paused: false,
     holdTimer: null,
     touchStartX: 0,
@@ -609,27 +610,24 @@
     const slides = [];
     _rwState.catDataMap = {};
 
-    slides.push({ type: 'intro', dur: 5200, accent: '--accent', accent2: '--cat-color-musica' });
-    slides.push({ type: 'welcome', dur: 5200, accent: '--accent', accent2: '--cat-color-peliculas' });
+    slides.push({
+      type: 'intro_welcome',
+      dur: 7600,
+      phaseDelay: 2500,
+      accent: '--accent',
+      accent2: '--cat-color-musica'
+    });
 
     data.activeCats.forEach(cData => {
       _rwState.catDataMap[cData.cfg.id] = cData;
       slides.push({
-        type: 'cat_count',
+        type: 'cat_count_goal',
         catId: cData.cfg.id,
-        dur: 5600,
+        dur: cData.goal > 0 ? 8400 : 5600,
+        phaseDelay: cData.goal > 0 ? 3200 : 0,
         accent: cData.cfg.colorVar,
         accent2: cData.cfg.accent2Var
       });
-      if (cData.goal > 0) {
-        slides.push({
-          type: 'cat_goal',
-          catId: cData.cfg.id,
-          dur: 5800,
-          accent: cData.cfg.colorVar,
-          accent2: cData.cfg.accent2Var
-        });
-      }
       slides.push({
         type: 'cat_top5',
         catId: cData.cfg.id,
@@ -646,8 +644,13 @@
       });
     });
 
-    slides.push({ type: 'pre_final', dur: 5200, accent: '--accent', accent2: '--cat-color-peliculas' });
-    slides.push({ type: 'final', dur: 12000, accent: '--accent', accent2: '--cat-color-musica' });
+    slides.push({
+      type: 'final_combo',
+      dur: 14000,
+      phaseDelay: 2500,
+      accent: '--accent',
+      accent2: '--cat-color-musica'
+    });
 
     return slides;
   }
@@ -668,15 +671,7 @@
     const l = getLang_();
     const y = data.year;
 
-    if (slide.type === 'intro') {
-      return `
-        <div class="rw-eyebrow rw-stagger-1">${l === 'en' ? 'Your year in review' : 'Tu año en retrospectiva'}</div>
-        <h2 class="rw-hero-title rw-stagger-2">Mediary Rewatch</h2>
-        <div class="rw-hero-year rw-stagger-3">${y}</div>
-      `;
-    }
-
-    if (slide.type === 'welcome') {
+    if (slide.type === 'intro_welcome') {
       const total = data.grandTotal;
       const bodyTxt = total > 0
         ? (l === 'en'
@@ -686,21 +681,22 @@
           ? 'No entries logged this year yet — add some to unlock your full recap.'
           : 'Aún no has registrado obras este año. ¡Anímate a sumar tus primeras!');
       return `
-        <div class="rw-eyebrow rw-stagger-1">${y}</div>
-        <h2 class="rw-headline rw-stagger-2">${l === 'en' ? 'This was a great year for you on Mediary. Ready to look back?' : 'Este fue un gran año para ti en Mediary, ¿repasemos lo que hiciste?'}</h2>
-        <p class="rw-body rw-stagger-3">${bodyTxt}</p>
+        <div class="rw-phase-container">
+          <div class="rw-phase rw-phase-1">
+            <div class="rw-eyebrow rw-stagger-1">${l === 'en' ? 'Your year in review' : 'Tu año en retrospectiva'}</div>
+            <h2 class="rw-hero-title rw-stagger-2">Mediary Rewatch</h2>
+            <div class="rw-hero-year rw-stagger-3">${y}</div>
+          </div>
+          <div class="rw-phase rw-phase-2 is-hidden">
+            <div class="rw-eyebrow">${y}</div>
+            <h2 class="rw-headline">${l === 'en' ? 'This was a great year for you on Mediary. Ready to look back?' : 'Este fue un gran año para ti en Mediary, ¿repasemos lo que hiciste?'}</h2>
+            <p class="rw-body">${bodyTxt}</p>
+          </div>
+        </div>
       `;
     }
 
-    if (slide.type === 'pre_final') {
-      return `
-        <div class="rw-eyebrow rw-stagger-1">${y}</div>
-        <h2 class="rw-headline rw-stagger-2">${l === 'en' ? 'What a year, right? Share it with your friends.' : 'Fue un gran año, ¿no? Compártelo con tus amigos.'}</h2>
-        <p class="rw-body rw-stagger-3">${l === 'en' ? 'Here is your final snapshot across every category.' : 'Aquí tienes tu resumen final con cada categoría y tu favorito.'}</p>
-      `;
-    }
-
-    if (slide.type === 'final') {
+    if (slide.type === 'final_combo') {
       const grandAvgStr = data.hasGrandRatings ? data.grandAvgRating.toFixed(1) : '—';
       const rows = data.activeCats.map(c => {
         const lbl = c.cfg.id === 'temporadas'
@@ -723,28 +719,37 @@
       }).join('');
 
       return `
-        <div class="rw-eyebrow rw-stagger-1">Mediary Rewatch ${y}</div>
-        <h2 class="rw-headline rw-stagger-1" style="font-size:1.35rem;">${l === 'en' ? 'Your year at a glance' : 'Tu año en un vistazo'}</h2>
-        ${data.activeCats.length ? `
-          <div class="rw-summary-metrics rw-stagger-2" style="grid-template-columns:repeat(2,1fr); max-width:260px;">
-            <div class="rw-metric-item">
-              <div class="rw-metric-val">${data.grandTotal}</div>
-              <div class="rw-metric-lbl">${l === 'en' ? 'Total entries' : 'Total obras'}</div>
-            </div>
-            <div class="rw-metric-item">
-              <div class="rw-metric-val" style="display:inline-flex;align-items:center;gap:4px;color:var(--star-active,#d99b52);">${starIcon_(15)} ${grandAvgStr}</div>
-              <div class="rw-metric-lbl">${l === 'en' ? 'Avg rating' : 'Nota promedio'}</div>
-            </div>
+        <div class="rw-phase-container">
+          <div class="rw-phase rw-phase-1">
+            <div class="rw-eyebrow rw-stagger-1">${y}</div>
+            <h2 class="rw-headline rw-stagger-2">${l === 'en' ? 'What a year, right? Share it with your friends.' : 'Fue un gran año, ¿no? Compártelo con tus amigos.'}</h2>
+            <p class="rw-body rw-stagger-3">${l === 'en' ? 'Here is your final snapshot across every category.' : 'Aquí tienes tu resumen final con cada categoría y tu favorito.'}</p>
           </div>
-        ` : ''}
-        <div class="rw-final-grid rw-stagger-2">
-          ${rows || `<p class="rw-body">${l === 'en' ? 'Log at least 2 entries in a category to unlock your recap.' : 'Agrega al menos 2 obras en una categoría para ver tu resumen.'}</p>`}
+          <div class="rw-phase rw-phase-2 is-hidden">
+            <div class="rw-eyebrow">Mediary Rewatch ${y}</div>
+            <h2 class="rw-headline" style="font-size:1.35rem;">${l === 'en' ? 'Your year at a glance' : 'Tu año en un vistazo'}</h2>
+            ${data.activeCats.length ? `
+              <div class="rw-summary-metrics" style="grid-template-columns:repeat(2,1fr); max-width:260px;">
+                <div class="rw-metric-item">
+                  <div class="rw-metric-val">${data.grandTotal}</div>
+                  <div class="rw-metric-lbl">${l === 'en' ? 'Total entries' : 'Total obras'}</div>
+                </div>
+                <div class="rw-metric-item">
+                  <div class="rw-metric-val" style="display:inline-flex;align-items:center;gap:4px;color:var(--star-active,#d99b52);">${starIcon_(15)} ${grandAvgStr}</div>
+                  <div class="rw-metric-lbl">${l === 'en' ? 'Avg rating' : 'Nota promedio'}</div>
+                </div>
+              </div>
+            ` : ''}
+            <div class="rw-final-grid">
+              ${rows || `<p class="rw-body">${l === 'en' ? 'Log at least 2 entries in a category to unlock your recap.' : 'Agrega al menos 2 obras en una categoría para ver tu resumen.'}</p>`}
+            </div>
+            ${data.activeCats.length ? `
+              <button type="button" class="rw-share-icon-btn rw-interactive" onclick="compartirImagenRewatch('final', '', event)" title="${l === 'en' ? 'Share image' : 'Compartir imagen'}" aria-label="${l === 'en' ? 'Share image' : 'Compartir imagen'}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186 9.566-5.314m-9.566 7.5 9.566 5.314m0 0a2.25 2.25 0 1 0 3.935 2.186 2.25 2.25 0 0 0-3.935-2.186Zm0-12.814a2.25 2.25 0 1 0 3.933-2.185 2.25 2.25 0 0 0-3.933 2.185Z"/></svg>
+              </button>
+            ` : ''}
+          </div>
         </div>
-        ${data.activeCats.length ? `
-          <button type="button" class="rw-share-icon-btn rw-stagger-3 rw-interactive" onclick="compartirImagenRewatch('final', '', event)" title="${l === 'en' ? 'Share image' : 'Compartir imagen'}" aria-label="${l === 'en' ? 'Share image' : 'Compartir imagen'}">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186 9.566-5.314m-9.566 7.5 9.566 5.314m0 0a2.25 2.25 0 1 0 3.935 2.186 2.25 2.25 0 0 0-3.935-2.186Zm0-12.814a2.25 2.25 0 1 0 3.933-2.185 2.25 2.25 0 0 0-3.933 2.185Z"/></svg>
-          </button>
-        ` : ''}
       `;
     }
 
@@ -754,36 +759,46 @@
     const lbl = l === 'en' ? c.cfg.labelEn : c.cfg.labelEs;
     const iconHtml = (typeof getHeroIcon === 'function') ? getHeroIcon(c.cfg.icon, '', 26) : '';
 
-    if (slide.type === 'cat_count') {
+    if (slide.type === 'cat_count_goal') {
       const countTxt = c.total === 1 ? copy.countSingle : copy.countPlural(c.total);
       const rewatchTxt = c.rewatches === 0
         ? copy.rewatchZero
         : (c.rewatches === 1 ? copy.rewatchOne : copy.rewatchPlural(c.rewatches));
-      return `
+
+      const phase1Html = `
         <div class="rw-cat-icon-badge rw-stagger-1">${iconHtml}</div>
         <div class="rw-eyebrow rw-stagger-1">${esc_(lbl)}</div>
         <div class="rw-big-num rw-stagger-2">${c.total}</div>
         <h2 class="rw-headline rw-stagger-2">${esc_(countTxt)}</h2>
         <div class="rw-rewatch-line rw-stagger-3">${esc_(rewatchTxt)}</div>
       `;
-    }
 
-    if (slide.type === 'cat_goal') {
+      if (c.goal <= 0) {
+        return phase1Html;
+      }
+
       const pct = Math.min(100, Math.round((c.total / c.goal) * 100));
       const rem = Math.max(0, c.goal - c.total);
       const msg = c.goalHit ? copy.goalHit(c.goal) : copy.goalMiss(c.goal, rem);
       return `
-        <div class="rw-cat-icon-badge rw-stagger-1">${iconHtml}</div>
-        <div class="rw-eyebrow rw-stagger-1">${l === 'en' ? 'Annual goal' : 'Meta anual'} · ${esc_(lbl)}</div>
-        <div class="rw-big-num rw-stagger-2">${pct}%</div>
-        <h2 class="rw-headline rw-stagger-2" style="font-size:1.35rem;">${esc_(msg)}</h2>
-        <div class="rw-goal-bar-wrap rw-stagger-3">
-          <div class="rw-goal-bar-track">
-            <div class="rw-goal-bar-fill" style="width:${pct}%;"></div>
+        <div class="rw-phase-container">
+          <div class="rw-phase rw-phase-1">
+            ${phase1Html}
           </div>
-          <div class="rw-goal-bar-labels">
-            <span>${c.total} ${l === 'en' ? 'logged' : 'completados'}</span>
-            <span>${l === 'en' ? 'Goal' : 'Meta'}: ${c.goal}</span>
+          <div class="rw-phase rw-phase-2 is-hidden">
+            <div class="rw-cat-icon-badge">${iconHtml}</div>
+            <div class="rw-eyebrow">${l === 'en' ? 'Annual goal' : 'Meta anual'} · ${esc_(lbl)}</div>
+            <div class="rw-big-num">${pct}%</div>
+            <h2 class="rw-headline" style="font-size:1.35rem;">${esc_(msg)}</h2>
+            <div class="rw-goal-bar-wrap">
+              <div class="rw-goal-bar-track">
+                <div class="rw-goal-bar-fill" style="width:${pct}%;"></div>
+              </div>
+              <div class="rw-goal-bar-labels">
+                <span>${c.total} ${l === 'en' ? 'logged' : 'completados'}</span>
+                <span>${l === 'en' ? 'Goal' : 'Meta'}: ${c.goal}</span>
+              </div>
+            </div>
           </div>
         </div>
       `;
@@ -911,6 +926,10 @@
       clearTimeout(_rwState.timer);
       _rwState.timer = null;
     }
+    if (_rwState.phaseTimer) {
+      clearTimeout(_rwState.phaseTimer);
+      _rwState.phaseTimer = null;
+    }
   }
 
   function isSlideWaitingForPick_(slide) {
@@ -999,87 +1018,147 @@
     }
   }
 
-  async function prepararSoundtrackRewatch_(year, slides, sessionId) {
-    const discos = obtenerDiscosDelAnio_(year);
-    if (!discos.length) return;
+  async function fetchSoundtrackItunes_(itemRec, catType) {
+    const rawTitle = String(itemRec?.titulo || '').replace(/\s*\[S\d+\].*$/i, '').replace(/\s*\(\d{4}\)\s*$/g, '').trim();
+    if (!rawTitle) return null;
+    const cacheKey = `ost__${catType}__${rawTitle.toLowerCase()}`;
+    if (_rwState.trackCache[cacheKey]) return _rwState.trackCache[cacheKey][0] || null;
 
-    const topAlbum = discos[0];
+    const queries = [
+      `${rawTitle} soundtrack`,
+      `${rawTitle} main theme`,
+      catType === 'juegos' ? `${rawTitle} video game theme` : `${rawTitle} original score`
+    ];
+
+    const tLow = rawTitle.toLowerCase();
+    for (const q of queries) {
+      try {
+        const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=10`;
+        const resp = await fetch(url);
+        if (!resp.ok) continue;
+        const json = await resp.json();
+        const raw = Array.isArray(json?.results) ? json.results : [];
+        const withPreview = raw.filter(it => it && it.previewUrl && it.trackName);
+        if (!withPreview.length) continue;
+
+        const ostMatch = withPreview.find(it => {
+          const col = String(it.collectionName || '').toLowerCase();
+          const trk = String(it.trackName || '').toLowerCase();
+          const hasTitle = col.includes(tLow) || trk.includes(tLow);
+          const isOst = col.includes('soundtrack') || col.includes('score') || col.includes('ost') || col.includes('theme') || trk.includes('main theme') || trk.includes('theme');
+          return hasTitle && isOst;
+        });
+        const titleMatch = withPreview.find(it => {
+          const col = String(it.collectionName || '').toLowerCase();
+          const trk = String(it.trackName || '').toLowerCase();
+          return col.includes(tLow) || trk.includes(tLow);
+        });
+        const pick = ostMatch || titleMatch || withPreview[0];
+        const mapped = {
+          trackName: pick.trackName || '',
+          artistName: pick.artistName || '',
+          albumName: pick.collectionName || rawTitle,
+          previewUrl: pick.previewUrl || ''
+        };
+        _rwState.trackCache[cacheKey] = [mapped];
+        return mapped;
+      } catch (_) {}
+    }
+
+    _rwState.trackCache[cacheKey] = [];
+    return null;
+  }
+
+  async function prepararSoundtrackRewatch_(year, slides, sessionId) {
+    const data = buildRewatchData_(year);
+    const discos = obtenerDiscosDelAnio_(year);
     const usedUrls = new Set();
     const usedKeys = new Set();
     const slideTracks = {};
+    const groupTrackMap = {};
 
-    // 1. La canción más popular del disco mejor calificado va en la storie final
-    const topTracks = await fetchAlbumTracksItunes_(topAlbum);
-    if (sessionId !== _rwState.soundtrackSession || !_rwState.open) return;
-
-    let finalTrack = null;
-    if (topTracks.length) {
-      finalTrack = topTracks[0];
-      usedUrls.add(finalTrack.previewUrl);
-      usedKeys.add(normTrackKey_(finalTrack.trackName, finalTrack.artistName));
-      _rwState.topAlbumTrack = finalTrack;
-    }
-
-    const finalIdx = slides.findIndex(s => s.type === 'final');
-    if (finalIdx !== -1 && finalTrack) {
-      slideTracks[finalIdx] = finalTrack;
-    }
-
-    // Agrupar stories por categoría (intro+welcome comparten una, cada categoría la suya, pre_final otra)
-    const groupOrder = [];
-    const seenGroups = new Set();
     const slideGroupKey = (s) => {
-      if (s.type === 'intro' || s.type === 'welcome') return '__intro';
-      if (s.type === 'pre_final') return '__prefinal';
-      if (s.type === 'final') return '__final';
+      if (s.type === 'intro_welcome') return '__intro';
+      if (s.type === 'final_combo') return '__final';
       return s.catId || s.type;
     };
+
+    const finalIdx = slides.findIndex(s => s.type === 'final_combo');
+
+    // 1. La canción más popular del disco mejor calificado va en la storie final
+    let topTracks = [];
+    let finalTrack = null;
+    if (discos.length) {
+      topTracks = await fetchAlbumTracksItunes_(discos[0]);
+      if (sessionId !== _rwState.soundtrackSession || !_rwState.open) return;
+      if (topTracks.length) {
+        finalTrack = topTracks[0];
+        usedUrls.add(finalTrack.previewUrl);
+        usedKeys.add(normTrackKey_(finalTrack.trackName, finalTrack.artistName));
+        _rwState.topAlbumTrack = finalTrack;
+        if (finalIdx !== -1) slideTracks[finalIdx] = finalTrack;
+      }
+    }
+
+    // 2. Para Películas, Cortos, Series y Juegos: usar el soundtrack principal de su Top 1
+    const ostCatIds = new Set(['peliculas', 'cortos', 'temporadas', 'juegos']);
+    for (const c of data.activeCats) {
+      if (ostCatIds.has(c.cfg.id) && c.favorite) {
+        const ost = await fetchSoundtrackItunes_(c.favorite, c.cfg.id);
+        if (sessionId !== _rwState.soundtrackSession || !_rwState.open) return;
+        if (ost && ost.previewUrl && !usedUrls.has(ost.previewUrl)) {
+          groupTrackMap[c.cfg.id] = ost;
+          usedUrls.add(ost.previewUrl);
+          usedKeys.add(normTrackKey_(ost.trackName, ost.artistName));
+        }
+      }
+    }
+
+    // 3. Resto de grupos sin soundtrack asignado: canciones únicas de los discos escuchados en el año
+    const neededGroups = [];
+    const seenGroups = new Set();
     slides.forEach(s => {
       const gk = slideGroupKey(s);
-      if (gk !== '__final' && !seenGroups.has(gk)) {
+      if (gk !== '__final' && !groupTrackMap[gk] && !seenGroups.has(gk)) {
         seenGroups.add(gk);
-        groupOrder.push(gk);
+        neededGroups.push(gk);
       }
     });
 
-    const pool = [];
-    const addUniqueToPool = (tr) => {
-      if (!tr || !tr.previewUrl) return;
-      const k = normTrackKey_(tr.trackName, tr.artistName);
-      if (usedUrls.has(tr.previewUrl) || usedKeys.has(k)) return;
-      usedUrls.add(tr.previewUrl);
-      usedKeys.add(k);
-      pool.push(tr);
-    };
+    if (discos.length && neededGroups.length) {
+      const pool = [];
+      const addUniqueToPool = (tr) => {
+        if (!tr || !tr.previewUrl) return;
+        const k = normTrackKey_(tr.trackName, tr.artistName);
+        if (usedUrls.has(tr.previewUrl) || usedKeys.has(k)) return;
+        usedUrls.add(tr.previewUrl);
+        usedKeys.add(k);
+        pool.push(tr);
+      };
 
-    // Agregar otras canciones del disco top (evitando repetir la de la storie final)
-    topTracks.slice(1).forEach(addUniqueToPool);
+      topTracks.slice(1).forEach(addUniqueToPool);
 
-    // Recorrer el resto de discos del año hasta cubrir cada categoría/grupo
-    const otherAlbums = discos.slice(1, 20);
-    for (let i = 0; i < otherAlbums.length && pool.length < groupOrder.length; i++) {
-      const trs = await fetchAlbumTracksItunes_(otherAlbums[i]);
-      if (sessionId !== _rwState.soundtrackSession || !_rwState.open) return;
-      if (trs.length) {
-        addUniqueToPool(trs[0]);
+      const otherAlbums = discos.slice(1, 20);
+      for (let i = 0; i < otherAlbums.length && pool.length < neededGroups.length; i++) {
+        const trs = await fetchAlbumTracksItunes_(otherAlbums[i]);
+        if (sessionId !== _rwState.soundtrackSession || !_rwState.open) return;
+        if (trs.length) addUniqueToPool(trs[0]);
       }
-    }
 
-    // Si aún faltan pistas para cubrir los grupos, tomar canciones adicionales de los discos ya cacheados
-    if (pool.length < groupOrder.length) {
-      for (let i = 0; i < otherAlbums.length && pool.length < groupOrder.length; i++) {
-        const key = `${String(otherAlbums[i].titulo || '').toLowerCase().trim()}__${String(otherAlbums[i].creador || otherAlbums[i].artista || '').replace(/\s*\(.*?\)\s*/g, '').toLowerCase().trim()}`;
-        const trs = _rwState.trackCache[key] || [];
-        trs.slice(1).forEach(tr => {
-          if (pool.length < groupOrder.length) addUniqueToPool(tr);
-        });
+      if (pool.length < neededGroups.length) {
+        for (let i = 0; i < otherAlbums.length && pool.length < neededGroups.length; i++) {
+          const key = `${String(otherAlbums[i].titulo || '').toLowerCase().trim()}__${String(otherAlbums[i].creador || otherAlbums[i].artista || '').replace(/\s*\(.*?\)\s*/g, '').toLowerCase().trim()}`;
+          const trs = _rwState.trackCache[key] || [];
+          trs.slice(1).forEach(tr => {
+            if (pool.length < neededGroups.length) addUniqueToPool(tr);
+          });
+        }
       }
-    }
 
-    const groupTrackMap = {};
-    groupOrder.forEach((gk, gIdx) => {
-      if (pool[gIdx]) groupTrackMap[gk] = pool[gIdx];
-    });
+      neededGroups.forEach((gk, gIdx) => {
+        if (pool[gIdx]) groupTrackMap[gk] = pool[gIdx];
+      });
+    }
 
     slides.forEach((s, idx) => {
       if (idx === finalIdx && finalTrack) return;
@@ -1208,6 +1287,23 @@
     const waitPick = isSlideWaitingForPick_(slide);
     overlay.classList.toggle('is-paused', _rwState.paused || waitPick);
 
+    if (slide.phaseDelay > 0 && !_rwState.paused && !waitPick) {
+      const targetIndex = _rwState.index;
+      _rwState.phaseTimer = setTimeout(() => {
+        if (!_rwState.open || _rwState.index !== targetIndex || _rwState.paused) return;
+        const p1 = overlay.querySelector('.rw-phase-1');
+        const p2 = overlay.querySelector('.rw-phase-2');
+        if (!p1 || !p2) return;
+        p1.classList.add('is-exiting');
+        setTimeout(() => {
+          if (!_rwState.open || _rwState.index !== targetIndex) return;
+          p1.classList.add('is-hidden');
+          p2.classList.remove('is-hidden');
+          p2.classList.add('is-entering');
+        }, 420);
+      }, slide.phaseDelay);
+    }
+
     if (!waitPick && !_rwState.paused && _rwState.index < _rwState.slides.length - 1) {
       _rwState.timer = setTimeout(() => {
         siguienteSlideRewatch();
@@ -1245,7 +1341,7 @@
     if (ev) ev.stopPropagation();
     saveTiePick_(_rwState.year, catId, regId);
     _rwState.editingTieCatId = null;
-    if (catId === 'discos') {
+    if (catId === 'discos' || catId === 'peliculas' || catId === 'cortos' || catId === 'temporadas' || catId === 'juegos') {
       _rwState.soundtrackSession++;
       prepararSoundtrackRewatch_(_rwState.year, _rwState.slides, _rwState.soundtrackSession);
     }

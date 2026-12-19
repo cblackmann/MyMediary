@@ -34,11 +34,12 @@
 
 .rewatch-btn-text {
   font-family: 'Newsreader', Georgia, serif;
-  font-size: 0.92rem;
+  font-size: 1.14rem;
   font-style: italic;
   font-weight: 700;
   letter-spacing: 0.01em;
-  line-height: 1;
+  line-height: 1.1;
+  padding: 0 2px;
   background: linear-gradient(
     110deg,
     var(--accent) 0%,
@@ -51,15 +52,15 @@
 }
 
 .rewatch-btn-spark {
-  width: 13px;
-  height: 13px;
+  width: 17px;
+  height: 17px;
   color: var(--accent);
   flex-shrink: 0;
   animation: rewatchPulse 2.8s ease-in-out infinite;
 }
 
 @keyframes rewatchPulse {
-  0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.9; }
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.92; }
   50% { transform: scale(1.18) rotate(12deg); opacity: 1; }
 }
 
@@ -68,11 +69,15 @@
     gap: 6px;
   }
   .btn-header-rewatch {
-    padding: 3px 8px;
+    padding: 2px 3px;
     gap: 4px;
   }
+  .rewatch-btn-spark {
+    width: 15px;
+    height: 15px;
+  }
   .rewatch-btn-text {
-    font-size: 0.82rem;
+    font-size: 1rem;
   }
 }
 
@@ -322,7 +327,8 @@
   font-size: clamp(2.3rem, 9vw, 3.1rem);
   font-weight: 700;
   font-style: italic;
-  line-height: 1.05;
+  line-height: 1.15;
+  padding: 0 0.08em;
   margin: 0;
   color: var(--text);
 }
@@ -331,8 +337,11 @@
   font-family: 'Newsreader', Georgia, serif;
   font-size: clamp(3.6rem, 15vw, 5rem);
   font-weight: 700;
-  line-height: 0.95;
-  letter-spacing: -0.04em;
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  padding: 0.06em 0.16em;
+  display: inline-block;
+  overflow: visible;
   background: linear-gradient(
     135deg,
     var(--rw-accent, var(--accent)) 0%,
@@ -342,6 +351,46 @@
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
+}
+
+.rw-phase-container {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.rw-phase {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1), transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rw-phase.is-hidden {
+  display: none;
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+.rw-phase.is-exiting {
+  opacity: 0;
+  transform: translateY(-14px) scale(0.98);
+  pointer-events: none;
+}
+
+.rw-phase.is-entering {
+  animation: rwPhaseIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes rwPhaseIn {
+  from { opacity: 0; transform: translateY(18px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .rw-big-num {
