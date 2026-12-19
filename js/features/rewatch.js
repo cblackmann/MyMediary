@@ -504,7 +504,8 @@
     if (cfg.id === 'documentales') return !subN.includes('serie') && !subN.includes('docuserie');
     if (cfg.id === 'docuseries') return subN.includes('serie') || subN.includes('docuserie');
     if (cfg.id === 'temporadas') {
-      return !subN || subN.includes('temporada') || subN.includes('serie') || subN.includes('rewatch') || /\[S\d+\]/i.test(r.titulo || '');
+      if (subN.includes('completa') || subN.includes('watchlist')) return false;
+      return subN.includes('temporada') || /\[S\d+\]/i.test(r.titulo || '');
     }
     if (cfg.id === 'discos') {
       return !subN || subN.includes('disco') || subN.includes('album') || subN.includes('rewatch') || subN.includes('ep');
