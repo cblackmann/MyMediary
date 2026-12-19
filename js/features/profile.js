@@ -2022,13 +2022,38 @@ window.renderizarOpcionesPortadas = renderizarOpcionesPortadas;
 window.seleccionarPortadaPerfil = seleccionarPortadaPerfil;
 
 const METAS_ANUALES_CONFIG_ = [
-  { key: 'peliculas', icon: 'clapperboard', colorVar: '--cat-color-peliculas', labelEs: 'Películas', labelEn: 'Movies', modalEs: 'Cantidad de Películas', modalEn: 'Number of Movies' },
-  { key: 'libros', icon: 'book', colorVar: '--cat-color-libros', labelEs: 'Libros', labelEn: 'Books', modalEs: 'Cantidad de Libros', modalEn: 'Number of Books' },
-  { key: 'comics', icon: 'comic-boom', colorVar: '--cat-color-comics', labelEs: 'Cómics', labelEn: 'Comics', modalEs: 'Cantidad de Cómics', modalEn: 'Number of Comics' },
-  { key: 'discos', icon: 'disc', colorVar: '--cat-color-musica', labelEs: 'Discos', labelEn: 'Albums', modalEs: 'Cantidad de Discos', modalEn: 'Number of Albums' },
-  { key: 'temporadas', icon: 'tv', colorVar: '--cat-color-series', labelEs: 'Temporadas', labelEn: 'Seasons', modalEs: 'Cantidad de Temporadas', modalEn: 'Number of Seasons' },
-  { key: 'juegos', icon: 'gamepad', colorVar: '--cat-color-juegos', labelEs: 'Juegos', labelEn: 'Games', modalEs: 'Cantidad de Juegos', modalEn: 'Number of Games' }
+  { key: 'peliculas', accesoKey: 'Peliculas::Películas', cat: 'Peliculas', icon: 'clapperboard', colorVar: '--cat-color-peliculas', labelEs: 'Películas', labelEn: 'Movies' },
+  { key: 'temporadas', accesoKey: 'Series::Temporadas', cat: 'Series', icon: 'tv', colorVar: '--cat-color-series', labelEs: 'Temporadas', labelEn: 'Seasons' },
+  { key: 'discos', accesoKey: 'Musica::Discos', cat: 'Musica', icon: 'disc', colorVar: '--cat-color-musica', labelEs: 'Discos', labelEn: 'Albums' },
+  { key: 'juegos', accesoKey: 'Juegos::Videojuegos', cat: 'Juegos', icon: 'gamepad', colorVar: '--cat-color-juegos', labelEs: 'Juegos', labelEn: 'Games' },
+  { key: 'libros', accesoKey: 'Lecturas::Libros', cat: 'Lecturas', icon: 'book', colorVar: '--cat-color-libros', labelEs: 'Libros', labelEn: 'Books' },
+  { key: 'comics', accesoKey: 'Lecturas::Cómics', cat: 'Lecturas', icon: 'comic-boom', colorVar: '--cat-color-comics', labelEs: 'Cómics', labelEn: 'Comics' }
 ];
+
+function obtenerMetasOrdenadas_() {
+  const ordenAcc = (typeof obtenerOrdenAccesoRapido === 'function') ? obtenerOrdenAccesoRapido() : [];
+  const ordenCats = (typeof obtenerCategoriasOrdenadas === 'function') ? obtenerCategoriasOrdenadas(true) : [];
+  const ordenLect = (typeof obtenerSubcategoriasLecturasOrdenadas === 'function') ? obtenerSubcategoriasLecturasOrdenadas(true) : [];
+
+  return [...METAS_ANUALES_CONFIG_].sort((a, b) => {
+    if (ordenAcc.length) {
+      const ia = ordenAcc.indexOf(a.accesoKey);
+      const ib = ordenAcc.indexOf(b.accesoKey);
+      if (ia !== -1 || ib !== -1) {
+        return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+      }
+    }
+    const ca = ordenCats.indexOf(a.cat);
+    const cb = ordenCats.indexOf(b.cat);
+    if (ca !== cb) return (ca === -1 ? 999 : ca) - (cb === -1 ? 999 : cb);
+    if (a.cat === 'Lecturas' && b.cat === 'Lecturas' && ordenLect.length) {
+      const subA = a.accesoKey.split('::')[1];
+      const subB = b.accesoKey.split('::')[1];
+      return ordenLect.indexOf(subA) - ordenLect.indexOf(subB);
+    }
+    return 0;
+  });
+}
 
 function obtenerMetasAnioActual_(anio) {
   const y = String(anio || new Date().getFullYear());
@@ -2086,7 +2111,7 @@ function renderizarMetasPerfil() {
 
   const metas = obtenerMetasAnioActual_(anio);
   const counts = contarProgresoMetasAnio_(anio);
-  const activas = METAS_ANUALES_CONFIG_.filter(m => metas[m.key] > 0);
+  const activas = obtenerMetasOrdenadas_().filter(m => metas[m.key] > 0);
 
   if (!activas.length) {
     cont.innerHTML = `
@@ -2154,6 +2179,9 @@ function abrirModalEditarMetas() {
   }
 
   const closeIcon = (typeof getHeroIcon === 'function') ? getHeroIcon('x-mark', '', 20) : '✕';
+  const minusIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="M5 12h14"/></svg>`;
+  const plusIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="M12 5v14M5 12h14"/></svg>`;
+  const ordenadas = obtenerMetasOrdenadas_();
 
   modal.innerHTML = `
     <div class="modal-box" style="max-width:400px;">
@@ -2164,9 +2192,9 @@ function abrirModalEditarMetas() {
         </button>
       </div>
       <div class="metas-edit-list">
-        ${METAS_ANUALES_CONFIG_.map(m => {
+        ${ordenadas.map(m => {
           const iconHtml = (typeof getHeroIcon === 'function') ? getHeroIcon(m.icon, '', 17) : '';
-          const lbl = l === 'en' ? m.modalEn : m.modalEs;
+          const lbl = l === 'en' ? m.labelEn : m.labelEs;
           const val = _metasDraftAnual[m.key] || 0;
           return `
             <div class="metas-edit-row">
@@ -2175,9 +2203,9 @@ function abrirModalEditarMetas() {
                 <span class="metas-edit-label">${lbl}</span>
               </div>
               <div class="metas-edit-stepper">
-                <button type="button" class="metas-stepper-btn" onclick="ajustarMetaModal_('${m.key}', -1)" aria-label="-">−</button>
-                <input type="number" min="0" max="9999" id="meta-input-${m.key}" class="form-input metas-stepper-input" value="${val}" oninput="actualizarMetaModalInput_('${m.key}', this.value)">
-                <button type="button" class="metas-stepper-btn" onclick="ajustarMetaModal_('${m.key}', 1)" aria-label="+">+</button>
+                <button type="button" class="metas-stepper-btn" onclick="ajustarMetaModal_('${m.key}', -1)" aria-label="-">${minusIcon}</button>
+                <input type="number" min="0" max="9999" id="meta-input-${m.key}" class="metas-stepper-input" value="${val}" oninput="actualizarMetaModalInput_('${m.key}', this.value)">
+                <button type="button" class="metas-stepper-btn" onclick="ajustarMetaModal_('${m.key}', 1)" aria-label="+">${plusIcon}</button>
               </div>
             </div>
           `;
