@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mediary-pwa-v461';
+const CACHE_NAME = 'mediary-pwa-v462';
 const IMAGE_CACHE_NAME = 'mediary-images-v1';
 const MAX_IMAGE_ENTRIES = 120;
 
@@ -56,7 +56,6 @@ self.addEventListener('install', e => {
   e.waitUntil(
     caches.open(CACHE_NAME)
       .then(c => Promise.all(ASSETS.map(u => fetch(u, { cache: 'no-cache' }).then(res => (res && res.ok) ? c.put(u, res) : null).catch(() => null))))
-      .then(() => self.skipWaiting())
   );
 });
 

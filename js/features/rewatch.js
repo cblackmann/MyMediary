@@ -930,7 +930,23 @@
       slideTracks[finalIdx] = finalTrack;
     }
 
-    // 2. Pool de canciones distintas de todos los discos escuchados en el año
+    // Agrupar stories por categoría (intro+welcome comparten una, cada categoría la suya, pre_final otra)
+    const groupOrder = [];
+    const seenGroups = new Set();
+    const slideGroupKey = (s) => {
+      if (s.type === 'intro' || s.type === 'welcome') return '__intro';
+      if (s.type === 'pre_final') return '__prefinal';
+      if (s.type === 'final') return '__final';
+      return s.catId || s.type;
+    };
+    slides.forEach(s => {
+      const gk = slideGroupKey(s);
+      if (gk !== '__final' && !seenGroups.has(gk)) {
+        seenGroups.add(gk);
+        groupOrder.push(gk);
+      }
+    });
+
     const pool = [];
     const addUniqueToPool = (tr) => {
       if (!tr || !tr.previewUrl) return;
@@ -944,33 +960,37 @@
     // Agregar otras canciones del disco top (evitando repetir la de la storie final)
     topTracks.slice(1).forEach(addUniqueToPool);
 
-    // Recorrer el resto de discos del año hasta cubrir todas las stories
+    // Recorrer el resto de discos del año hasta cubrir cada categoría/grupo
     const otherAlbums = discos.slice(1, 20);
-    for (let i = 0; i < otherAlbums.length && pool.length < slides.length; i++) {
+    for (let i = 0; i < otherAlbums.length && pool.length < groupOrder.length; i++) {
       const trs = await fetchAlbumTracksItunes_(otherAlbums[i]);
       if (sessionId !== _rwState.soundtrackSession || !_rwState.open) return;
       if (trs.length) {
-        // Primero el hit principal de cada disco para mayor variedad
         addUniqueToPool(trs[0]);
       }
     }
 
-    // Si aún faltan pistas para cubrir todas las stories, tomar canciones adicionales de los discos ya cacheados
-    if (pool.length < slides.length) {
-      for (let i = 0; i < otherAlbums.length && pool.length < slides.length; i++) {
+    // Si aún faltan pistas para cubrir los grupos, tomar canciones adicionales de los discos ya cacheados
+    if (pool.length < groupOrder.length) {
+      for (let i = 0; i < otherAlbums.length && pool.length < groupOrder.length; i++) {
         const key = `${String(otherAlbums[i].titulo || '').toLowerCase().trim()}__${String(otherAlbums[i].creador || otherAlbums[i].artista || '').replace(/\s*\(.*?\)\s*/g, '').toLowerCase().trim()}`;
         const trs = _rwState.trackCache[key] || [];
         trs.slice(1).forEach(tr => {
-          if (pool.length < slides.length) addUniqueToPool(tr);
+          if (pool.length < groupOrder.length) addUniqueToPool(tr);
         });
       }
     }
 
-    let pIdx = 0;
+    const groupTrackMap = {};
+    groupOrder.forEach((gk, gIdx) => {
+      if (pool[gIdx]) groupTrackMap[gk] = pool[gIdx];
+    });
+
     slides.forEach((s, idx) => {
       if (idx === finalIdx && finalTrack) return;
-      if (pool[pIdx]) {
-        slideTracks[idx] = pool[pIdx++];
+      const gk = slideGroupKey(s);
+      if (groupTrackMap[gk]) {
+        slideTracks[idx] = groupTrackMap[gk];
       }
     });
 
