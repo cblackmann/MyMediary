@@ -1,5 +1,5 @@
 /* Mediary — js/core/state.js */
-let userPrefs = { font: "'Instrument Sans', sans-serif", fontSize: "75%", theme: "slate-dark", themeFamily: "slate", themeMode: "system", appTheme: "default", uiStyle: "modern", lang: "es", categoriasOrden: ['Peliculas', 'Documentales', 'Series', 'Musica', 'Juegos', 'Lecturas'], categoriasOcultas: [], lecturasSubsOrden: ['Libros', 'Cómics', 'Mangas'], lecturasSubsOcultas: [], accesoRapidoOrden: [], libreriaPendiente: []
+let userPrefs = { font: "'Instrument Sans', sans-serif", fontSize: "75%", theme: "slate-dark", themeFamily: "slate", themeMode: "system", appTheme: "default", uiStyle: "modern", lang: "es", categoriasOrden: ['Peliculas', 'Documentales', 'Series', 'Musica', 'Juegos', 'Lecturas'], categoriasOcultas: [], lecturasSubsOrden: ['Libros', 'Cómics', 'Mangas'], lecturasSubsOcultas: [], accesoRapidoOrden: [], accesoRapidoOcultas: [], libreriaPendiente: []
 }; let perfilUsuario = { nickname: 'Cinéfilo & Lector', bio: 'Coleccionando historias en Mediary', avatar: '🦊', emailGoogle: '', logueadoGoogle: false, favoritos: {}, favoritosOcultos: {}
 }; const AVATARES_PRESET = ['🦊', '🐱', '🐶', '🐼', '🦁', '🐯', '🐨', '🐸', '🦉', '🐻', '🐵', '🐰']; const TODAS_CATS_DISCOVER = ['peliculas', 'documentales', 'series', 'docuseries', 'musica', 'juegos', 'libros', 'comics', 'mangas'];
 const WATCHLIST_ESTRUCTURA = [
@@ -356,6 +356,7 @@ function empaquetarPreferenciasYAppsEnPerfil_(opciones = {}) {
     lecturasSubsOrden: Array.isArray(userPrefs.lecturasSubsOrden) ? userPrefs.lecturasSubsOrden : [],
     lecturasSubsOcultas: Array.isArray(userPrefs.lecturasSubsOcultas) ? userPrefs.lecturasSubsOcultas : [],
     accesoRapidoOrden: Array.isArray(userPrefs.accesoRapidoOrden) ? userPrefs.accesoRapidoOrden : [],
+    accesoRapidoOcultas: Array.isArray(userPrefs.accesoRapidoOcultas) ? userPrefs.accesoRapidoOcultas : [],
     libreriaPendiente: Array.isArray(userPrefs.libreriaPendiente) ? userPrefs.libreriaPendiente : [],
     notificaciones: userPrefs.notificaciones || {},
     customFontChosen: localStorage.getItem('mediary_user_custom_font') === 'true',
@@ -539,6 +540,7 @@ function restaurarPreferenciasYAppsDesdeNube(prefs, opciones = {}) {
         (Array.isArray(configUI.lecturasSubsOrden) && JSON.stringify(configUI.lecturasSubsOrden) !== JSON.stringify(userPrefs.lecturasSubsOrden)) ||
         (Array.isArray(configUI.lecturasSubsOcultas) && JSON.stringify(configUI.lecturasSubsOcultas) !== JSON.stringify(userPrefs.lecturasSubsOcultas)) ||
         (Array.isArray(configUI.accesoRapidoOrden) && JSON.stringify(configUI.accesoRapidoOrden) !== JSON.stringify(userPrefs.accesoRapidoOrden)) ||
+        (Array.isArray(configUI.accesoRapidoOcultas) && JSON.stringify(configUI.accesoRapidoOcultas) !== JSON.stringify(userPrefs.accesoRapidoOcultas)) ||
         (Array.isArray(configUI.libreriaPendiente) && JSON.stringify(configUI.libreriaPendiente) !== JSON.stringify(userPrefs.libreriaPendiente))
       );
 
@@ -589,6 +591,9 @@ function restaurarPreferenciasYAppsDesdeNube(prefs, opciones = {}) {
       }
       if (Array.isArray(configUI.accesoRapidoOrden)) {
         userPrefs.accesoRapidoOrden = configUI.accesoRapidoOrden;
+      }
+      if (Array.isArray(configUI.accesoRapidoOcultas)) {
+        userPrefs.accesoRapidoOcultas = configUI.accesoRapidoOcultas;
       }
       if (Array.isArray(configUI.libreriaPendiente)) {
         userPrefs.libreriaPendiente = configUI.libreriaPendiente;

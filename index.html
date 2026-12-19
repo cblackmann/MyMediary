@@ -169,7 +169,7 @@
   <link rel="stylesheet" href="./styles/responsive.css?v=444">
   <link rel="stylesheet" href="./styles/themes.css?v=456">
   <link rel="stylesheet" href="./styles/profile-stats.css?v=443">
-  <link rel="stylesheet" href="./styles/calendar.css?v=451">
+  <link rel="stylesheet" href="./styles/calendar.css?v=457">
 </head>
 <body>
 <header class="app-header-integrated">
@@ -232,10 +232,13 @@
 
       <!-- 4. ÍNDICE (SUBCATEGORÍAS) -->
       <div class="home-clean-section" id="home-sec-subcats">
-        <div class="home-clean-section-header">
-          <div class="home-clean-title">
+        <div class="home-clean-section-header" style="display:flex; align-items:center; justify-content:space-between; width:100%; gap:8px;">
+          <div class="home-clean-title" style="margin-bottom:0;">
             <span data-i18n="home_index_title">Acceso Rápido</span>
           </div>
+          <button type="button" class="btn-edit-acceso-rapido" id="btn-edit-acceso-rapido" onclick="abrirModalEditarAccesoRapido()" title="Editar acceso rápido" aria-label="Editar acceso rápido" data-i18n-title="btn_edit_quick_access" data-i18n-aria-label="btn_edit_quick_access">
+            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/></svg>
+          </button>
         </div>
         <div class="home-indice-carousel" id="home-subcats-summary-pills">
           <!-- Generado dinámicamente por renderizarSubcategoriasResumenInicio -->
@@ -3203,9 +3206,9 @@
   <script defer src="./vendor/flatpickr/flatpickr.min.js"></script>
   <script defer src="./vendor/flatpickr/flatpickr.es.js"></script>
   <script defer src="./js/core/config.js?v=409"></script>
-  <script defer src="./js/i18n/es.js?v=444"></script>
-  <script defer src="./js/i18n/en.js?v=444"></script>
-  <script defer src="./js/core/state.js?v=435"></script>
+  <script defer src="./js/i18n/es.js?v=457"></script>
+  <script defer src="./js/i18n/en.js?v=457"></script>
+  <script defer src="./js/core/state.js?v=457"></script>
   <script defer src="./js/i18n/i18n.js?v=369"></script>
   <script defer src="./js/core/pwa.js?v=417"></script>
   <script defer src="./js/core/supabase-api.js?v=437"></script>
@@ -3214,7 +3217,7 @@
   <script defer src="./js/features/friends.js?v=453"></script>
   <script defer src="./js/features/notifications.js?v=437"></script>
   <script defer src="./js/features/roulette.js?v=326"></script>
-  <script defer src="./js/features/home.js?v=455"></script>
+  <script defer src="./js/features/home.js?v=457"></script>
   <script defer src="./js/features/stats.js?v=453"></script>
   <script defer src="./js/features/settings.js?v=369"></script>
   <script defer src="./js/integrations/spotify.js?v=452"></script>

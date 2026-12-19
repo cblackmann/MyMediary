@@ -2839,9 +2839,14 @@ function renderizarSubcategoriasResumenInicio() {
     { cat: 'Lecturas', sub: 'Mangas', emoji: getHeroIcon('manga'), label: (l === 'en' ? 'Manga' : 'Mangas') }
   ];
 
-  const filtrarYOrdenar = (arr) => arr.filter(s => {
+  const ocultasAcceso = (typeof userPrefs !== 'undefined' && userPrefs && Array.isArray(userPrefs.accesoRapidoOcultas))
+    ? userPrefs.accesoRapidoOcultas
+    : [];
+
+  const filtrarYOrdenar = (arr, aplicarOcultas = false) => arr.filter(s => {
     if (!catsVisibles.includes(s.cat)) return false;
     if (s.cat === 'Lecturas' && !subsLecturasVisibles.includes(s.sub)) return false;
+    if (aplicarOcultas && ocultasAcceso.includes(`${s.cat}::${s.sub}`)) return false;
     return true;
   }).sort((a, b) => {
     const ia = ordenAcceso.indexOf(`${a.cat}::${a.sub}`);
@@ -2849,8 +2854,8 @@ function renderizarSubcategoriasResumenInicio() {
     return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
   });
 
-  const accesoFiltrado = filtrarYOrdenar(listaAccesoRapido);
-  const subcatsFiltradas = filtrarYOrdenar(listaSubcats);
+  const accesoFiltrado = filtrarYOrdenar(listaAccesoRapido, true);
+  const subcatsFiltradas = filtrarYOrdenar(listaSubcats, false);
 
   const htmlPills = accesoFiltrado.map(s => {
     const metaCol = (typeof obtenerMetaColorCategoria === 'function') ? obtenerMetaColorCategoria(s.cat, s.sub) : null;
@@ -2885,6 +2890,146 @@ function renderizarSubcategoriasResumenInicio() {
     }).join('');
   }
 }
+
+let _accesoRapidoEditDraftOcultas = [];
+
+function obtenerListaAccesoRapidoEditable_() {
+  const l = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang) || 'es';
+  const catsVisibles = obtenerCategoriasOrdenadas(false);
+  const subsLecturasVisibles = (typeof obtenerSubcategoriasLecturasOrdenadas === 'function')
+    ? obtenerSubcategoriasLecturasOrdenadas(false)
+    : ['Libros', 'Cómics', 'Mangas'];
+  const ordenAcceso = obtenerOrdenAccesoRapido();
+
+  const lista = [
+    { cat: 'Peliculas', sub: 'Películas', emoji: getHeroIcon('clapperboard'), label: (l === 'en' ? 'Movies' : 'Películas') },
+    { cat: 'Peliculas', sub: 'Cortometrajes', emoji: getHeroIcon('short-film'), label: (l === 'en' ? 'Shorts' : 'Cortos') },
+    { cat: 'Documentales', sub: 'Documentales', emoji: getHeroIcon('video-camera'), label: (l === 'en' ? 'Docs' : 'Documentales') },
+    { cat: 'Documentales', sub: 'Series Documentales', emoji: getHeroIcon('docuseries'), label: 'Docuseries' },
+    { cat: 'Series', sub: 'Temporadas', emoji: getHeroIcon('tv'), label: 'Series' },
+    { cat: 'Musica', sub: 'Discos', emoji: getHeroIcon('musical-note'), label: (l === 'en' ? 'Music' : 'Música') },
+    { cat: 'Juegos', sub: 'Videojuegos', emoji: getHeroIcon('gamepad'), label: (l === 'en' ? 'Games' : 'Juegos') },
+    { cat: 'Lecturas', sub: 'Libros', emoji: getHeroIcon('book'), label: (l === 'en' ? 'Books' : 'Libros') },
+    { cat: 'Lecturas', sub: 'Cómics', emoji: getHeroIcon('comic-boom'), label: (l === 'en' ? 'Comics' : 'Cómics') },
+    { cat: 'Lecturas', sub: 'Mangas', emoji: getHeroIcon('manga'), label: (l === 'en' ? 'Manga' : 'Mangas') }
+  ];
+
+  return lista.filter(s => {
+    if (!catsVisibles.includes(s.cat)) return false;
+    if (s.cat === 'Lecturas' && !subsLecturasVisibles.includes(s.sub)) return false;
+    return true;
+  }).sort((a, b) => {
+    const ia = ordenAcceso.indexOf(`${a.cat}::${a.sub}`);
+    const ib = ordenAcceso.indexOf(`${b.cat}::${b.sub}`);
+    return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+  });
+}
+
+function renderizarListaEditarAccesoRapido_() {
+  const listEl = document.getElementById('quick-access-edit-list');
+  const countEl = document.getElementById('quick-access-edit-count');
+  if (!listEl) return;
+
+  const items = obtenerListaAccesoRapidoEditable_();
+  const activosCount = items.filter(s => !_accesoRapidoEditDraftOcultas.includes(`${s.cat}::${s.sub}`)).length;
+  if (countEl) countEl.textContent = `${activosCount}/${items.length}`;
+
+  listEl.innerHTML = items.map(s => {
+    const key = `${s.cat}::${s.sub}`;
+    const isOn = !_accesoRapidoEditDraftOcultas.includes(key);
+    const metaCol = (typeof obtenerMetaColorCategoria === 'function') ? obtenerMetaColorCategoria(s.cat, s.sub) : null;
+    const iconColor = metaCol ? `var(${metaCol.colorVar})` : 'var(--accent)';
+    return `
+      <div class="quick-access-edit-row ${isOn ? 'is-on' : 'is-off'}" onclick="toggleSubcatAccesoRapido_('${key}')">
+        <div class="quick-access-edit-left">
+          <span class="quick-access-edit-icon" style="color:${iconColor};">${s.emoji}</span>
+          <span class="quick-access-edit-label">${s.label}</span>
+        </div>
+        <span class="quick-access-edit-check" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="m4.5 12.75 6 6 9-13.5"/></svg>
+        </span>
+      </div>
+    `;
+  }).join('');
+}
+
+function toggleSubcatAccesoRapido_(key) {
+  const items = obtenerListaAccesoRapidoEditable_();
+  const validKeys = items.map(s => `${s.cat}::${s.sub}`);
+  const idx = _accesoRapidoEditDraftOcultas.indexOf(key);
+  if (idx === -1) {
+    const activosCount = validKeys.filter(k => !_accesoRapidoEditDraftOcultas.includes(k)).length;
+    if (activosCount <= 1) {
+      const l = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang) || 'es';
+      if (typeof mostrarToast === 'function') {
+        mostrarToast(l === 'en' ? 'Keep at least 1 subcategory selected' : 'Deja al menos 1 subcategoría seleccionada', 'info');
+      }
+      return;
+    }
+    _accesoRapidoEditDraftOcultas.push(key);
+  } else {
+    _accesoRapidoEditDraftOcultas.splice(idx, 1);
+  }
+  renderizarListaEditarAccesoRapido_();
+}
+window.toggleSubcatAccesoRapido_ = toggleSubcatAccesoRapido_;
+
+function abrirModalEditarAccesoRapido() {
+  const l = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang) || 'es';
+  _accesoRapidoEditDraftOcultas = Array.isArray(userPrefs?.accesoRapidoOcultas)
+    ? [...userPrefs.accesoRapidoOcultas]
+    : [];
+
+  let modal = document.getElementById('modal-editar-acceso-rapido');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'modal-editar-acceso-rapido';
+    modal.className = 'modal-overlay';
+    modal.style.display = 'none';
+    modal.onclick = (e) => { if (e.target === modal) cerrarModalEditarAccesoRapido(); };
+    document.body.appendChild(modal);
+  }
+
+  modal.innerHTML = `
+    <div class="modal-box" style="max-width:380px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
+        <div style="display:flex;align-items:baseline;gap:8px;min-width:0;">
+          <h3 style="margin:0;color:var(--text);font-size:1.05rem;">${l === 'en' ? 'Edit Quick Access' : 'Editar Acceso Rápido'}</h3>
+          <span id="quick-access-edit-count" style="font-size:0.76rem;color:var(--muted);font-weight:600;"></span>
+        </div>
+        <button type="button" class="btn-reading-time-close" onclick="cerrarModalEditarAccesoRapido()" aria-label="${l === 'en' ? 'Close' : 'Cerrar'}">
+          ${getHeroIcon('x-mark', '', 20)}
+        </button>
+      </div>
+      <div id="quick-access-edit-list" class="quick-access-edit-list"></div>
+      <div class="modal-actions" style="margin-top:16px;">
+        <button type="button" class="btn-modal-cancel" onclick="cerrarModalEditarAccesoRapido()">${l === 'en' ? 'Cancel' : 'Cancelar'}</button>
+        <button type="button" class="btn-modal-save" onclick="guardarModalEditarAccesoRapido_()">${l === 'en' ? 'Save' : 'Guardar'}</button>
+      </div>
+    </div>
+  `;
+
+  renderizarListaEditarAccesoRapido_();
+  modal.style.display = 'flex';
+}
+window.abrirModalEditarAccesoRapido = abrirModalEditarAccesoRapido;
+
+function cerrarModalEditarAccesoRapido() {
+  const modal = document.getElementById('modal-editar-acceso-rapido');
+  if (modal) modal.style.display = 'none';
+}
+window.cerrarModalEditarAccesoRapido = cerrarModalEditarAccesoRapido;
+
+function guardarModalEditarAccesoRapido_() {
+  if (typeof userPrefs === 'undefined' || !userPrefs) userPrefs = {};
+  userPrefs.accesoRapidoOcultas = [..._accesoRapidoEditDraftOcultas];
+  if (typeof guardarPreferenciasLocales === 'function') {
+    guardarPreferenciasLocales(true);
+  }
+  renderizarSubcategoriasResumenInicio();
+  cerrarModalEditarAccesoRapido();
+}
+window.guardarModalEditarAccesoRapido_ = guardarModalEditarAccesoRapido_;
 
 function renderizarRachasActualesInicio() {
   const cont = document.getElementById('home-streaks-summary-cards');

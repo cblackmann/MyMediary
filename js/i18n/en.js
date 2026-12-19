@@ -519,6 +519,7 @@ window.MEDIARY_I18N_EN = {
   "cat_lecturas": "Readings",
   "home_en_progreso_title": "In Progress",
   "home_index_title": "Quick Access",
+  "btn_edit_quick_access": "Edit quick access",
   "home_en_progreso_empty": "You have no titles in progress right now.",
   "btn_la_termine": "I finished it!",
   "lbl_en_progreso_inicio": "Started:",
