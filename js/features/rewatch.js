@@ -1,0 +1,1046 @@
+/* Mediary Rewatch — js/features/rewatch.js */
+(function () {
+  'use strict';
+
+  const REWATCH_CATS_CONFIG = [
+    {
+      id: 'peliculas',
+      cat: 'Peliculas',
+      sub: 'Películas',
+      accesoKey: 'Peliculas::Películas',
+      goalKey: 'peliculas',
+      icon: 'clapperboard',
+      colorVar: '--cat-color-peliculas',
+      accent2Var: '--accent',
+      labelEs: 'Películas',
+      labelEn: 'Movies',
+      copyEs: {
+        countSingle: '1 película pasó por tu pantalla este año.',
+        countPlural: (n) => `Este año viste ${n} películas.`,
+        rewatchZero: 'Todas fueron estrenos para ti — ni una repetición.',
+        rewatchOne: 'Y volviste a ver 1 que ya tenías en el corazón.',
+        rewatchPlural: (r) => `Y te repetiste ${r} que merecían otra vuelta.`,
+        goalHit: (g) => `¡Meta cumplida! Te propusiste ${g} películas y lo lograste.`,
+        goalMiss: (g, rem) => `Tu meta era de ${g} películas. Te faltan ${rem} — todavía puedes conseguirlo.`,
+        topHeadline: 'Las que se robaron la función',
+        tiePrompt: '¡Empate en la cima! ¿Cuál fue tu película favorita del año?',
+        summaryHeadline: 'Tu año de cine en cifras'
+      },
+      copyEn: {
+        countSingle: '1 movie hit your screen this year.',
+        countPlural: (n) => `You watched ${n} movies this year.`,
+        rewatchZero: 'Every single one was a first-time watch.',
+        rewatchOne: 'And you rewatched 1 favorite.',
+        rewatchPlural: (r) => `And you rewatched ${r} classics.`,
+        goalHit: (g) => `Goal crushed! You aimed for ${g} movies and made it.`,
+        goalMiss: (g, rem) => `Your goal was ${g} movies. ${rem} to go — you can still make it.`,
+        topHeadline: 'The ones that stole the show',
+        tiePrompt: 'Tie at the top! Which movie was your favorite this year?',
+        summaryHeadline: 'Your year in film'
+      }
+    },
+    {
+      id: 'cortos',
+      cat: 'Peliculas',
+      sub: 'Cortometrajes',
+      accesoKey: 'Peliculas::Cortometrajes',
+      goalKey: null,
+      icon: 'short-film',
+      colorVar: '--cat-color-peliculas',
+      accent2Var: '--cat-color-series',
+      labelEs: 'Cortometrajes',
+      labelEn: 'Shorts',
+      copyEs: {
+        countSingle: 'Disfrutaste 1 cortometraje este año.',
+        countPlural: (n) => `Sumaste ${n} cortometrajes a tu historial.`,
+        rewatchZero: 'Cada uno fue una historia nueva en pocos minutos.',
+        rewatchOne: 'Y revisitaste 1 corto especial.',
+        rewatchPlural: (r) => `Y repetiste ${r} cortos que te dejaron pensando.`,
+        topHeadline: 'Pequeñas grandes joyas',
+        tiePrompt: 'Hay un empate. ¿Cuál de estos cortos fue tu favorito?',
+        summaryHeadline: 'Resumen de cortometrajes'
+      },
+      copyEn: {
+        countSingle: 'You watched 1 short film this year.',
+        countPlural: (n) => `You logged ${n} short films.`,
+        rewatchZero: 'Every one was a fresh bite-sized story.',
+        rewatchOne: 'And you revisited 1 short.',
+        rewatchPlural: (r) => `And you rewatched ${r} shorts.`,
+        topHeadline: 'Short but unforgettable',
+        tiePrompt: 'It is a tie! Pick your favorite short film.',
+        summaryHeadline: 'Shorts snapshot'
+      }
+    },
+    {
+      id: 'documentales',
+      cat: 'Documentales',
+      sub: 'Documentales',
+      accesoKey: 'Documentales::Documentales',
+      goalKey: null,
+      icon: 'video-camera',
+      colorVar: '--cat-color-documentales',
+      accent2Var: '--accent',
+      labelEs: 'Documentales',
+      labelEn: 'Documentaries',
+      copyEs: {
+        countSingle: 'Exploraste 1 documental este año.',
+        countPlural: (n) => `Exploraste ${n} documentales este año.`,
+        rewatchZero: 'Pura curiosidad y mundo real sin repetir.',
+        rewatchOne: 'Y volviste a ver 1 documental.',
+        rewatchPlural: (r) => `Y revisitaste ${r} documentales.`,
+        topHeadline: 'Las historias reales que más te marcaron',
+        tiePrompt: 'Empate entre documentales. ¿Con cuál te quedas?',
+        summaryHeadline: 'Tu lado documental'
+      },
+      copyEn: {
+        countSingle: 'You explored 1 documentary this year.',
+        countPlural: (n) => `You explored ${n} documentaries this year.`,
+        rewatchZero: 'All new real-world stories.',
+        rewatchOne: 'And you rewatched 1.',
+        rewatchPlural: (r) => `And you revisited ${r}.`,
+        topHeadline: 'Real stories that stayed with you',
+        tiePrompt: 'Tie at the top! Choose your favorite documentary.',
+        summaryHeadline: 'Documentary recap'
+      }
+    },
+    {
+      id: 'docuseries',
+      cat: 'Documentales',
+      sub: 'Series Documentales',
+      accesoKey: 'Documentales::Series Documentales',
+      goalKey: null,
+      icon: 'docuseries',
+      colorVar: '--cat-color-documentales',
+      accent2Var: '--cat-color-series',
+      labelEs: 'Docuseries',
+      labelEn: 'Docuseries',
+      copyEs: {
+        countSingle: 'Te sumergiste en 1 docuserie este año.',
+        countPlural: (n) => `Maratoneaste ${n} docuseries.`,
+        rewatchZero: 'Todo material nuevo para aprender.',
+        rewatchOne: 'Y repetiste 1 docuserie.',
+        rewatchPlural: (r) => `Y volviste a ver ${r} docuseries.`,
+        topHeadline: 'Tus investigaciones favoritas',
+        tiePrompt: '¿Cuál de estas docuseries se lleva el primer puesto?',
+        summaryHeadline: 'Balance de docuseries'
+      },
+      copyEn: {
+        countSingle: 'You dove into 1 docuseries this year.',
+        countPlural: (n) => `You binged ${n} docuseries.`,
+        rewatchZero: 'All brand-new deep dives.',
+        rewatchOne: 'And you rewatched 1.',
+        rewatchPlural: (r) => `And you rewatched ${r}.`,
+        topHeadline: 'Your top deep dives',
+        tiePrompt: 'Which docuseries takes #1?',
+        summaryHeadline: 'Docuseries recap'
+      }
+    },
+    {
+      id: 'temporadas',
+      cat: 'Series',
+      sub: 'Temporadas',
+      accesoKey: 'Series::Temporadas',
+      goalKey: 'temporadas',
+      icon: 'tv',
+      colorVar: '--cat-color-series',
+      accent2Var: '--accent',
+      labelEs: 'Temporadas',
+      labelEn: 'Seasons',
+      copyEs: {
+        countSingle: 'Terminaste 1 temporada de serie este año.',
+        countPlural: (n) => `Completaste ${n} temporadas este año.`,
+        rewatchZero: 'Sin volver atrás — solo capítulos inéditos.',
+        rewatchOne: 'Y reviviste 1 temporada favorita.',
+        rewatchPlural: (r) => `Y te echaste un rewatch de ${r} temporadas.`,
+        goalHit: (g) => `¡Lograste tu meta de ${g} temporadas! Buen maratón.`,
+        goalMiss: (g, rem) => `Tu meta era de ${g} temporadas. Solo te faltan ${rem}, todavía puedes conseguirlo.`,
+        topHeadline: 'Los episodios que no podías soltar',
+        tiePrompt: 'Empate de temporadas. ¿Cuál fue tu favorita absoluta?',
+        summaryHeadline: 'Tu año frente a las series'
+      },
+      copyEn: {
+        countSingle: 'You finished 1 season this year.',
+        countPlural: (n) => `You completed ${n} seasons this year.`,
+        rewatchZero: 'All new episodes from start to finish.',
+        rewatchOne: 'And you rewatched 1 season.',
+        rewatchPlural: (r) => `And you rewatched ${r} seasons.`,
+        goalHit: (g) => `Goal achieved! You hit ${g} seasons.`,
+        goalMiss: (g, rem) => `Your goal was ${g} seasons. ${rem} left — still within reach.`,
+        topHeadline: 'Shows you could not pause',
+        tiePrompt: 'Tie at #1! Pick your favorite season.',
+        summaryHeadline: 'Your year in series'
+      }
+    },
+    {
+      id: 'discos',
+      cat: 'Musica',
+      sub: 'Discos',
+      accesoKey: 'Musica::Discos',
+      goalKey: 'discos',
+      icon: 'disc',
+      colorVar: '--cat-color-musica',
+      accent2Var: '--cat-color-peliculas',
+      labelEs: 'Discos',
+      labelEn: 'Albums',
+      copyEs: {
+        countSingle: 'Escuchaste 1 disco completo este año.',
+        countPlural: (n) => `Sonaron ${n} discos completos en tu año.`,
+        rewatchZero: 'Un año de puro descubrimiento musical.',
+        rewatchOne: 'Y volviste a poner 1 disco en bucle.',
+        rewatchPlural: (r) => `Y repetiste ${r} discos que ya conocías.`,
+        goalHit: (g) => `¡Objetivo musical cumplido! Superaste la meta de ${g} discos.`,
+        goalMiss: (g, rem) => `Tu meta era de ${g} discos. Quedan ${rem} por escuchar, todavía llegas.`,
+        topHeadline: 'La banda sonora de tu año',
+        tiePrompt: '¡Empate musical! ¿Qué disco corona tu año?',
+        summaryHeadline: 'Tu resumen sonoro'
+      },
+      copyEn: {
+        countSingle: 'You spun 1 full album this year.',
+        countPlural: (n) => `You played ${n} full albums this year.`,
+        rewatchZero: 'Pure musical discovery all year long.',
+        rewatchOne: 'And you spun 1 old favorite again.',
+        rewatchPlural: (r) => `And you revisited ${r} albums.`,
+        goalHit: (g) => `Music goal reached! ${g} albums done.`,
+        goalMiss: (g, rem) => `Your goal was ${g} albums. ${rem} more to go — you still got this.`,
+        topHeadline: 'The soundtrack of your year',
+        tiePrompt: 'Musical tie! Which album takes the crown?',
+        summaryHeadline: 'Soundtrack recap'
+      }
+    },
+    {
+      id: 'juegos',
+      cat: 'Juegos',
+      sub: 'Videojuegos',
+      accesoKey: 'Juegos::Videojuegos',
+      goalKey: 'juegos',
+      icon: 'gamepad',
+      colorVar: '--cat-color-juegos',
+      accent2Var: '--accent',
+      labelEs: 'Juegos',
+      labelEn: 'Games',
+      copyEs: {
+        countSingle: 'Pasaste 1 videojuego este año.',
+        countPlural: (n) => `Jugaste y completaste ${n} videojuegos.`,
+        rewatchZero: 'Cada partida fue una aventura nueva.',
+        rewatchOne: 'Y rejugaste 1 clásico personal.',
+        rewatchPlural: (r) => `Y le diste otra partida a ${r} juegos.`,
+        goalHit: (g) => `¡Nivel superado! Alcanzaste tu meta de ${g} juegos.`,
+        goalMiss: (g, rem) => `Tu meta era de ${g} juegos. Te faltan ${rem}, aún queda tiempo para la partida final.`,
+        topHeadline: 'Tus mejores partidas del año',
+        tiePrompt: '¡Empate en el podio gamer! ¿Cuál fue tu juego del año?',
+        summaryHeadline: 'Resumen de tu año gamer'
+      },
+      copyEn: {
+        countSingle: 'You beat 1 video game this year.',
+        countPlural: (n) => `You completed ${n} video games.`,
+        rewatchZero: 'Every playthrough was brand new.',
+        rewatchOne: 'And you replayed 1 favorite.',
+        rewatchPlural: (r) => `And you replayed ${r} games.`,
+        goalHit: (g) => `Level cleared! You hit your goal of ${g} games.`,
+        goalMiss: (g, rem) => `Your goal was ${g} games. ${rem} left — time for one more run.`,
+        topHeadline: 'Your best playthroughs',
+        tiePrompt: 'Tie for GOTY! Pick your favorite game.',
+        summaryHeadline: 'Gaming recap'
+      }
+    },
+    {
+      id: 'libros',
+      cat: 'Lecturas',
+      sub: 'Libros',
+      accesoKey: 'Lecturas::Libros',
+      goalKey: 'libros',
+      icon: 'book',
+      colorVar: '--cat-color-libros',
+      accent2Var: '--cat-color-comics',
+      labelEs: 'Libros',
+      labelEn: 'Books',
+      copyEs: {
+        countSingle: 'Cerraste 1 libro este año.',
+        countPlural: (n) => `Leíste ${n} libros en todo el año.`,
+        rewatchZero: 'Solo páginas nuevas por descubrir.',
+        rewatchOne: 'E hiciste 1 relectura especial.',
+        rewatchPlural: (r) => `Y volviste a abrir ${r} libros en relectura.`,
+        goalHit: (g) => `¡Reto lector cumplido! Llegaste a tu meta de ${g} libros.`,
+        goalMiss: (g, rem) => `Tu meta era de ${g} libros. Solo faltan ${rem} — todavía puedes conseguirlo.`,
+        topHeadline: 'Las lecturas que dejaron huella',
+        tiePrompt: 'Empate entre tus mejores libros. ¿Cuál fue tu favorito?',
+        summaryHeadline: 'Tu biblioteca del año'
+      },
+      copyEn: {
+        countSingle: 'You finished 1 book this year.',
+        countPlural: (n) => `You read ${n} books this year.`,
+        rewatchZero: 'Every single page was new.',
+        rewatchOne: 'And you reread 1 favorite.',
+        rewatchPlural: (r) => `And you reread ${r} books.`,
+        goalHit: (g) => `Reading challenge complete! ${g} books read.`,
+        goalMiss: (g, rem) => `Your goal was ${g} books. ${rem} left — you can still do it.`,
+        topHeadline: 'Reads that stayed with you',
+        tiePrompt: 'Tie among your top books! Pick your favorite.',
+        summaryHeadline: 'Bookshelf recap'
+      }
+    },
+    {
+      id: 'comics',
+      cat: 'Lecturas',
+      sub: 'Cómics',
+      accesoKey: 'Lecturas::Cómics',
+      goalKey: 'comics',
+      icon: 'comic-boom',
+      colorVar: '--cat-color-comics',
+      accent2Var: '--cat-color-libros',
+      labelEs: 'Cómics',
+      labelEn: 'Comics',
+      copyEs: {
+        countSingle: 'Te leíste 1 cómic este año.',
+        countPlural: (n) => `Devoraste ${n} cómics este año.`,
+        rewatchZero: 'Cada viñeta fue una sorpresa nueva.',
+        rewatchOne: 'Y releíste 1 cómic favorito.',
+        rewatchPlural: (r) => `Y volviste a disfrutar ${r} cómics.`,
+        goalHit: (g) => `¡Meta de cómics alcanzada! Lograste ${g} lecturas.`,
+        goalMiss: (g, rem) => `Tu meta era de ${g} cómics. Faltan ${rem}, todavía puedes conseguirlo.`,
+        topHeadline: 'Tus viñetas favoritas del año',
+        tiePrompt: 'Empate en cómics. ¿Cuál eliges como tu #1?',
+        summaryHeadline: 'Resumen de cómics'
+      },
+      copyEn: {
+        countSingle: 'You read 1 comic this year.',
+        countPlural: (n) => `You tore through ${n} comics this year.`,
+        rewatchZero: 'Every panel was brand new.',
+        rewatchOne: 'And you reread 1 comic.',
+        rewatchPlural: (r) => `And you reread ${r} comics.`,
+        goalHit: (g) => `Comics goal crushed! ${g} done.`,
+        goalMiss: (g, rem) => `Your goal was ${g} comics. ${rem} left — still doable.`,
+        topHeadline: 'Your top panels of the year',
+        tiePrompt: 'Tie in comics! Pick your #1.',
+        summaryHeadline: 'Comics recap'
+      }
+    },
+    {
+      id: 'mangas',
+      cat: 'Lecturas',
+      sub: 'Mangas',
+      accesoKey: 'Lecturas::Mangas',
+      goalKey: null,
+      icon: 'manga',
+      colorVar: '--cat-color-mangas',
+      accent2Var: '--cat-color-comics',
+      labelEs: 'Mangas',
+      labelEn: 'Manga',
+      copyEs: {
+        countSingle: 'Completaste 1 manga este año.',
+        countPlural: (n) => `Te sumergiste en ${n} mangas este año.`,
+        rewatchZero: 'Todas fueron historias nuevas de principio a fin.',
+        rewatchOne: 'Y volviste a leer 1 manga.',
+        rewatchPlural: (r) => `Y releíste ${r} mangas.`,
+        topHeadline: 'Los mangas que más te atraparon',
+        tiePrompt: 'Empate entre mangas. ¿Cuál se lleva el #1?',
+        summaryHeadline: 'Balance de mangas'
+      },
+      copyEn: {
+        countSingle: 'You finished 1 manga this year.',
+        countPlural: (n) => `You read ${n} manga this year.`,
+        rewatchZero: 'All fresh stories this year.',
+        rewatchOne: 'And you reread 1 manga.',
+        rewatchPlural: (r) => `And you reread ${r} manga.`,
+        topHeadline: 'Manga that hooked you',
+        tiePrompt: 'Tie in manga! Choose your #1.',
+        summaryHeadline: 'Manga recap'
+      }
+    }
+  ];
+
+  const _rwState = {
+    open: false,
+    year: 2026,
+    slides: [],
+    index: 0,
+    dir: 'next',
+    timer: null,
+    paused: false,
+    holdTimer: null,
+    touchStartX: 0,
+    touchStartY: 0,
+    editingTieCatId: null,
+    catDataMap: {}
+  };
+
+  function getLang_() {
+    return (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang) || 'es';
+  }
+
+  function esc_(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function getRewatchAvailability_() {
+    const now = new Date();
+    const m = now.getMonth();
+    const d = now.getDate();
+    const y = now.getFullYear();
+    if (m === 11 && d >= 15) return { disponible: true, year: y };
+    if (m === 0 && d <= 15) return { disponible: true, year: y - 1 };
+    return { disponible: false, year: y };
+  }
+
+  function actualizarVisibilidadBotonRewatch() {
+    const btn = document.getElementById('btn-header-rewatch');
+    if (!btn) return;
+    const avail = getRewatchAvailability_();
+    btn.style.display = (avail.disponible || window._rewatchForceShow === true) ? 'inline-flex' : 'none';
+    if (avail.disponible) {
+      btn.setAttribute('data-rewatch-year', String(avail.year));
+    }
+  }
+  window.actualizarVisibilidadBotonRewatch = actualizarVisibilidadBotonRewatch;
+
+  function loadTiePicks_(year) {
+    try {
+      const raw = localStorage.getItem(`mediary_rewatch_picks_${year}`);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return (parsed && typeof parsed === 'object') ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveTiePick_(year, catId, regId) {
+    try {
+      const picks = loadTiePicks_(year);
+      picks[catId] = String(regId);
+      localStorage.setItem(`mediary_rewatch_picks_${year}`, JSON.stringify(picks));
+    } catch (_) {}
+  }
+
+  function isRewatchRecord_(r) {
+    if (!r) return false;
+    if (r.esRewatch === true || r.es_rewatch === true || r.rewatch === true) return true;
+    const sub = String(r.subcategoria || '').toLowerCase();
+    return sub.includes('rewatch') || sub.includes('relectura') || sub.includes('rejugad');
+  }
+
+  function getRecordDate_(r) {
+    if (!r) return null;
+    if (typeof esEnProgresoTexto === 'function' && esEnProgresoTexto(r.fechaFin)) return null;
+    const fStr = (r.fechaFin && r.fechaFin !== 'Sin fecha') ? r.fechaFin : r.fechaInicio;
+    if (!fStr || fStr === 'Sin fecha') return null;
+    const d = (typeof parsearFechaAObjeto === 'function') ? parsearFechaAObjeto(fStr) : new Date(fStr);
+    if (!d || Number.isNaN(d.getTime())) return null;
+    return d;
+  }
+
+  function getOrderedConfigs_() {
+    const ordenAcc = (typeof obtenerOrdenAccesoRapido === 'function') ? obtenerOrdenAccesoRapido() : [];
+    const ordenCats = (typeof obtenerCategoriasOrdenadas === 'function') ? obtenerCategoriasOrdenadas(true) : [];
+    const ordenLect = (typeof obtenerSubcategoriasLecturasOrdenadas === 'function') ? obtenerSubcategoriasLecturasOrdenadas(true) : [];
+
+    return [...REWATCH_CATS_CONFIG].sort((a, b) => {
+      if (ordenAcc.length) {
+        const ia = ordenAcc.indexOf(a.accesoKey);
+        const ib = ordenAcc.indexOf(b.accesoKey);
+        if (ia !== -1 || ib !== -1) {
+          return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+        }
+      }
+      const ca = ordenCats.indexOf(a.cat);
+      const cb = ordenCats.indexOf(b.cat);
+      if (ca !== cb) return (ca === -1 ? 999 : ca) - (cb === -1 ? 999 : cb);
+      if (a.cat === 'Lecturas' && b.cat === 'Lecturas' && ordenLect.length) {
+        return ordenLect.indexOf(a.sub) - ordenLect.indexOf(b.sub);
+      }
+      return 0;
+    });
+  }
+
+  function matchesConfig_(r, cfg) {
+    if (!r || r.categoria !== cfg.cat) return false;
+    const sub = String(r.subcategoria || '');
+    if (cfg.id === 'peliculas') return sub !== 'Cortometrajes';
+    if (cfg.id === 'cortos') return sub === 'Cortometrajes';
+    if (cfg.id === 'documentales') return sub !== 'Series Documentales';
+    if (cfg.id === 'docuseries') return sub === 'Series Documentales';
+    if (cfg.id === 'temporadas') {
+      return sub === 'Temporadas' || sub.includes('Temporada') || /\[S\d+\]/i.test(r.titulo || '') || !sub;
+    }
+    if (cfg.id === 'discos') return !sub || sub === 'Discos' || sub === 'Álbumes';
+    if (cfg.id === 'juegos') return !sub || sub === 'Videojuegos';
+    return sub === cfg.sub;
+  }
+
+  function buildRewatchData_(year) {
+    const regs = (typeof estado !== 'undefined' && estado && Array.isArray(estado.registros)) ? estado.registros : [];
+    const metasAll = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.metasAnuales && typeof userPrefs.metasAnuales === 'object')
+      ? userPrefs.metasAnuales
+      : {};
+    const metasYear = (metasAll[String(year)] && typeof metasAll[String(year)] === 'object') ? metasAll[String(year)] : {};
+    const tiePicks = loadTiePicks_(year);
+
+    const activeCats = [];
+    let grandTotal = 0;
+
+    getOrderedConfigs_().forEach(cfg => {
+      const items = regs.filter(r => {
+        const d = getRecordDate_(r);
+        if (!d || d.getFullYear() !== year) return false;
+        return matchesConfig_(r, cfg);
+      });
+
+      if (!items.length) return;
+
+      grandTotal += items.length;
+      const rewatches = items.filter(isRewatchRecord_).length;
+      const rated = items.filter(r => Number(r.calificacion) > 0);
+      const avgRating = rated.length
+        ? (rated.reduce((acc, r) => acc + Number(r.calificacion), 0) / rated.length)
+        : 0;
+
+      const sorted = [...items].sort((a, b) => {
+        const diff = (Number(b.calificacion) || 0) - (Number(a.calificacion) || 0);
+        if (diff !== 0) return diff;
+        return (isRewatchRecord_(b) ? 1 : 0) - (isRewatchRecord_(a) ? 1 : 0);
+      });
+
+      const maxRating = Number(sorted[0]?.calificacion) || 0;
+      const tiedTop = maxRating > 0
+        ? sorted.filter(r => (Number(r.calificacion) || 0) === maxRating)
+        : [];
+      const uniqueTied = tiedTop.filter((r, i, arr) =>
+        arr.findIndex(x => String(x.id) === String(r.id)) === i
+      );
+
+      let chosenPickId = tiePicks[cfg.id] || null;
+      if (chosenPickId && !uniqueTied.some(r => String(r.id) === String(chosenPickId))) {
+        chosenPickId = null;
+      }
+
+      if (chosenPickId) {
+        sorted.sort((a, b) => {
+          if (String(a.id) === String(chosenPickId)) return -1;
+          if (String(b.id) === String(chosenPickId)) return 1;
+          return (Number(b.calificacion) || 0) - (Number(a.calificacion) || 0);
+        });
+      }
+
+      const goalTarget = cfg.goalKey ? (parseInt(metasYear[cfg.goalKey], 10) || 0) : 0;
+
+      const catObj = {
+        cfg,
+        items,
+        total: items.length,
+        rewatches,
+        avgRating,
+        hasRatings: rated.length > 0,
+        goal: goalTarget > 0 ? goalTarget : 0,
+        goalHit: goalTarget > 0 && items.length >= goalTarget,
+        top5: sorted.slice(0, 5),
+        favorite: sorted[0] || null,
+        hasTie: uniqueTied.length >= 2,
+        tiedTop: uniqueTied.slice(0, 6),
+        chosenPickId
+      };
+
+      activeCats.push(catObj);
+    });
+
+    return { year, grandTotal, activeCats };
+  }
+
+  function buildSlides_(data) {
+    const slides = [];
+    _rwState.catDataMap = {};
+
+    slides.push({ type: 'intro', dur: 5200, accent: '--accent', accent2: '--cat-color-musica' });
+    slides.push({ type: 'welcome', dur: 5200, accent: '--accent', accent2: '--cat-color-peliculas' });
+
+    data.activeCats.forEach(cData => {
+      _rwState.catDataMap[cData.cfg.id] = cData;
+      slides.push({
+        type: 'cat_count',
+        catId: cData.cfg.id,
+        dur: 5600,
+        accent: cData.cfg.colorVar,
+        accent2: cData.cfg.accent2Var
+      });
+      if (cData.goal > 0) {
+        slides.push({
+          type: 'cat_goal',
+          catId: cData.cfg.id,
+          dur: 5800,
+          accent: cData.cfg.colorVar,
+          accent2: cData.cfg.accent2Var
+        });
+      }
+      slides.push({
+        type: 'cat_top5',
+        catId: cData.cfg.id,
+        dur: 7200,
+        accent: cData.cfg.colorVar,
+        accent2: cData.cfg.accent2Var
+      });
+      slides.push({
+        type: 'cat_summary',
+        catId: cData.cfg.id,
+        dur: 6600,
+        accent: cData.cfg.colorVar,
+        accent2: cData.cfg.accent2Var
+      });
+    });
+
+    slides.push({ type: 'pre_final', dur: 5200, accent: '--accent', accent2: '--cat-color-peliculas' });
+    slides.push({ type: 'final', dur: 12000, accent: '--accent', accent2: '--cat-color-musica' });
+
+    return slides;
+  }
+
+  function starIcon_(size = 13) {
+    return `<svg viewBox="0 0 24 24" fill="currentColor" style="width:${size}px;height:${size}px;flex-shrink:0;"><path d="M12 2.25 14.9 8.1l6.45.94-4.67 4.55 1.1 6.42L12 16.98 6.22 20.01l1.1-6.42-4.67-4.55 6.45-.94L12 2.25Z"/></svg>`;
+  }
+
+  function posterThumb_(item, cls) {
+    if (item && item.poster) {
+      const src = (typeof optimizarUrlPoster === 'function') ? optimizarUrlPoster(item.poster, 'thumb') : item.poster;
+      return `<img class="${cls}" src="${esc_(src)}" alt="${esc_(item.titulo || '')}" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`;
+    }
+    return `<div class="${cls}" style="display:flex;align-items:center;justify-content:center;font-size:0.65rem;color:var(--muted);font-weight:700;">—</div>`;
+  }
+
+  function renderSlideHtml_(slide, data) {
+    const l = getLang_();
+    const y = data.year;
+
+    if (slide.type === 'intro') {
+      return `
+        <div class="rw-eyebrow rw-stagger-1">${l === 'en' ? 'Your year in review' : 'Tu año en retrospectiva'}</div>
+        <h2 class="rw-hero-title rw-stagger-2">Mediary Rewatch</h2>
+        <div class="rw-hero-year rw-stagger-3">${y}</div>
+      `;
+    }
+
+    if (slide.type === 'welcome') {
+      const total = data.grandTotal;
+      const bodyTxt = total > 0
+        ? (l === 'en'
+          ? `You logged ${total} ${total === 1 ? 'entry' : 'entries'} across ${data.activeCats.length} ${data.activeCats.length === 1 ? 'category' : 'categories'}.`
+          : `Registraste ${total} ${total === 1 ? 'obra' : 'obras'} en ${data.activeCats.length} ${data.activeCats.length === 1 ? 'categoría' : 'categorías'}.`)
+        : (l === 'en'
+          ? 'No entries logged this year yet — add some to unlock your full recap.'
+          : 'Aún no has registrado obras este año. ¡Anímate a sumar tus primeras!');
+      return `
+        <div class="rw-eyebrow rw-stagger-1">${y}</div>
+        <h2 class="rw-headline rw-stagger-2">${l === 'en' ? 'This was a great year for you on Mediary. Ready to look back?' : 'Este fue un gran año para ti en Mediary, ¿repasemos lo que hiciste?'}</h2>
+        <p class="rw-body rw-stagger-3">${bodyTxt}</p>
+      `;
+    }
+
+    if (slide.type === 'pre_final') {
+      return `
+        <div class="rw-eyebrow rw-stagger-1">${y}</div>
+        <h2 class="rw-headline rw-stagger-2">${l === 'en' ? 'What a year, right? Share it with your friends.' : 'Fue un gran año, ¿no? Compártelo con tus amigos.'}</h2>
+        <p class="rw-body rw-stagger-3">${l === 'en' ? 'Here is your final snapshot across every category.' : 'Aquí tienes tu resumen final con cada categoría y tu favorito.'}</p>
+      `;
+    }
+
+    if (slide.type === 'final') {
+      const rows = data.activeCats.map(c => {
+        const lbl = l === 'en' ? c.cfg.labelEn : c.cfg.labelEs;
+        const favTitle = c.favorite ? (c.favorite.titulo || '—') : '—';
+        return `
+          <div class="rw-final-row" style="--rw-row-color: var(${c.cfg.colorVar});">
+            ${posterThumb_(c.favorite, 'rw-final-poster')}
+            <div class="rw-final-info">
+              <div class="rw-final-cat">${esc_(lbl)}</div>
+              <div class="rw-final-fav">${esc_(favTitle)}</div>
+            </div>
+            <div class="rw-final-count">${c.total}</div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="rw-eyebrow rw-stagger-1">Mediary Rewatch ${y}</div>
+        <h2 class="rw-headline rw-stagger-1" style="font-size:1.35rem;">${l === 'en' ? 'Your year at a glance' : 'Tu año en un vistazo'}</h2>
+        <div class="rw-final-grid rw-stagger-2">
+          ${rows || `<p class="rw-body">${l === 'en' ? 'Nothing logged yet this year.' : 'Sin registros este año aún.'}</p>`}
+        </div>
+        ${data.activeCats.length ? `
+          <button type="button" class="rw-action-btn rw-stagger-3" onclick="compartirMediaryRewatch(event)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186 9.566-5.314m-9.566 7.5 9.566 5.314m0 0a2.25 2.25 0 1 0 3.935 2.186 2.25 2.25 0 0 0-3.935-2.186Zm0-12.814a2.25 2.25 0 1 0 3.933-2.185 2.25 2.25 0 0 0-3.933 2.185Z"/></svg>
+            <span>${l === 'en' ? 'Share summary' : 'Compartir resumen'}</span>
+          </button>
+        ` : ''}
+      `;
+    }
+
+    const c = _rwState.catDataMap[slide.catId];
+    if (!c) return '';
+    const copy = l === 'en' ? c.cfg.copyEn : c.cfg.copyEs;
+    const lbl = l === 'en' ? c.cfg.labelEn : c.cfg.labelEs;
+    const iconHtml = (typeof getHeroIcon === 'function') ? getHeroIcon(c.cfg.icon, '', 26) : '';
+
+    if (slide.type === 'cat_count') {
+      const countTxt = c.total === 1 ? copy.countSingle : copy.countPlural(c.total);
+      const rewatchTxt = c.rewatches === 0
+        ? copy.rewatchZero
+        : (c.rewatches === 1 ? copy.rewatchOne : copy.rewatchPlural(c.rewatches));
+      return `
+        <div class="rw-cat-icon-badge rw-stagger-1">${iconHtml}</div>
+        <div class="rw-eyebrow rw-stagger-1">${esc_(lbl)}</div>
+        <div class="rw-big-num rw-stagger-2">${c.total}</div>
+        <h2 class="rw-headline rw-stagger-2">${esc_(countTxt)}</h2>
+        <div class="rw-rewatch-line rw-stagger-3">${esc_(rewatchTxt)}</div>
+      `;
+    }
+
+    if (slide.type === 'cat_goal') {
+      const pct = Math.min(100, Math.round((c.total / c.goal) * 100));
+      const rem = Math.max(0, c.goal - c.total);
+      const msg = c.goalHit ? copy.goalHit(c.goal) : copy.goalMiss(c.goal, rem);
+      return `
+        <div class="rw-cat-icon-badge rw-stagger-1">${iconHtml}</div>
+        <div class="rw-eyebrow rw-stagger-1">${l === 'en' ? 'Annual goal' : 'Meta anual'} · ${esc_(lbl)}</div>
+        <div class="rw-big-num rw-stagger-2">${pct}%</div>
+        <h2 class="rw-headline rw-stagger-2" style="font-size:1.35rem;">${esc_(msg)}</h2>
+        <div class="rw-goal-bar-wrap rw-stagger-3">
+          <div class="rw-goal-bar-track">
+            <div class="rw-goal-bar-fill" style="width:${pct}%;"></div>
+          </div>
+          <div class="rw-goal-bar-labels">
+            <span>${c.total} ${l === 'en' ? 'logged' : 'completados'}</span>
+            <span>${l === 'en' ? 'Goal' : 'Meta'}: ${c.goal}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    if (slide.type === 'cat_top5') {
+      const needsTiePick = c.hasTie && (!c.chosenPickId || _rwState.editingTieCatId === c.cfg.id);
+      if (needsTiePick) {
+        const cards = c.tiedTop.map(item => `
+          <button type="button" class="rw-tie-card" onclick="seleccionarEmpateRewatch('${c.cfg.id}', '${esc_(item.id)}', event)">
+            ${posterThumb_(item, '')}
+            <span>${esc_(item.titulo || '')}</span>
+          </button>
+        `).join('');
+        return `
+          <div class="rw-eyebrow rw-stagger-1">${esc_(lbl)} · ${l === 'en' ? 'Tie-breaker' : 'Desempate'}</div>
+          <h2 class="rw-headline rw-stagger-1" style="font-size:1.32rem;">${esc_(copy.tiePrompt)}</h2>
+          <div class="rw-rating-inline rw-stagger-2">${starIcon_(14)} <span>${(Number(c.tiedTop[0]?.calificacion) || 0).toFixed(1)}</span></div>
+          <div class="rw-tie-grid rw-stagger-2">${cards}</div>
+        `;
+      }
+
+      const top1 = c.top5[0];
+      const rest = c.top5.slice(1, 5);
+      const top1Poster = top1 && top1.poster
+        ? `<img src="${esc_(typeof optimizarUrlPoster === 'function' ? optimizarUrlPoster(top1.poster, 'thumb') : top1.poster)}" alt="${esc_(top1.titulo || '')}">`
+        : `<div class="rw-top1-poster-fallback">${esc_(top1?.titulo || '—')}</div>`;
+
+      const restHtml = rest.map((it, idx) => `
+        <div class="rw-top5-row">
+          <div class="rw-top5-rank">${idx + 2}</div>
+          ${posterThumb_(it, 'rw-top5-thumb')}
+          <div class="rw-top5-name">${esc_(it.titulo || '—')}</div>
+          ${Number(it.calificacion) > 0 ? `<div class="rw-top5-score">${starIcon_(11)} ${Number(it.calificacion).toFixed(1)}</div>` : ''}
+        </div>
+      `).join('');
+
+      return `
+        <div class="rw-eyebrow rw-stagger-1">${esc_(lbl)} · Top ${c.top5.length}</div>
+        <h2 class="rw-headline rw-stagger-1" style="font-size:1.25rem;">${esc_(copy.topHeadline)}</h2>
+        ${top1 ? `
+          <div class="rw-top1-spotlight rw-stagger-2">
+            <div class="rw-top1-poster">${top1Poster}</div>
+            <div class="rw-top1-title">#1 ${esc_(top1.titulo || '')}</div>
+            ${Number(top1.calificacion) > 0 ? `<div class="rw-rating-inline">${starIcon_(14)} <span>${Number(top1.calificacion).toFixed(1)}</span></div>` : ''}
+            ${c.hasTie ? `<button type="button" class="rw-change-pick-btn rw-interactive" onclick="cambiarDesempateRewatch('${c.cfg.id}', event)">${l === 'en' ? 'Change tie-break pick' : 'Cambiar favorito del empate'}</button>` : ''}
+          </div>
+        ` : ''}
+        ${restHtml ? `<div class="rw-top5-list rw-stagger-3">${restHtml}</div>` : ''}
+      `;
+    }
+
+    if (slide.type === 'cat_summary') {
+      const avgStr = c.hasRatings ? c.avgRating.toFixed(1) : '—';
+      const goalStr = c.goal > 0 ? `${c.total}/${c.goal}` : '—';
+      const topRows = c.top5.map((it, idx) => `
+        <div class="rw-top5-row">
+          <div class="rw-top5-rank">${idx + 1}</div>
+          ${posterThumb_(it, 'rw-top5-thumb')}
+          <div class="rw-top5-name">${esc_(it.titulo || '—')}</div>
+          ${Number(it.calificacion) > 0 ? `<div class="rw-top5-score">${starIcon_(11)} ${Number(it.calificacion).toFixed(1)}</div>` : ''}
+        </div>
+      `).join('');
+
+      return `
+        <div class="rw-eyebrow rw-stagger-1">${esc_(lbl)} · ${l === 'en' ? 'Summary' : 'Resumen'}</div>
+        <h2 class="rw-headline rw-stagger-1" style="font-size:1.3rem;">${esc_(copy.summaryHeadline)}</h2>
+        <div class="rw-summary-metrics rw-stagger-2">
+          <div class="rw-metric-item">
+            <div class="rw-metric-val">${c.total}</div>
+            <div class="rw-metric-lbl">${l === 'en' ? 'Total' : 'Total'}</div>
+          </div>
+          <div class="rw-metric-item">
+            <div class="rw-metric-val">${avgStr}</div>
+            <div class="rw-metric-lbl">${l === 'en' ? 'Avg' : 'Promedio'}</div>
+          </div>
+          <div class="rw-metric-item">
+            <div class="rw-metric-val">${goalStr}</div>
+            <div class="rw-metric-lbl">${l === 'en' ? 'Goal' : 'Meta'}</div>
+          </div>
+        </div>
+        <div class="rw-top5-list rw-stagger-3">${topRows}</div>
+      `;
+    }
+
+    return '';
+  }
+
+  function clearTimer_() {
+    if (_rwState.timer) {
+      clearTimeout(_rwState.timer);
+      _rwState.timer = null;
+    }
+  }
+
+  function isSlideWaitingForPick_(slide) {
+    if (!slide || slide.type !== 'cat_top5') return false;
+    const c = _rwState.catDataMap[slide.catId];
+    if (!c) return false;
+    return c.hasTie && (!c.chosenPickId || _rwState.editingTieCatId === c.cfg.id);
+  }
+
+  function renderCurrentSlide_() {
+    const overlay = document.getElementById('rewatch-overlay');
+    if (!overlay || !_rwState.open) return;
+
+    const slide = _rwState.slides[_rwState.index];
+    if (!slide) return;
+
+    const stage = overlay.querySelector('.rewatch-stage');
+    if (stage) {
+      stage.style.setProperty('--rw-accent', `var(${slide.accent || '--accent'})`);
+      stage.style.setProperty('--rw-accent-2', `var(${slide.accent2 || '--accent'})`);
+      stage.style.setProperty('--rw-dur', `${slide.dur || 6000}ms`);
+    }
+
+    const barsEl = overlay.querySelector('.rewatch-progress-bars');
+    if (barsEl) {
+      barsEl.innerHTML = _rwState.slides.map((s, idx) => {
+        const cls = idx < _rwState.index ? 'is-done' : (idx === _rwState.index ? 'is-active' : '');
+        return `<div class="rewatch-prog-seg ${cls}"><div class="rewatch-prog-fill"></div></div>`;
+      }).join('');
+    }
+
+    const data = buildRewatchData_(_rwState.year);
+    data.activeCats.forEach(c => { _rwState.catDataMap[c.cfg.id] = c; });
+
+    const wrap = overlay.querySelector('.rewatch-slide-wrap');
+    if (wrap) {
+      wrap.innerHTML = `<div class="rewatch-slide dir-${_rwState.dir}">${renderSlideHtml_(slide, data)}</div>`;
+      wrap.scrollTop = 0;
+    }
+
+    clearTimer_();
+    const waitPick = isSlideWaitingForPick_(slide);
+    overlay.classList.toggle('is-paused', _rwState.paused || waitPick);
+
+    if (!waitPick && !_rwState.paused && _rwState.index < _rwState.slides.length - 1) {
+      _rwState.timer = setTimeout(() => {
+        siguienteSlideRewatch();
+      }, slide.dur || 6000);
+    }
+  }
+
+  function siguienteSlideRewatch() {
+    if (!_rwState.open) return;
+    const cur = _rwState.slides[_rwState.index];
+    if (isSlideWaitingForPick_(cur)) return;
+    if (_rwState.index < _rwState.slides.length - 1) {
+      _rwState.index++;
+      _rwState.dir = 'next';
+      _rwState.editingTieCatId = null;
+      renderCurrentSlide_();
+    } else {
+      cerrarMediaryRewatch();
+    }
+  }
+
+  function anteriorSlideRewatch() {
+    if (!_rwState.open) return;
+    if (_rwState.index > 0) {
+      _rwState.index--;
+      _rwState.dir = 'prev';
+      _rwState.editingTieCatId = null;
+      renderCurrentSlide_();
+    } else {
+      renderCurrentSlide_();
+    }
+  }
+
+  function seleccionarEmpateRewatch(catId, regId, ev) {
+    if (ev) ev.stopPropagation();
+    saveTiePick_(_rwState.year, catId, regId);
+    _rwState.editingTieCatId = null;
+    renderCurrentSlide_();
+  }
+  window.seleccionarEmpateRewatch = seleccionarEmpateRewatch;
+
+  function cambiarDesempateRewatch(catId, ev) {
+    if (ev) ev.stopPropagation();
+    _rwState.editingTieCatId = catId;
+    renderCurrentSlide_();
+  }
+  window.cambiarDesempateRewatch = cambiarDesempateRewatch;
+
+  function compartirMediaryRewatch(ev) {
+    if (ev) ev.stopPropagation();
+    const l = getLang_();
+    const data = buildRewatchData_(_rwState.year);
+    const lines = [`Mediary Rewatch ${data.year}`];
+    data.activeCats.forEach(c => {
+      const lbl = l === 'en' ? c.cfg.labelEn : c.cfg.labelEs;
+      const fav = c.favorite ? ` — #1 ${c.favorite.titulo}` : '';
+      lines.push(`• ${lbl}: ${c.total}${fav}`);
+    });
+    const text = lines.join('\n');
+
+    if (navigator.share) {
+      navigator.share({ title: `Mediary Rewatch ${data.year}`, text }).catch(() => {});
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        if (typeof mostrarToast === 'function') {
+          mostrarToast(l === 'en' ? 'Rewatch summary copied!' : '¡Resumen de Rewatch copiado!', 'success');
+        }
+      }).catch(() => {});
+    }
+  }
+  window.compartirMediaryRewatch = compartirMediaryRewatch;
+
+  function onRewatchKeydown_(e) {
+    if (!_rwState.open) return;
+    if (e.key === 'Escape') cerrarMediaryRewatch();
+    else if (e.key === 'ArrowRight') siguienteSlideRewatch();
+    else if (e.key === 'ArrowLeft') anteriorSlideRewatch();
+  }
+
+  function ensureOverlay_() {
+    let overlay = document.getElementById('rewatch-overlay');
+    if (overlay) return overlay;
+
+    overlay = document.createElement('div');
+    overlay.id = 'rewatch-overlay';
+    overlay.className = 'rewatch-overlay';
+    overlay.innerHTML = `
+      <div class="rewatch-stage">
+        <div class="rewatch-bg-layer"></div>
+        <div class="rewatch-top-chrome">
+          <div class="rewatch-progress-bars"></div>
+          <div class="rewatch-header-row">
+            <div class="rewatch-brand-chip">
+              <strong>Mediary Rewatch</strong>
+              <span id="rewatch-header-year"></span>
+            </div>
+            <button type="button" class="rewatch-close-btn" onclick="cerrarMediaryRewatch()" aria-label="Cerrar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:22px;height:22px;"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="rewatch-tap-zones">
+          <div class="rewatch-tap-prev"></div>
+          <div class="rewatch-tap-next"></div>
+        </div>
+        <div class="rewatch-slide-wrap"></div>
+      </div>
+    `;
+
+    const tapPrev = overlay.querySelector('.rewatch-tap-prev');
+    const tapNext = overlay.querySelector('.rewatch-tap-next');
+    if (tapPrev) tapPrev.addEventListener('click', () => anteriorSlideRewatch());
+    if (tapNext) tapNext.addEventListener('click', () => siguienteSlideRewatch());
+
+    overlay.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches[0]) {
+        _rwState.touchStartX = e.touches[0].clientX;
+        _rwState.touchStartY = e.touches[0].clientY;
+      }
+      _rwState.holdTimer = setTimeout(() => {
+        _rwState.paused = true;
+        overlay.classList.add('is-paused');
+        clearTimer_();
+      }, 220);
+    }, { passive: true });
+
+    overlay.addEventListener('touchend', (e) => {
+      if (_rwState.holdTimer) {
+        clearTimeout(_rwState.holdTimer);
+        _rwState.holdTimer = null;
+      }
+      const wasPaused = _rwState.paused;
+      _rwState.paused = false;
+
+      if (e.changedTouches && e.changedTouches[0]) {
+        const dx = e.changedTouches[0].clientX - _rwState.touchStartX;
+        const dy = e.changedTouches[0].clientY - _rwState.touchStartY;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)) {
+          if (dx < 0) siguienteSlideRewatch();
+          else anteriorSlideRewatch();
+          return;
+        }
+      }
+
+      if (wasPaused) {
+        renderCurrentSlide_();
+      }
+    }, { passive: true });
+
+    document.body.appendChild(overlay);
+    return overlay;
+  }
+
+  function abrirMediaryRewatch(customYear) {
+    const avail = getRewatchAvailability_();
+    const year = customYear || avail.year || new Date().getFullYear();
+    const data = buildRewatchData_(year);
+
+    _rwState.year = year;
+    _rwState.slides = buildSlides_(data);
+    _rwState.index = 0;
+    _rwState.dir = 'next';
+    _rwState.paused = false;
+    _rwState.editingTieCatId = null;
+    _rwState.open = true;
+
+    const overlay = ensureOverlay_();
+    const yEl = overlay.querySelector('#rewatch-header-year');
+    if (yEl) yEl.textContent = String(year);
+    overlay.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+
+    window.addEventListener('keydown', onRewatchKeydown_);
+    renderCurrentSlide_();
+  }
+  window.abrirMediaryRewatch = abrirMediaryRewatch;
+
+  function cerrarMediaryRewatch() {
+    _rwState.open = false;
+    clearTimer_();
+    if (_rwState.holdTimer) {
+      clearTimeout(_rwState.holdTimer);
+      _rwState.holdTimer = null;
+    }
+    const overlay = document.getElementById('rewatch-overlay');
+    if (overlay) overlay.style.display = 'none';
+    document.body.style.overflow = '';
+    window.removeEventListener('keydown', onRewatchKeydown_);
+  }
+  window.cerrarMediaryRewatch = cerrarMediaryRewatch;
+
+  document.addEventListener('DOMContentLoaded', () => {
+    actualizarVisibilidadBotonRewatch();
+  });
+})();

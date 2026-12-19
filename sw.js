@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mediary-pwa-v459';
+const CACHE_NAME = 'mediary-pwa-v460';
 const IMAGE_CACHE_NAME = 'mediary-images-v1';
 const MAX_IMAGE_ENTRIES = 120;
 
@@ -25,6 +25,7 @@ const ASSETS = [
   './styles/themes.css',
   './styles/profile-stats.css',
   './styles/calendar.css',
+  './styles/rewatch.css',
   './js/core/config.js',
   './js/core/state.js',
   './js/core/pwa.js',
@@ -43,6 +44,7 @@ const ASSETS = [
   './js/features/navigation.js',
   './js/features/catalog.js',
   './js/features/calendar.js',
+  './js/features/rewatch.js',
   './js/integrations/spotify.js',
   './js/integrations/steam.js',
   './js/integrations/lastfm.js',

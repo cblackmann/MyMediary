@@ -1,0 +1,743 @@
+/* Mediary Rewatch — styles/rewatch.css */
+
+/* Botón Rewatch en el header (entre Calendario y Mediary) */
+.header-corner-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-header-rewatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 22%, var(--card)) 0%,
+    color-mix(in srgb, var(--cat-color-musica, var(--accent)) 18%, var(--card)) 100%
+  );
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 22%, transparent);
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.btn-header-rewatch:hover {
+  transform: translateY(-1px) scale(1.03);
+  border-color: var(--accent);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.btn-header-rewatch:active {
+  transform: scale(0.96);
+}
+
+.rewatch-btn-text {
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: 0.92rem;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  background: linear-gradient(
+    110deg,
+    var(--accent) 0%,
+    var(--cat-color-peliculas, var(--accent)) 48%,
+    var(--cat-color-musica, var(--accent)) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.rewatch-btn-spark {
+  width: 13px;
+  height: 13px;
+  color: var(--accent);
+  flex-shrink: 0;
+  animation: rewatchPulse 2.8s ease-in-out infinite;
+}
+
+@keyframes rewatchPulse {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.9; }
+  50% { transform: scale(1.18) rotate(12deg); opacity: 1; }
+}
+
+@media (max-width: 420px) {
+  .header-corner-left {
+    gap: 6px;
+  }
+  .btn-header-rewatch {
+    padding: 3px 8px;
+    gap: 4px;
+  }
+  .rewatch-btn-text {
+    font-size: 0.82rem;
+  }
+}
+
+/* ============================================================
+   VISOR FULLSCREEN FORMATO INSTAGRAM STORIES
+   ============================================================ */
+.rewatch-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0a0b0f;
+  animation: rewatchFadeIn 0.25s ease-out;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@keyframes rewatchFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.rewatch-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: 460px;
+  max-height: 920px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.7);
+}
+
+@media (min-width: 520px) {
+  .rewatch-stage {
+    height: min(92vh, 860px);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+}
+
+/* Fondo dinámico por slide */
+.rewatch-bg-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  transition: background 0.55s ease;
+  background:
+    radial-gradient(circle at 18% 18%, color-mix(in srgb, var(--rw-accent, var(--accent)) 28%, transparent) 0%, transparent 56%),
+    radial-gradient(circle at 86% 82%, color-mix(in srgb, var(--rw-accent-2, var(--cat-color-musica, var(--accent))) 20%, transparent) 0%, transparent 58%),
+    var(--bg);
+}
+
+/* Barra superior de progreso (Stories) */
+.rewatch-top-chrome {
+  position: relative;
+  z-index: 20;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 14px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.rewatch-progress-bars {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+}
+
+.rewatch-prog-seg {
+  flex: 1 1 0;
+  height: 2.5px;
+  background: color-mix(in srgb, var(--text) 20%, transparent);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.rewatch-prog-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--text);
+  border-radius: 2px;
+  transform-origin: left center;
+}
+
+.rewatch-prog-seg.is-done .rewatch-prog-fill {
+  width: 100%;
+}
+
+.rewatch-prog-seg.is-active .rewatch-prog-fill {
+  animation: rewatchBarFill var(--rw-dur, 6000ms) linear forwards;
+}
+
+.rewatch-overlay.is-paused .rewatch-prog-seg.is-active .rewatch-prog-fill {
+  animation-play-state: paused;
+}
+
+@keyframes rewatchBarFill {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+.rewatch-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rewatch-brand-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+.rewatch-brand-chip strong {
+  font-family: 'Newsreader', Georgia, serif;
+  font-style: italic;
+  font-size: 0.92rem;
+  color: var(--text);
+}
+
+.rewatch-close-btn {
+  pointer-events: auto;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--text);
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  border-radius: 0 !important;
+  opacity: 0.85;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.rewatch-close-btn:hover {
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+/* Zonas táctiles izq / der */
+.rewatch-tap-zones {
+  position: absolute;
+  inset: 72px 0 0 0;
+  z-index: 5;
+  display: flex;
+}
+
+.rewatch-tap-prev {
+  flex: 0 0 32%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.rewatch-tap-next {
+  flex: 1 1 68%;
+  height: 100%;
+  cursor: pointer;
+}
+
+/* Contenedor de slide con transición fluida */
+.rewatch-slide-wrap {
+  position: relative;
+  z-index: 10;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 8px 24px calc(env(safe-area-inset-bottom, 0px) + 28px);
+  overflow-y: auto;
+  pointer-events: none;
+}
+
+.rewatch-slide-wrap button,
+.rewatch-slide-wrap a,
+.rewatch-slide-wrap .rw-tie-card,
+.rewatch-slide-wrap .rw-interactive {
+  pointer-events: auto;
+}
+
+.rewatch-slide {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+}
+
+.rewatch-slide.dir-next {
+  animation: rwSlideInNext 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rewatch-slide.dir-prev {
+  animation: rwSlideInPrev 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes rwSlideInNext {
+  from { opacity: 0; transform: translateX(26px) scale(0.98); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes rwSlideInPrev {
+  from { opacity: 0; transform: translateX(-26px) scale(0.98); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+.rw-stagger-1 { animation: rwFadeUp 0.44s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both; }
+.rw-stagger-2 { animation: rwFadeUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both; }
+.rw-stagger-3 { animation: rwFadeUp 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both; }
+.rw-stagger-4 { animation: rwFadeUp 0.56s cubic-bezier(0.22, 1, 0.36, 1) 0.34s both; }
+
+@keyframes rwFadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Tipografía editorial del Rewatch */
+.rw-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--rw-accent, var(--accent));
+}
+
+.rw-hero-title {
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: clamp(2.3rem, 9vw, 3.1rem);
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1.05;
+  margin: 0;
+  color: var(--text);
+}
+
+.rw-hero-year {
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: clamp(3.6rem, 15vw, 5rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  background: linear-gradient(
+    135deg,
+    var(--rw-accent, var(--accent)) 0%,
+    var(--text) 60%,
+    var(--rw-accent-2, var(--cat-color-musica, var(--accent))) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.rw-big-num {
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: clamp(4.2rem, 18vw, 5.8rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  color: var(--rw-accent, var(--accent));
+}
+
+.rw-headline {
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: clamp(1.45rem, 5.6vw, 1.9rem);
+  font-weight: 600;
+  line-height: 1.24;
+  margin: 0;
+  color: var(--text);
+  max-width: 340px;
+}
+
+.rw-body {
+  font-size: 0.96rem;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 0;
+  max-width: 320px;
+}
+
+.rw-cat-icon-badge {
+  width: 52px;
+  height: 52px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--rw-accent, var(--accent));
+  background: color-mix(in srgb, var(--rw-accent, var(--accent)) 14%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--rw-accent, var(--accent)) 35%, transparent);
+}
+
+.rw-cat-icon-badge svg {
+  width: 26px;
+  height: 26px;
+}
+
+.rw-rewatch-line {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text);
+  padding: 6px 12px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--rw-accent, var(--accent)) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--rw-accent, var(--accent)) 28%, transparent);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Barra de meta */
+.rw-goal-bar-wrap {
+  width: 100%;
+  max-width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rw-goal-bar-track {
+  width: 100%;
+  height: 8px;
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.rw-goal-bar-fill {
+  height: 100%;
+  background: var(--rw-accent, var(--accent));
+  border-radius: 4px;
+  transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rw-goal-bar-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Top 5 y #1 destacado */
+.rw-top1-spotlight {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.rw-top1-poster {
+  width: 112px;
+  height: 162px;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1.5px solid var(--rw-accent, var(--accent));
+  background: var(--card);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rw-top1-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.rw-top1-poster-fallback {
+  padding: 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-align: center;
+}
+
+.rw-top1-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+  max-width: 290px;
+  line-height: 1.2;
+}
+
+.rw-rating-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--star-active, #d99b52);
+}
+
+.rw-top5-list {
+  width: 100%;
+  max-width: 330px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+
+.rw-top5-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+}
+
+.rw-top5-row:last-child {
+  border-bottom: none;
+}
+
+.rw-top5-rank {
+  width: 20px;
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--rw-accent, var(--accent));
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.rw-top5-thumb {
+  width: 28px;
+  height: 40px;
+  border-radius: 3px;
+  object-fit: cover;
+  background: var(--card);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.rw-top5-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rw-top5-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+/* Tie-breaker interactivo */
+.rw-tie-grid {
+  width: 100%;
+  max-width: 340px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.rw-tie-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 85%, transparent);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+  font-family: inherit;
+}
+
+.rw-tie-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--rw-accent, var(--accent));
+}
+
+.rw-tie-card img {
+  width: 68px;
+  height: 98px;
+  object-fit: cover;
+  border-radius: 3px;
+  background: var(--bg);
+}
+
+.rw-tie-card span {
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.rw-change-pick-btn {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 6px;
+  text-decoration: underline;
+  transition: color 0.15s ease;
+}
+
+.rw-change-pick-btn:hover {
+  color: var(--text);
+}
+
+/* Resumen de categoría */
+.rw-summary-metrics {
+  width: 100%;
+  max-width: 330px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.rw-metric-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.rw-metric-val {
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.rw-metric-lbl {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+/* Resumen final */
+.rw-final-grid {
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  max-height: 54vh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.rw-final-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--rw-row-color, var(--accent)) 12%, var(--card)) 0%, var(--card) 100%);
+}
+
+.rw-final-poster {
+  width: 34px;
+  height: 48px;
+  border-radius: 3px;
+  object-fit: cover;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.rw-final-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.rw-final-cat {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--rw-row-color, var(--accent));
+}
+
+.rw-final-fav {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rw-final-count {
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.rw-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 4px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+  margin-top: 6px;
+}
+
+.rw-action-btn:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
