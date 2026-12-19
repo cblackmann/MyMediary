@@ -707,18 +707,12 @@
           ? 'Series'
           : (l === 'en' ? c.cfg.labelEn : c.cfg.labelEs);
         const favTitle = c.favorite ? (c.favorite.titulo || '—') : '—';
-        const favScore = (c.favorite && Number(c.favorite.calificacion) > 0)
-          ? `<span style="display:inline-flex;align-items:center;gap:2px;font-size:0.74rem;color:var(--star-active,#d99b52);font-weight:700;margin-left:6px;flex-shrink:0;">${starIcon_(11)} ${Number(c.favorite.calificacion).toFixed(1)}</span>`
-          : '';
         return `
           <div class="rw-final-row" style="--rw-row-color: var(${c.cfg.colorVar});">
             ${posterThumb_(c.favorite, 'rw-final-poster')}
             <div class="rw-final-info">
               <div class="rw-final-cat">${esc_(lbl)} · ${c.favorite ? 'TOP 1' : (l === 'en' ? 'NO NEW TOP' : 'SIN TOP NUEVO')}</div>
-              <div class="rw-final-fav" style="display:flex;align-items:center;min-width:0;">
-                <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.favorite ? `#1 ${esc_(favTitle)}` : '—'}</span>
-                ${favScore}
-              </div>
+              <div class="rw-final-fav">${esc_(favTitle)}</div>
             </div>
             <div class="rw-final-total-col">
               <div class="rw-final-count">${c.total}</div>
@@ -1365,7 +1359,7 @@
     ctx.textAlign = 'center';
     ctx.fillStyle = accent;
     ctx.font = '700 28px "Instrument Sans", sans-serif';
-    ctx.fillText('✦  ' + (l === 'en' ? 'YEAR IN REVIEW' : 'TU AÑO EN RETROSPECTIVA'), W / 2, 168);
+    ctx.fillText(l === 'en' ? 'YEAR IN REVIEW' : 'TU AÑO EN RETROSPECTIVA', W / 2, 168);
 
     ctx.fillStyle = text;
     ctx.font = 'italic 700 84px "Newsreader", Georgia, serif';
@@ -1527,10 +1521,7 @@
         const lbl = c.cfg.id === 'temporadas'
           ? 'Series'
           : (l === 'en' ? c.cfg.labelEn : c.cfg.labelEs);
-        const favTitle = c.favorite ? `#1 ${c.favorite.titulo || '—'}` : '—';
-        const favRating = (c.favorite && Number(c.favorite.calificacion) > 0)
-          ? `  ★ ${Number(c.favorite.calificacion).toFixed(1)}`
-          : '';
+        const favTitle = c.favorite ? (c.favorite.titulo || '—') : '—';
         const posterImg = finalPosters[i];
 
         const pw = Math.round(rowH * 0.56);
@@ -1557,8 +1548,7 @@
 
         ctx.fillStyle = text;
         ctx.font = '700 31px "Instrument Sans", sans-serif';
-        const titleWithScore = favTitle + favRating;
-        ctx.fillText(truncateCanvasText_(ctx, titleWithScore, W - tx - 210), tx, y + rowH * 0.72);
+        ctx.fillText(truncateCanvasText_(ctx, favTitle, W - tx - 210), tx, y + rowH * 0.72);
 
         ctx.textAlign = 'right';
         ctx.fillStyle = rowCol;
