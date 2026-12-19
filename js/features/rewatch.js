@@ -703,18 +703,26 @@
     if (slide.type === 'final') {
       const grandAvgStr = data.hasGrandRatings ? data.grandAvgRating.toFixed(1) : '—';
       const rows = data.activeCats.map(c => {
-        const lbl = l === 'en' ? c.cfg.labelEn : c.cfg.labelEs;
+        const lbl = c.cfg.id === 'temporadas'
+          ? 'Series'
+          : (l === 'en' ? c.cfg.labelEn : c.cfg.labelEs);
         const favTitle = c.favorite ? (c.favorite.titulo || '—') : '—';
+        const favScore = (c.favorite && Number(c.favorite.calificacion) > 0)
+          ? `<span style="display:inline-flex;align-items:center;gap:2px;font-size:0.74rem;color:var(--star-active,#d99b52);font-weight:700;margin-left:6px;flex-shrink:0;">${starIcon_(11)} ${Number(c.favorite.calificacion).toFixed(1)}</span>`
+          : '';
         return `
           <div class="rw-final-row" style="--rw-row-color: var(${c.cfg.colorVar});">
             ${posterThumb_(c.favorite, 'rw-final-poster')}
             <div class="rw-final-info">
-              <div class="rw-final-cat">${esc_(lbl)}</div>
-              <div class="rw-final-fav">${esc_(favTitle)}</div>
+              <div class="rw-final-cat">${esc_(lbl)} · ${c.favorite ? 'TOP 1' : (l === 'en' ? 'NO NEW TOP' : 'SIN TOP NUEVO')}</div>
+              <div class="rw-final-fav" style="display:flex;align-items:center;min-width:0;">
+                <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.favorite ? `#1 ${esc_(favTitle)}` : '—'}</span>
+                ${favScore}
+              </div>
             </div>
             <div class="rw-final-total-col">
               <div class="rw-final-count">${c.total}</div>
-              <div class="rw-final-count-lbl">${l === 'en' ? 'total' : 'total'}</div>
+              <div class="rw-final-count-lbl">total</div>
             </div>
           </div>
         `;
@@ -1267,17 +1275,32 @@
     }
   }
 
-  function loadPosterSafe_(url) {
+  function loadSingleImgCors_(src, timeoutMs) {
     return new Promise((resolve) => {
-      if (!url) { resolve(null); return; }
+      if (!src) { resolve(null); return; }
       const img = new Image();
       img.crossOrigin = 'anonymous';
       let done = false;
-      const timer = setTimeout(() => { if (!done) { done = true; resolve(null); } }, 2400);
+      const timer = setTimeout(() => { if (!done) { done = true; resolve(null); } }, timeoutMs);
       img.onload = () => { if (!done) { done = true; clearTimeout(timer); resolve(img); } };
       img.onerror = () => { if (!done) { done = true; clearTimeout(timer); resolve(null); } };
-      img.src = url;
+      img.src = src;
     });
+  }
+
+  async function loadPosterSafe_(url) {
+    if (!url) return null;
+    const raw = String(url).trim();
+    if (!raw || raw.startsWith('data:')) {
+      return loadSingleImgCors_(raw, 2000);
+    }
+    // 1. Intento directo con CORS
+    const direct = await loadSingleImgCors_(raw, 2600);
+    if (direct) return direct;
+    // 2. Fallback proxy CORS-safe (wsrv.nl) para asegurar portadas en el PNG
+    const clean = raw.replace(/^https?:\/\//i, '');
+    const proxyUrl = `https://wsrv.nl/?url=${encodeURIComponent(clean)}&w=260&output=png`;
+    return loadSingleImgCors_(proxyUrl, 3800);
   }
 
   function drawRoundRect_(ctx, x, y, w, h, r) {
@@ -1403,11 +1426,14 @@
       ctx.font = '700 26px "Instrument Sans", sans-serif';
       ctx.fillText(`TOP ${catData.top5.length}`, 110, 775);
 
+      const catPosters = await Promise.all(
+        catData.top5.map(it => loadPosterSafe_(it.poster || ''))
+      );
       let y = 820;
       const rowH = 152;
       for (let i = 0; i < catData.top5.length; i++) {
         const it = catData.top5[i];
-        const posterImg = await loadPosterSafe_(it.poster ? (typeof optimizarUrlPoster === 'function' ? optimizarUrlPoster(it.poster, 'thumb') : it.poster) : '');
+        const posterImg = catPosters[i];
 
         // Rank
         ctx.textAlign = 'center';
@@ -1490,14 +1516,22 @@
       ctx.stroke();
 
       const cats = data.activeCats.slice(0, 9);
+      const finalPosters = await Promise.all(
+        cats.map(c => loadPosterSafe_(c.favorite && c.favorite.poster ? c.favorite.poster : ''))
+      );
       const rowH = Math.min(130, Math.floor(1040 / Math.max(1, cats.length)));
       let y = 710;
       for (let i = 0; i < cats.length; i++) {
         const c = cats[i];
         const rowCol = resolveCssVar_(c.cfg.colorVar, accent);
-        const lbl = l === 'en' ? c.cfg.labelEn : c.cfg.labelEs;
-        const favTitle = c.favorite ? (c.favorite.titulo || '—') : '—';
-        const posterImg = await loadPosterSafe_(c.favorite && c.favorite.poster ? (typeof optimizarUrlPoster === 'function' ? optimizarUrlPoster(c.favorite.poster, 'thumb') : c.favorite.poster) : '');
+        const lbl = c.cfg.id === 'temporadas'
+          ? 'Series'
+          : (l === 'en' ? c.cfg.labelEn : c.cfg.labelEs);
+        const favTitle = c.favorite ? `#1 ${c.favorite.titulo || '—'}` : '—';
+        const favRating = (c.favorite && Number(c.favorite.calificacion) > 0)
+          ? `  ★ ${Number(c.favorite.calificacion).toFixed(1)}`
+          : '';
+        const posterImg = finalPosters[i];
 
         const pw = Math.round(rowH * 0.56);
         const ph = Math.round(rowH * 0.8);
@@ -1518,12 +1552,13 @@
         const tx = px + pw + 26;
         ctx.textAlign = 'left';
         ctx.fillStyle = rowCol;
-        ctx.font = '700 22px "Instrument Sans", sans-serif';
-        ctx.fillText(lbl.toUpperCase(), tx, y + rowH * 0.4);
+        ctx.font = '700 21px "Instrument Sans", sans-serif';
+        ctx.fillText(`${lbl.toUpperCase()} · ${c.favorite ? 'TOP 1' : (l === 'en' ? 'NO NEW TOP' : 'SIN TOP')}`, tx, y + rowH * 0.38);
 
         ctx.fillStyle = text;
-        ctx.font = '700 32px "Instrument Sans", sans-serif';
-        ctx.fillText(truncateCanvasText_(ctx, favTitle, W - tx - 210), tx, y + rowH * 0.72);
+        ctx.font = '700 31px "Instrument Sans", sans-serif';
+        const titleWithScore = favTitle + favRating;
+        ctx.fillText(truncateCanvasText_(ctx, titleWithScore, W - tx - 210), tx, y + rowH * 0.72);
 
         ctx.textAlign = 'right';
         ctx.fillStyle = rowCol;
