@@ -2021,3 +2021,218 @@ window.cerrarModalElegirPortada = cerrarModalElegirPortada;
 window.renderizarOpcionesPortadas = renderizarOpcionesPortadas;
 window.seleccionarPortadaPerfil = seleccionarPortadaPerfil;
 
+const METAS_ANUALES_CONFIG_ = [
+  { key: 'peliculas', icon: 'clapperboard', colorVar: '--cat-color-peliculas', labelEs: 'Películas', labelEn: 'Movies', modalEs: 'Cantidad de Películas', modalEn: 'Number of Movies' },
+  { key: 'libros', icon: 'book', colorVar: '--cat-color-libros', labelEs: 'Libros', labelEn: 'Books', modalEs: 'Cantidad de Libros', modalEn: 'Number of Books' },
+  { key: 'comics', icon: 'comic-boom', colorVar: '--cat-color-comics', labelEs: 'Cómics', labelEn: 'Comics', modalEs: 'Cantidad de Cómics', modalEn: 'Number of Comics' },
+  { key: 'discos', icon: 'disc', colorVar: '--cat-color-musica', labelEs: 'Discos', labelEn: 'Albums', modalEs: 'Cantidad de Discos', modalEn: 'Number of Albums' },
+  { key: 'temporadas', icon: 'tv', colorVar: '--cat-color-series', labelEs: 'Temporadas', labelEn: 'Seasons', modalEs: 'Cantidad de Temporadas', modalEn: 'Number of Seasons' },
+  { key: 'juegos', icon: 'gamepad', colorVar: '--cat-color-juegos', labelEs: 'Juegos', labelEn: 'Games', modalEs: 'Cantidad de Juegos', modalEn: 'Number of Games' }
+];
+
+function obtenerMetasAnioActual_(anio) {
+  const y = String(anio || new Date().getFullYear());
+  const all = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.metasAnuales && typeof userPrefs.metasAnuales === 'object')
+    ? userPrefs.metasAnuales
+    : {};
+  const obj = (all[y] && typeof all[y] === 'object') ? all[y] : {};
+  const res = {};
+  METAS_ANUALES_CONFIG_.forEach(m => {
+    const val = parseInt(obj[m.key], 10);
+    res[m.key] = (Number.isFinite(val) && val > 0) ? val : 0;
+  });
+  return res;
+}
+
+function contarProgresoMetasAnio_(anio) {
+  const y = Number(anio || new Date().getFullYear());
+  const counts = { peliculas: 0, libros: 0, comics: 0, discos: 0, temporadas: 0, juegos: 0 };
+  const regs = (typeof estado !== 'undefined' && estado && Array.isArray(estado.registros)) ? estado.registros : [];
+
+  regs.forEach(r => {
+    if (!r) return;
+    if (typeof esEnProgresoTexto === 'function' && esEnProgresoTexto(r.fechaFin)) return;
+    const fStr = (r.fechaFin && r.fechaFin !== 'Sin fecha') ? r.fechaFin : r.fechaInicio;
+    const d = (typeof parsearFechaAObjeto === 'function') ? parsearFechaAObjeto(fStr) : (fStr ? new Date(fStr) : null);
+    if (!d || Number.isNaN(d.getTime()) || d.getFullYear() !== y) return;
+
+    const cat = r.categoria;
+    const sub = r.subcategoria || '';
+    if (cat === 'Peliculas' && sub !== 'Cortometrajes') {
+      counts.peliculas++;
+    } else if (cat === 'Lecturas') {
+      if (sub === 'Libros') counts.libros++;
+      else if (sub === 'Cómics') counts.comics++;
+    } else if (cat === 'Musica') {
+      if (!sub || sub === 'Discos' || sub === 'Álbumes') counts.discos++;
+    } else if (cat === 'Series') {
+      if (sub === 'Temporadas' || sub.includes('Temporada') || /\[S\d+\]/i.test(r.titulo || '')) counts.temporadas++;
+    } else if (cat === 'Juegos') {
+      if (!sub || sub === 'Videojuegos') counts.juegos++;
+    }
+  });
+
+  return counts;
+}
+
+function renderizarMetasPerfil() {
+  const cont = document.getElementById('perfil-metas-grid');
+  if (!cont) return;
+
+  const l = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang) || 'es';
+  const anio = new Date().getFullYear();
+  const yearLbl = document.getElementById('perfil-metas-year-lbl');
+  if (yearLbl) yearLbl.textContent = String(anio);
+
+  const metas = obtenerMetasAnioActual_(anio);
+  const counts = contarProgresoMetasAnio_(anio);
+  const activas = METAS_ANUALES_CONFIG_.filter(m => metas[m.key] > 0);
+
+  if (!activas.length) {
+    cont.innerHTML = `
+      <div class="perfil-meta-empty">
+        <span>${l === 'en' ? `No goals set for ${anio} yet.` : `Aún no tienes metas definidas para ${anio}.`}</span>
+        <button type="button" class="btn-modal-cancel" style="padding:6px 12px; font-size:0.78rem;" onclick="abrirModalEditarMetas()">
+          ${l === 'en' ? 'Set goals' : 'Definir metas'}
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  cont.innerHTML = `
+    <div class="perfil-metas-list">
+      ${activas.map(m => {
+        const target = metas[m.key];
+        const cur = counts[m.key] || 0;
+        const pct = Math.min(100, Math.round((cur / target) * 100));
+        const done = cur >= target;
+        const label = l === 'en' ? m.labelEn : m.labelEs;
+        const iconHtml = (typeof getHeroIcon === 'function') ? getHeroIcon(m.icon, '', 16) : '';
+        const checkHtml = done && typeof getHeroIcon === 'function'
+          ? `<span style="color:var(${m.colorVar}); display:inline-flex; align-items:center;">${getHeroIcon('check', '', 14)}</span>`
+          : '';
+        return `
+          <div class="perfil-meta-row" onclick="abrirModalEditarMetas()" title="${l === 'en' ? 'Edit goals' : 'Editar metas'}">
+            <div class="perfil-meta-head">
+              <div class="perfil-meta-left">
+                <span class="perfil-meta-icon" style="color:var(${m.colorVar});">${iconHtml}</span>
+                <span class="perfil-meta-name">${label}</span>
+              </div>
+              <div class="perfil-meta-nums">
+                ${checkHtml}
+                <span>${cur}</span>
+                <span class="perfil-meta-target">/ ${target}</span>
+              </div>
+            </div>
+            <div class="perfil-meta-bar-track">
+              <div class="perfil-meta-bar-fill" style="width:${pct}%; background:var(${m.colorVar});"></div>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+window.renderizarMetasPerfil = renderizarMetasPerfil;
+
+let _metasDraftAnual = {};
+
+function abrirModalEditarMetas() {
+  const l = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang) || 'es';
+  const anio = new Date().getFullYear();
+  _metasDraftAnual = obtenerMetasAnioActual_(anio);
+
+  let modal = document.getElementById('modal-editar-metas');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'modal-editar-metas';
+    modal.className = 'modal-overlay';
+    modal.style.display = 'none';
+    modal.onclick = (e) => { if (e.target === modal) cerrarModalEditarMetas(); };
+    document.body.appendChild(modal);
+  }
+
+  const closeIcon = (typeof getHeroIcon === 'function') ? getHeroIcon('x-mark', '', 20) : '✕';
+
+  modal.innerHTML = `
+    <div class="modal-box" style="max-width:400px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
+        <h3 style="margin:0;color:var(--text);font-size:1.05rem;">${l === 'en' ? `Goals ${anio}` : `Metas ${anio}`}</h3>
+        <button type="button" class="btn-reading-time-close" onclick="cerrarModalEditarMetas()" aria-label="${l === 'en' ? 'Close' : 'Cerrar'}">
+          ${closeIcon}
+        </button>
+      </div>
+      <div class="metas-edit-list">
+        ${METAS_ANUALES_CONFIG_.map(m => {
+          const iconHtml = (typeof getHeroIcon === 'function') ? getHeroIcon(m.icon, '', 17) : '';
+          const lbl = l === 'en' ? m.modalEn : m.modalEs;
+          const val = _metasDraftAnual[m.key] || 0;
+          return `
+            <div class="metas-edit-row">
+              <div class="metas-edit-left">
+                <span class="perfil-meta-icon" style="color:var(${m.colorVar});">${iconHtml}</span>
+                <span class="metas-edit-label">${lbl}</span>
+              </div>
+              <div class="metas-edit-stepper">
+                <button type="button" class="metas-stepper-btn" onclick="ajustarMetaModal_('${m.key}', -1)" aria-label="-">−</button>
+                <input type="number" min="0" max="9999" id="meta-input-${m.key}" class="form-input metas-stepper-input" value="${val}" oninput="actualizarMetaModalInput_('${m.key}', this.value)">
+                <button type="button" class="metas-stepper-btn" onclick="ajustarMetaModal_('${m.key}', 1)" aria-label="+">+</button>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+      <div class="modal-actions" style="margin-top:16px;">
+        <button type="button" class="btn-modal-cancel" onclick="cerrarModalEditarMetas()">${l === 'en' ? 'Cancel' : 'Cancelar'}</button>
+        <button type="button" class="btn-modal-save" onclick="guardarModalEditarMetas_()">${l === 'en' ? 'Save' : 'Guardar'}</button>
+      </div>
+    </div>
+  `;
+
+  modal.style.display = 'flex';
+}
+window.abrirModalEditarMetas = abrirModalEditarMetas;
+
+function ajustarMetaModal_(key, delta) {
+  const cur = parseInt(_metasDraftAnual[key], 10) || 0;
+  const next = Math.max(0, Math.min(9999, cur + delta));
+  _metasDraftAnual[key] = next;
+  const inp = document.getElementById(`meta-input-${key}`);
+  if (inp) inp.value = String(next);
+}
+window.ajustarMetaModal_ = ajustarMetaModal_;
+
+function actualizarMetaModalInput_(key, val) {
+  const n = parseInt(val, 10);
+  _metasDraftAnual[key] = (Number.isFinite(n) && n > 0) ? Math.min(9999, n) : 0;
+}
+window.actualizarMetaModalInput_ = actualizarMetaModalInput_;
+
+function cerrarModalEditarMetas() {
+  const modal = document.getElementById('modal-editar-metas');
+  if (modal) modal.style.display = 'none';
+}
+window.cerrarModalEditarMetas = cerrarModalEditarMetas;
+
+function guardarModalEditarMetas_() {
+  const anio = String(new Date().getFullYear());
+  if (typeof userPrefs === 'undefined' || !userPrefs) userPrefs = {};
+  if (!userPrefs.metasAnuales || typeof userPrefs.metasAnuales !== 'object') {
+    userPrefs.metasAnuales = {};
+  }
+  const clean = {};
+  METAS_ANUALES_CONFIG_.forEach(m => {
+    const inp = document.getElementById(`meta-input-${m.key}`);
+    const v = parseInt(inp ? inp.value : _metasDraftAnual[m.key], 10);
+    if (Number.isFinite(v) && v > 0) clean[m.key] = Math.min(9999, v);
+  });
+  userPrefs.metasAnuales[anio] = clean;
+
+  if (typeof guardarPreferenciasLocales === 'function') {
+    guardarPreferenciasLocales(true);
+  }
+  renderizarMetasPerfil();
+  cerrarModalEditarMetas();
+}
+window.guardarModalEditarMetas_ = guardarModalEditarMetas_;

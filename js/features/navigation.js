@@ -32,6 +32,7 @@ function abrirVistaPerfil(pushNav = true) {
     if (typeof renderizarResumenMetricasPerfil === 'function') renderizarResumenMetricasPerfil();
     if (typeof renderizarUltimosAgregadosPerfil === 'function') renderizarUltimosAgregadosPerfil();
     renderizarFavoritosPerfil();
+    if (typeof renderizarMetasPerfil === 'function') renderizarMetasPerfil();
     if (typeof renderizarCancionFavorita === 'function') renderizarCancionFavorita();
     if (typeof renderizarPersonajeFavorito === 'function') renderizarPersonajeFavorito();
     calcularYMostrarEstadisticasPerfil();
@@ -1092,6 +1093,7 @@ function recalcularYActualizarVistasTrasSync() {
     if (estado) {
       if (estado.categoria === 'perfil') {
         if (typeof renderizarFavoritosPerfil === 'function') renderizarFavoritosPerfil();
+        if (typeof renderizarMetasPerfil === 'function') renderizarMetasPerfil();
         if (typeof calcularYMostrarEstadisticasPerfil === 'function') calcularYMostrarEstadisticasPerfil();
       } else if (estado.categoria === 'listas') {
         if (typeof renderizarStats === 'function') renderizarStats();

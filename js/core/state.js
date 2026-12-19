@@ -1,5 +1,5 @@
 /* Mediary — js/core/state.js */
-let userPrefs = { font: "'Instrument Sans', sans-serif", fontSize: "75%", theme: "slate-dark", themeFamily: "slate", themeMode: "system", appTheme: "default", uiStyle: "modern", lang: "es", categoriasOrden: ['Peliculas', 'Documentales', 'Series', 'Musica', 'Juegos', 'Lecturas'], categoriasOcultas: [], lecturasSubsOrden: ['Libros', 'Cómics', 'Mangas'], lecturasSubsOcultas: [], accesoRapidoOrden: [], accesoRapidoOcultas: [], libreriaPendiente: []
+let userPrefs = { font: "'Instrument Sans', sans-serif", fontSize: "75%", theme: "slate-dark", themeFamily: "slate", themeMode: "system", appTheme: "default", uiStyle: "modern", lang: "es", categoriasOrden: ['Peliculas', 'Documentales', 'Series', 'Musica', 'Juegos', 'Lecturas'], categoriasOcultas: [], lecturasSubsOrden: ['Libros', 'Cómics', 'Mangas'], lecturasSubsOcultas: [], accesoRapidoOrden: [], accesoRapidoOcultas: [], metasAnuales: {}, libreriaPendiente: []
 }; let perfilUsuario = { nickname: 'Cinéfilo & Lector', bio: 'Coleccionando historias en Mediary', avatar: '🦊', emailGoogle: '', logueadoGoogle: false, favoritos: {}, favoritosOcultos: {}
 }; const AVATARES_PRESET = ['🦊', '🐱', '🐶', '🐼', '🦁', '🐯', '🐨', '🐸', '🦉', '🐻', '🐵', '🐰']; const TODAS_CATS_DISCOVER = ['peliculas', 'documentales', 'series', 'docuseries', 'musica', 'juegos', 'libros', 'comics', 'mangas'];
 const WATCHLIST_ESTRUCTURA = [
@@ -357,6 +357,7 @@ function empaquetarPreferenciasYAppsEnPerfil_(opciones = {}) {
     lecturasSubsOcultas: Array.isArray(userPrefs.lecturasSubsOcultas) ? userPrefs.lecturasSubsOcultas : [],
     accesoRapidoOrden: Array.isArray(userPrefs.accesoRapidoOrden) ? userPrefs.accesoRapidoOrden : [],
     accesoRapidoOcultas: Array.isArray(userPrefs.accesoRapidoOcultas) ? userPrefs.accesoRapidoOcultas : [],
+    metasAnuales: (userPrefs.metasAnuales && typeof userPrefs.metasAnuales === 'object') ? userPrefs.metasAnuales : {},
     libreriaPendiente: Array.isArray(userPrefs.libreriaPendiente) ? userPrefs.libreriaPendiente : [],
     notificaciones: userPrefs.notificaciones || {},
     customFontChosen: localStorage.getItem('mediary_user_custom_font') === 'true',
@@ -541,6 +542,7 @@ function restaurarPreferenciasYAppsDesdeNube(prefs, opciones = {}) {
         (Array.isArray(configUI.lecturasSubsOcultas) && JSON.stringify(configUI.lecturasSubsOcultas) !== JSON.stringify(userPrefs.lecturasSubsOcultas)) ||
         (Array.isArray(configUI.accesoRapidoOrden) && JSON.stringify(configUI.accesoRapidoOrden) !== JSON.stringify(userPrefs.accesoRapidoOrden)) ||
         (Array.isArray(configUI.accesoRapidoOcultas) && JSON.stringify(configUI.accesoRapidoOcultas) !== JSON.stringify(userPrefs.accesoRapidoOcultas)) ||
+        (configUI.metasAnuales && typeof configUI.metasAnuales === 'object' && JSON.stringify(configUI.metasAnuales) !== JSON.stringify(userPrefs.metasAnuales)) ||
         (Array.isArray(configUI.libreriaPendiente) && JSON.stringify(configUI.libreriaPendiente) !== JSON.stringify(userPrefs.libreriaPendiente))
       );
 
@@ -594,6 +596,9 @@ function restaurarPreferenciasYAppsDesdeNube(prefs, opciones = {}) {
       }
       if (Array.isArray(configUI.accesoRapidoOcultas)) {
         userPrefs.accesoRapidoOcultas = configUI.accesoRapidoOcultas;
+      }
+      if (configUI.metasAnuales && typeof configUI.metasAnuales === 'object') {
+        userPrefs.metasAnuales = configUI.metasAnuales;
       }
       if (Array.isArray(configUI.libreriaPendiente)) {
         userPrefs.libreriaPendiente = configUI.libreriaPendiente;

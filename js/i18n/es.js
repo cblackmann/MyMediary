@@ -37,6 +37,8 @@ window.MEDIARY_I18N_ES = {
   "btn_edit": "Editar",
   "profile_title": "Perfil y Estadísticas",
   "profile_favs_title": "Favoritos",
+  "profile_goals_title": "Metas",
+  "profile_goals_edit": "Editar metas",
   "profile_metric_total": "Total",
   "profile_metric_avg": "Promedio",
   "profile_recent_title": "Últimos agregados",
