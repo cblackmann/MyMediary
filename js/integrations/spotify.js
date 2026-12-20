@@ -64,6 +64,14 @@ function abrirModalConectarSpotify() {
 window.abrirModalConectarSpotify = abrirModalConectarSpotify;
 
 async function iniciarFlujoSpotifyAuth() {
+  if (window.MediaryNative && typeof window.MediaryNative.isNative === 'function' && window.MediaryNative.isNative()) {
+    const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
+    const msg = (typeof tKey === 'function')
+      ? tKey('native_oauth_unavailable')
+      : (isEn ? 'On the mobile app, link this account from the web version or using your manual ID.' : 'En la app móvil, vincula esta cuenta desde la versión web o usando tu ID manual.');
+    if (typeof mostrarToastPersonalizado === 'function') mostrarToastPersonalizado(msg);
+    return;
+  }
   const clientIdInput = document.getElementById('spotify-input-client-id');
   let clientId = (clientIdInput && clientIdInput.value.trim()) || localStorage.getItem('mediary_spotify_client_id') || window.SPOTIFY_CLIENT_ID || '955a1a0ccb814981b647d24c54b38d60';
   localStorage.setItem('mediary_spotify_client_id', clientId);

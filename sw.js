@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mediary-pwa-v470';
+const CACHE_NAME = 'mediary-pwa-v471';
 const IMAGE_CACHE_NAME = 'mediary-images-v1';
 const MAX_IMAGE_ENTRIES = 120;
 
@@ -12,6 +12,12 @@ const ASSETS = [
   './icon-192.png',
   './icon-512.png',
   './icon.svg',
+  './assets/covers/cinefilo.jpg',
+  './assets/covers/gamer.jpg',
+  './assets/covers/lector.jpg',
+  './assets/covers/melomano.jpg',
+  './assets/covers/otaku.jpg',
+  './assets/covers/superheroe.jpg',
   './vendor/flatpickr/flatpickr.min.css',
   './vendor/flatpickr/flatpickr.dark.min.css',
   './vendor/flatpickr/flatpickr.min.js',
@@ -26,8 +32,11 @@ const ASSETS = [
   './styles/profile-stats.css',
   './styles/calendar.css',
   './styles/rewatch.css',
+  './styles/mobile.css',
   './js/core/config.js',
   './js/core/state.js',
+  './js/core/native.js',
+  './js/core/offline.js',
   './js/core/pwa.js',
   './js/core/supabase-api.js',
   './js/i18n/es.js',
@@ -43,6 +52,7 @@ const ASSETS = [
   './js/features/settings.js',
   './js/features/navigation.js',
   './js/features/catalog.js',
+  './js/features/discover-extra.js',
   './js/features/calendar.js',
   './js/features/rewatch.js',
   './js/integrations/spotify.js',

@@ -257,7 +257,7 @@ return lista.sort((a, b) => {
   const vA = (a.fechaFin && a.fechaFin !== 'Sin fecha' && !esEnProgresoTexto(a.fechaFin)) ? parseTs_(a.fechaFin) : parseTs_(a.fechaInicio);
   const vB = (b.fechaFin && b.fechaFin !== 'Sin fecha' && !esEnProgresoTexto(b.fechaFin)) ? parseTs_(b.fechaFin) : parseTs_(b.fechaInicio);
   return vA - vB;
-}); } catch (e) { return []; }
+}); } catch (e) { return null; }
 }, async guardarRegistro(d, userEmail) { try { const email = normEm_(userEmail || d?.userEmail); if (!email) return { exito: false, error: tLang('Inicia sesión para guardar registros.', 'Sign in to save records.') };
 const genId = () => (typeof window.uuid_ === 'function' ? window.uuid_() : (typeof uuid_ === 'function' ? uuid_() : 'reg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)));
 const buildObj = o => {
@@ -333,7 +333,7 @@ return { exito: false, error: tLang('Registro no encontrado', 'Record not found'
 }, async obtenerWatchlist(userEmail) { try { const email = normEm_(userEmail); if (!email) return []; const data = await sbFetch_(`watchlist?user_email=eq.${encodeURIComponent(email)}&select=*&order=created_at.asc`, 'GET') || []; return data.map(r => ({
 id: String(r.id || ''), categoria: String(r.categoria || ''), subcategoria: String(r.subcategoria || ''), titulo: String(r.titulo || ''),
 subtitulo: String(r.subtitulo || ''), creador: String(r.creador || ''), anio: String(r.anio || ''), poster: String(r.poster || ''), fechaAgregado: fmtFecha_(r.fecha_agregado)
-})); } catch (e) { return []; }
+})); } catch (e) { return null; }
 }, async guardarEnWatchlist(item, userEmail) { try { const email = normEm_(userEmail || item?.userEmail); if (!email) return { exito: false, error: tLang('Inicia sesión para guardar en tu Watchlist.', 'Sign in to save to your Watchlist.') }; const hoy = new Date();
 const fechaTxt = `${String(hoy.getDate()).padStart(2,'0')}/${String(hoy.getMonth()+1).padStart(2,'0')}/${hoy.getFullYear()}`;
 await sbFetch_('watchlist', 'POST', { id: uuid_(), user_email: email, categoria: item.categoria || '', subcategoria: item.subcategoria || '', titulo: item.titulo || tLang('Sin título', 'Untitled'), subtitulo: item.subtitulo || '', creador: item.creador || '', anio: String(item.anio || ''), poster: item.poster || '', fecha_agregado: fechaTxt });
@@ -2924,6 +2924,29 @@ async actualizarCalendarioCompartido(ownerEmail, calId, action, itemPayload) {
   }
 }
 }; window.SERVER_API = SERVER_API; const makeRunner_ = (onSuccess = null, onFailure = null) => new Proxy({}, { get(_, prop) { if (prop === 'withSuccessHandler') return fn => makeRunner_(fn, onFailure); if (prop === 'withFailureHandler') return fn => makeRunner_(onSuccess, fn); return (...args) => {
-Promise.resolve().then(() => SERVER_API[prop](...args)).then(res => { if (onSuccess) onSuccess(res); }).catch(err => { console.error(`Error en ${String(prop)}:`, err); if (onFailure) onFailure(err); }); }; }
+Promise.resolve().then(() => {
+  const op = String(prop);
+  if (window.MediaryOffline && !window.MediaryOffline.isOnline()) {
+    const queued = window.MediaryOffline.queueIfOffline(op, args);
+    if (queued) return queued;
+  }
+  return Promise.resolve(SERVER_API[prop](...args)).then(res => {
+    if (res && res.exito === false && window.MediaryOffline && window.MediaryOffline.isNetworkError(res.error)) {
+      window.MediaryOffline.setOnlineState(false, false);
+      const queued = window.MediaryOffline.queueIfOffline(op, args);
+      if (queued) return queued;
+    }
+    return res;
+  });
+}).then(res => { if (onSuccess) onSuccess(res); }).catch(err => {
+  const op = String(prop);
+  if (window.MediaryOffline && window.MediaryOffline.isNetworkError(err)) {
+    window.MediaryOffline.setOnlineState(false, false);
+    const queued = window.MediaryOffline.queueIfOffline(op, args);
+    if (queued) { if (onSuccess) onSuccess(queued); return; }
+  }
+  console.error(`Error en ${op}:`, err);
+  if (onFailure) onFailure(err);
+}); }; }
 }); window.google = { script: { run: makeRunner_() } }; }
 // === RECORTADOR INTERACTIVO 1:1 DE AVATAR (PAN, ZOOM, ROTACIÓN Y ENCUADRE) ===

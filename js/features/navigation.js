@@ -993,6 +993,7 @@ async function recargarYSincronizarApp(notificar = false) {
       if (window.google && google.script && google.script.run && typeof google.script.run.obtenerRegistros === 'function') {
         google.script.run
           .withSuccessHandler(d => {
+            if (d === null || d === undefined) return;
             estado.registros = (d || []).map(r => ({
               ...r,
               fechaInicio: sanitizarFechaFrontend(r.fechaInicio),

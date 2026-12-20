@@ -1039,11 +1039,13 @@ function actualizarMetaThemeColor() {
  const t = document.documentElement.getAttribute('data-theme') || '';
  const esClaro = t.endsWith('-light');
  if (metaCs) metaCs.setAttribute('content', esClaro ? 'only light' : 'dark');
- if (!meta) return;
  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
- if (bg) {
+ if (meta && bg) {
  meta.setAttribute('content', bg);
  document.documentElement.style.backgroundColor = bg;
+ }
+ if (window.MediaryNative && typeof window.MediaryNative.syncStatusBar === 'function') {
+ window.MediaryNative.syncStatusBar(esClaro, bg);
  }
  } catch(e) {}
 }

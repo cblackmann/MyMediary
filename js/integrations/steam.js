@@ -17,6 +17,13 @@ function cerrarModalConectarSteam() {
 }
 
 function iniciarFlujoSteamOpenID() {
+  if (window.MediaryNative && typeof window.MediaryNative.isNative === 'function' && window.MediaryNative.isNative()) {
+    const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
+    if (typeof mostrarToastPersonalizado === 'function') {
+      mostrarToastPersonalizado(isEn ? 'On the mobile app, connect Steam using your Steam ID or custom URL.' : 'En la app móvil, vincula Steam ingresando tu Steam ID o URL personalizada.');
+    }
+    return;
+  }
   try {
     const returnTo = window.location.origin + window.location.pathname;
     const realm = window.location.origin;

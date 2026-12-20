@@ -855,5 +855,14 @@ window.MEDIARY_I18N_ES = {
   "cal_select_year_title": "Seleccionar año",
   "friend_btn_back_friends": "Volver a Amigos",
   "friend_back_to_friends_title": "Volver a Amigos",
-  "friend_profile_subview_title": "Perfil de Amigo"
+  "friend_profile_subview_title": "Perfil de Amigo",
+  "offline_banner_msg": "Sin conexión · Usando datos guardados",
+  "offline_pending_changes": "pend.",
+  "offline_syncing_msg": "Sincronizando cambios pendientes...",
+  "offline_pending_retry": "Cambios por sincronizar",
+  "offline_synced_done": "Conexión restaurada · {count} cambio(s) sincronizado(s)",
+  "offline_toast_lost": "Sin conexión. Puedes seguir consultando tu biblioteca.",
+  "offline_back_online": "Conexión restaurada",
+  "offline_saved_queued": "Guardado sin conexión · se sincronizará al volver internet",
+  "native_oauth_unavailable": "En la app móvil, vincula esta cuenta desde la versión web o usando tu ID manual."
 };

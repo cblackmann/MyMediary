@@ -367,6 +367,7 @@ function cargarDatosRuleta() {
   const promMio = (!estado.watchlist || !estado.watchlist.length)
     ? new Promise(resolve => {
         google.script.run.withSuccessHandler(w => {
+          if (w === null || w === undefined) return resolve(estado.watchlist || []);
           estado.watchlist = Array.isArray(w) ? w : [];
           if (estado.userEmail) {
             try { localStorage.setItem('mediary_cache_wl_' + estado.userEmail.toLowerCase(), JSON.stringify(estado.watchlist)); } catch(e) {}

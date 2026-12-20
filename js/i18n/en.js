@@ -855,5 +855,14 @@ window.MEDIARY_I18N_EN = {
   "cal_select_year_title": "Select year",
   "friend_btn_back_friends": "Back to Friends",
   "friend_back_to_friends_title": "Back to Friends",
-  "friend_profile_subview_title": "Friend Profile"
+  "friend_profile_subview_title": "Friend Profile",
+  "offline_banner_msg": "Offline · Showing cached data",
+  "offline_pending_changes": "pending",
+  "offline_syncing_msg": "Syncing pending changes...",
+  "offline_pending_retry": "Changes waiting to sync",
+  "offline_synced_done": "Back online · {count} change(s) synced",
+  "offline_toast_lost": "Offline. You can still browse your library.",
+  "offline_back_online": "Back online",
+  "offline_saved_queued": "Saved offline · will sync when back online",
+  "native_oauth_unavailable": "On the mobile app, link this account from the web version or using your manual ID."
 };

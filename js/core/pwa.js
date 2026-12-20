@@ -39,6 +39,7 @@ document.addEventListener('focusin', function(e) {
 // Variables y Claves de APIs Globales (accesibles en toda la app)
 function estaAppYaInstalada() {
   try {
+    if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) return true;
     if (window.matchMedia && (
       window.matchMedia('(display-mode: standalone)').matches ||
       window.matchMedia('(display-mode: fullscreen)').matches ||
@@ -87,7 +88,8 @@ function instalarAppMediary() {
     mostrarToastPersonalizado(userPrefs && userPrefs.lang === 'en' ? `${getHeroIcon('device-phone-mobile', '', 14)} To install: open your browser menu (⋮ or Share) and select "Install app" or "Add to home screen".` : `${getHeroIcon('device-phone-mobile', '', 14)} Para instalar: abre el menú de tu navegador (⋮ o Compartir) y elige "Instalar aplicación" o "Agregar a pantalla de inicio".`);
   }
 }
-if (!window.IS_APPS_SCRIPT && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
+const _esCapacitorNativo = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+if (!window.IS_APPS_SCRIPT && !_esCapacitorNativo && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
       reg.update().catch(() => {});

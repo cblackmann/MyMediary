@@ -1,0 +1,30 @@
+{
+  "name": "mediary-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MyMediary (Mediary) — Mobile app wrapper powered by Capacitor",
+  "scripts": {
+    "build:web": "node scripts/build-web.mjs",
+    "verify": "node scripts/verify.mjs",
+    "cap:sync": "npm run build:web && cap sync",
+    "cap:android": "npm run build:web && cap sync android",
+    "cap:ios": "npm run build:web && cap sync ios",
+    "cap:open:android": "cap open android",
+    "cap:open:ios": "cap open ios",
+    "build:android:debug": "npm run cap:android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/browser": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/keyboard": "^7.0.0",
+    "@capacitor/network": "^7.0.0",
+    "@capacitor/splash-screen": "^7.0.0",
+    "@capacitor/status-bar": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/ios": "^7.0.0"
+  }
+}
