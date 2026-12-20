@@ -1415,10 +1415,61 @@
     return out + '…';
   }
 
-  async function generarImagenRewatchCanvas_(mode, catId) {
+  const SHARE_THEMES_ = [
+    { id: 'slate-light',    labelEs: 'Pizarra · Claro',     labelEn: 'Slate · Light',     isLight: true,  bg: '#F7F9FA', card: '#F0F3F6', border: '#DCE3EA', text: '#17212B', muted: '#57636E', accent: '#1E4363', star: '#B87A2B' },
+    { id: 'slate-dark',     labelEs: 'Pizarra · Oscuro',    labelEn: 'Slate · Dark',      isLight: false, bg: '#090C0F', card: '#10151A', border: '#212B36', text: '#DCE2E6', muted: '#88939C', accent: '#6BA3C7', star: '#D99B52' },
+    { id: 'emerald-light',  labelEs: 'Esmeralda · Claro',   labelEn: 'Emerald · Light',   isLight: true,  bg: '#F7FAF8', card: '#EFF4F1', border: '#D8E3DD', text: '#1C2420', muted: '#5C635E', accent: '#1B4D3E', star: '#B87A2B' },
+    { id: 'emerald-dark',   labelEs: 'Esmeralda · Oscuro',  labelEn: 'Emerald · Dark',    isLight: false, bg: '#080C0A', card: '#0E1512', border: '#1F2D26', text: '#D8D5CC', muted: '#8E9490', accent: '#68B392', star: '#D99B52' },
+    { id: 'espresso-light', labelEs: 'Café · Claro',        labelEn: 'Espresso · Light',  isLight: true,  bg: '#FAF8F6', card: '#F4F0EC', border: '#E0D8D0', text: '#261F1A', muted: '#6E6257', accent: '#B8532A', star: '#B87A2B' },
+    { id: 'espresso-dark',  labelEs: 'Café · Oscuro',       labelEn: 'Espresso · Dark',   isLight: false, bg: '#0C0A09', card: '#14110F', border: '#2B2420', text: '#E6E0D6', muted: '#998F84', accent: '#D48C46', star: '#D99B52' },
+    { id: 'dracula-light',  labelEs: 'Drácula · Claro',     labelEn: 'Dracula · Light',   isLight: true,  bg: '#FAF8FA', card: '#F3EFF3', border: '#DFD7DF', text: '#221A20', muted: '#665A62', accent: '#5E2B50', star: '#B87A2B' },
+    { id: 'dracula-dark',   labelEs: 'Drácula · Oscuro',    labelEn: 'Dracula · Dark',    isLight: false, bg: '#0C090C', card: '#140F14', border: '#2B212B', text: '#E3DCE0', muted: '#968A91', accent: '#C982A3', star: '#D99B52' }
+  ];
+
+  const SHARE_CAT_COLORS_DARK_ = {
+    '--cat-color-peliculas': '#b8869b',
+    '--cat-color-cortos': '#d8afc0',
+    '--cat-color-documentales': '#6fa882',
+    '--cat-color-docuseries': '#9bc9aa',
+    '--cat-color-series': '#6ba3a8',
+    '--cat-color-musica': '#c97b84',
+    '--cat-color-juegos': '#5b89b8',
+    '--cat-color-lecturas': '#a89f91',
+    '--cat-color-libros': '#c7a26b',
+    '--cat-color-comics': '#c87d55',
+    '--cat-color-mangas': '#b85d65'
+  };
+
+  const SHARE_CAT_COLORS_LIGHT_ = {
+    '--cat-color-peliculas': '#945d73',
+    '--cat-color-cortos': '#b8869b',
+    '--cat-color-documentales': '#477d59',
+    '--cat-color-docuseries': '#6fa882',
+    '--cat-color-series': '#4a7e83',
+    '--cat-color-musica': '#a8525c',
+    '--cat-color-juegos': '#3b6a99',
+    '--cat-color-lecturas': '#7c7263',
+    '--cat-color-libros': '#96723c',
+    '--cat-color-comics': '#a3552a',
+    '--cat-color-mangas': '#963f47'
+  };
+
+  function getActiveShareThemeId_() {
+    const cur = document.documentElement.getAttribute('data-theme') || 'slate-dark';
+    return SHARE_THEMES_.some(t => t.id === cur) ? cur : 'slate-dark';
+  }
+
+  function resolveShareThemeColor_(varName, themeObj, fallback) {
+    const map = themeObj.isLight ? SHARE_CAT_COLORS_LIGHT_ : SHARE_CAT_COLORS_DARK_;
+    if (varName && map[varName]) return map[varName];
+    return fallback || themeObj.accent;
+  }
+
+  async function generarImagenRewatchCanvas_(mode, catId, themeId, preloadedPosters, cachedData) {
     const l = getLang_();
-    const data = buildRewatchData_(_rwState.year);
+    const data = cachedData || buildRewatchData_(_rwState.year);
     const catData = mode === 'cat' ? data.activeCats.find(c => c.cfg.id === catId) : null;
+    const themeObj = SHARE_THEMES_.find(t => t.id === themeId) || SHARE_THEMES_.find(t => t.id === getActiveShareThemeId_()) || SHARE_THEMES_[1];
 
     const W = 1080;
     const H = 1920;
@@ -1427,27 +1478,31 @@
     canvas.height = H;
     const ctx = canvas.getContext('2d');
 
-    const bg = resolveCssVar_('--bg', '#0e1116');
-    const card = resolveCssVar_('--card', '#161b22');
-    const border = resolveCssVar_('--border', 'rgba(255,255,255,0.14)');
-    const text = resolveCssVar_('--text', '#f1f5f9');
-    const muted = resolveCssVar_('--muted', '#94a3b8');
-    const accent = resolveCssVar_(catData ? catData.cfg.colorVar : '--accent', '#6ba3c7');
-    const accent2 = resolveCssVar_(catData ? catData.cfg.accent2Var : '--cat-color-musica', '#c28aa3');
-    const starCol = resolveCssVar_('--star-active', '#d99b52');
+    const bg = themeObj.bg;
+    const card = themeObj.card;
+    const border = themeObj.border;
+    const text = themeObj.text;
+    const muted = themeObj.muted;
+    const accent = catData
+      ? resolveShareThemeColor_(catData.cfg.colorVar, themeObj, themeObj.accent)
+      : themeObj.accent;
+    const accent2 = catData
+      ? resolveShareThemeColor_(catData.cfg.accent2Var, themeObj, themeObj.accent)
+      : resolveShareThemeColor_('--cat-color-musica', themeObj, themeObj.accent);
+    const starCol = themeObj.star;
 
     // Fondo editorial con resplandor sutil del tema
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
     const g1 = ctx.createRadialGradient(200, 300, 40, 200, 300, 680);
-    g1.addColorStop(0, accent + '40');
+    g1.addColorStop(0, accent + (themeObj.isLight ? '26' : '40'));
     g1.addColorStop(1, 'transparent');
     ctx.fillStyle = g1;
     ctx.fillRect(0, 0, W, H);
 
     const g2 = ctx.createRadialGradient(880, 1620, 40, 880, 1620, 680);
-    g2.addColorStop(0, accent2 + '33');
+    g2.addColorStop(0, accent2 + (themeObj.isLight ? '20' : '33'));
     g2.addColorStop(1, 'transparent');
     ctx.fillStyle = g2;
     ctx.fillRect(0, 0, W, H);
@@ -1517,7 +1572,7 @@
       ctx.font = '700 26px "Instrument Sans", sans-serif';
       ctx.fillText(`TOP ${catData.top5.length}`, 110, 775);
 
-      const catPosters = await Promise.all(
+      const catPosters = preloadedPosters || await Promise.all(
         catData.top5.map(it => loadPosterSafe_(it.poster || ''))
       );
       let y = 820;
@@ -1607,14 +1662,14 @@
       ctx.stroke();
 
       const cats = data.activeCats.slice(0, 9);
-      const finalPosters = await Promise.all(
+      const finalPosters = preloadedPosters || await Promise.all(
         cats.map(c => loadPosterSafe_(c.favorite && c.favorite.poster ? c.favorite.poster : ''))
       );
       const rowH = Math.min(130, Math.floor(1040 / Math.max(1, cats.length)));
       let y = 710;
       for (let i = 0; i < cats.length; i++) {
         const c = cats[i];
-        const rowCol = resolveCssVar_(c.cfg.colorVar, accent);
+        const rowCol = resolveShareThemeColor_(c.cfg.colorVar, themeObj, accent);
         const lbl = c.cfg.id === 'temporadas'
           ? 'Series'
           : (l === 'en' ? c.cfg.labelEn : c.cfg.labelEs);
@@ -1681,10 +1736,38 @@
   let _lastShareBlob = null;
   let _lastShareFilename = 'mediary-rewatch.png';
   let _lastShareUrl = '';
+  let _shareVariants = {};
+  let _selectedShareThemeId = 'slate-dark';
+  let _shareBaseSlug = '';
+
+  function selectShareTheme_(themeId, shouldScroll) {
+    if (!SHARE_THEMES_.some(t => t.id === themeId)) return;
+    _selectedShareThemeId = themeId;
+    const variant = _shareVariants[themeId];
+    if (variant) {
+      _lastShareBlob = variant.blob;
+      _lastShareUrl = variant.dataUrl;
+      _lastShareFilename = variant.filename;
+    }
+
+    const carousel = document.getElementById('rw-share-carousel');
+    if (carousel) {
+      carousel.querySelectorAll('.rw-share-theme-card').forEach(card => {
+        const active = card.dataset.themeId === themeId;
+        card.classList.toggle('is-selected', active);
+        card.setAttribute('aria-pressed', active ? 'true' : 'false');
+        if (active && shouldScroll) {
+          card.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+      });
+    }
+  }
+  window.selectShareTheme_ = selectShareTheme_;
 
   function cerrarModalShareRewatch_() {
     const m = document.getElementById('rw-share-modal-overlay');
     if (m) m.remove();
+    _shareVariants = {};
     _rwState.paused = false;
     const ov = document.getElementById('rewatch-overlay');
     if (ov) ov.classList.remove('is-paused');
@@ -1693,10 +1776,13 @@
   window.cerrarModalShareRewatch_ = cerrarModalShareRewatch_;
 
   function descargarImagenRewatch_() {
-    if (!_lastShareUrl) return;
+    const v = _shareVariants[_selectedShareThemeId];
+    const url = (v && v.dataUrl) || _lastShareUrl;
+    const filename = (v && v.filename) || _lastShareFilename;
+    if (!url) return;
     const a = document.createElement('a');
-    a.href = _lastShareUrl;
-    a.download = _lastShareFilename;
+    a.href = url;
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -1705,9 +1791,12 @@
 
   async function enviarImagenNativaRewatch_() {
     const l = getLang_();
-    if (!_lastShareBlob) return;
+    const v = _shareVariants[_selectedShareThemeId];
+    const blob = (v && v.blob) || _lastShareBlob;
+    const filename = (v && v.filename) || _lastShareFilename;
+    if (!blob) return;
     try {
-      const file = new File([_lastShareBlob], _lastShareFilename, { type: 'image/png' });
+      const file = new File([blob], filename, { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
           files: [file],
@@ -1736,24 +1825,61 @@
     if (ov) ov.classList.add('is-paused');
 
     const slug = mode === 'cat' && catId ? `-${catId}` : '';
-    _lastShareFilename = `mediary-rewatch-${_rwState.year}${slug}.png`;
+    _shareBaseSlug = `mediary-rewatch-${_rwState.year}${slug}`;
+    _shareVariants = {};
 
-    const { blob, dataUrl } = await generarImagenRewatchCanvas_(mode, catId);
-    _lastShareBlob = blob;
-    _lastShareUrl = dataUrl;
+    const activeThemeId = getActiveShareThemeId_();
+    _selectedShareThemeId = activeThemeId;
+
+    // Cargar datos y portadas una sola vez para generar rápido las 8 vistas previas
+    const data = buildRewatchData_(_rwState.year);
+    const catData = mode === 'cat' ? data.activeCats.find(c => c.cfg.id === catId) : null;
+    const posterUrls = (mode === 'cat' && catData)
+      ? catData.top5.map(it => it.poster || '')
+      : data.activeCats.slice(0, 9).map(c => (c.favorite && c.favorite.poster) ? c.favorite.poster : '');
+    const preloadedPosters = await Promise.all(posterUrls.map(u => loadPosterSafe_(u)));
+
+    // Renderizar primero el tema activo para abrir el modal de inmediato
+    const initialRes = await generarImagenRewatchCanvas_(mode, catId, activeThemeId, preloadedPosters, data);
+    const initialFilename = `${_shareBaseSlug}-${activeThemeId}.png`;
+    _shareVariants[activeThemeId] = { blob: initialRes.blob, dataUrl: initialRes.dataUrl, filename: initialFilename };
+    _lastShareBlob = initialRes.blob;
+    _lastShareUrl = initialRes.dataUrl;
+    _lastShareFilename = initialFilename;
 
     const existing = document.getElementById('rw-share-modal-overlay');
     if (existing) existing.remove();
 
     const canNativeFileShare = (() => {
       try {
-        if (!blob || !navigator.canShare) return false;
-        const testFile = new File([blob], _lastShareFilename, { type: 'image/png' });
+        if (!initialRes.blob || !navigator.canShare) return false;
+        const testFile = new File([initialRes.blob], initialFilename, { type: 'image/png' });
         return navigator.canShare({ files: [testFile] });
       } catch (_) {
         return false;
       }
     })();
+
+    const cardsHtml = SHARE_THEMES_.map(t => {
+      const lbl = l === 'en' ? t.labelEn : t.labelEs;
+      const isSelected = t.id === activeThemeId;
+      const loaded = _shareVariants[t.id];
+      return `
+        <button type="button"
+                class="rw-share-theme-card ${isSelected ? 'is-selected' : ''}"
+                data-theme-id="${t.id}"
+                aria-pressed="${isSelected ? 'true' : 'false'}"
+                onclick="selectShareTheme_('${t.id}', true)">
+          <div class="rw-share-theme-frame" style="background:${t.bg};">
+            ${loaded
+              ? `<img class="rw-share-preview-img" src="${loaded.dataUrl}" alt="${lbl}">`
+              : `<div class="rw-share-theme-loading" style="color:${t.muted};">···</div>`
+            }
+          </div>
+          <span class="rw-share-theme-label">${lbl}</span>
+        </button>
+      `;
+    }).join('');
 
     const modal = document.createElement('div');
     modal.id = 'rw-share-modal-overlay';
@@ -1767,8 +1893,8 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;"><path d="M18 6 6 18M6 6l12 12"/></svg>
           </button>
         </div>
-        <div class="rw-share-preview-wrap">
-          <img class="rw-share-preview-img" src="${dataUrl}" alt="Mediary Rewatch ${_rwState.year}">
+        <div class="rw-share-carousel" id="rw-share-carousel">
+          ${cardsHtml}
         </div>
         <div class="rw-share-modal-actions">
           <button type="button" class="btn-modal-cancel" onclick="descargarImagenRewatch_()">
@@ -1785,6 +1911,60 @@
       </div>
     `;
     document.body.appendChild(modal);
+
+    // Centrar la tarjeta del tema activo y sincronizar selección al hacer scroll lateral
+    const carousel = modal.querySelector('#rw-share-carousel');
+    if (carousel) {
+      requestAnimationFrame(() => {
+        const activeCard = carousel.querySelector(`.rw-share-theme-card[data-theme-id="${activeThemeId}"]`);
+        if (activeCard) {
+          activeCard.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' });
+        }
+      });
+
+      let scrollTimer = null;
+      carousel.addEventListener('scroll', () => {
+        clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(() => {
+          const rect = carousel.getBoundingClientRect();
+          const centerX = rect.left + rect.width / 2;
+          let closestId = null;
+          let minDist = Infinity;
+          carousel.querySelectorAll('.rw-share-theme-card').forEach(card => {
+            const cr = card.getBoundingClientRect();
+            const dist = Math.abs((cr.left + cr.width / 2) - centerX);
+            if (dist < minDist) {
+              minDist = dist;
+              closestId = card.dataset.themeId;
+            }
+          });
+          if (closestId && closestId !== _selectedShareThemeId) {
+            selectShareTheme_(closestId, false);
+          }
+        }, 90);
+      }, { passive: true });
+    }
+
+    // Renderizar los otros 7 temas reutilizando las portadas ya cargadas
+    const modalToken = modal;
+    const others = SHARE_THEMES_.filter(t => t.id !== activeThemeId);
+    for (const t of others) {
+      if (!document.body.contains(modalToken)) break;
+      const res = await generarImagenRewatchCanvas_(mode, catId, t.id, preloadedPosters, data);
+      if (!document.body.contains(modalToken)) break;
+      const fname = `${_shareBaseSlug}-${t.id}.png`;
+      _shareVariants[t.id] = { blob: res.blob, dataUrl: res.dataUrl, filename: fname };
+      if (_selectedShareThemeId === t.id) {
+        _lastShareBlob = res.blob;
+        _lastShareUrl = res.dataUrl;
+        _lastShareFilename = fname;
+      }
+      const frame = modalToken.querySelector(`.rw-share-theme-card[data-theme-id="${t.id}"] .rw-share-theme-frame`);
+      if (frame) {
+        const lbl = l === 'en' ? t.labelEn : t.labelEs;
+        frame.innerHTML = `<img class="rw-share-preview-img" src="${res.dataUrl}" alt="${lbl}">`;
+      }
+    }
   }
   window.compartirImagenRewatch = compartirImagenRewatch;
 
