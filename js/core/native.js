@@ -176,6 +176,108 @@
     } catch (_) {}
   }
 
+  let _notifIdSeq = 1000;
+  const DAILY_STREAK_NOTIF_ID = 90021;
+
+  function normPermState(display) {
+    if (display === 'granted') return 'granted';
+    if (display === 'denied') return 'denied';
+    return 'default';
+  }
+
+  async function checkNotificationPermission() {
+    if (!isNative()) return 'unsupported';
+    const LN = getPlugin('LocalNotifications');
+    if (!LN || typeof LN.checkPermissions !== 'function') return 'unsupported';
+    try {
+      const res = await LN.checkPermissions();
+      return normPermState(res && res.display);
+    } catch (_) {
+      return 'default';
+    }
+  }
+
+  async function requestNotificationPermission() {
+    if (!isNative()) return false;
+    const LN = getPlugin('LocalNotifications');
+    if (!LN || typeof LN.requestPermissions !== 'function') return false;
+    try {
+      const res = await LN.requestPermissions();
+      return (res && res.display === 'granted');
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function showLocalNotification({ title, body, data, id }) {
+    if (!isNative()) return false;
+    const LN = getPlugin('LocalNotifications');
+    if (!LN || typeof LN.schedule !== 'function') return false;
+    try {
+      const numericId = (typeof id === 'number' && Number.isFinite(id))
+        ? Math.abs(Math.floor(id))
+        : (_notifIdSeq++ % 2000000);
+      await LN.schedule({
+        notifications: [{
+          id: numericId,
+          title: String(title || 'Mediary'),
+          body: String(body || ''),
+          schedule: { at: new Date(Date.now() + 250) },
+          extra: data || {}
+        }]
+      });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function scheduleDailyStreakReminder(enabled) {
+    if (!isNative()) return false;
+    const LN = getPlugin('LocalNotifications');
+    if (!LN) return false;
+    try {
+      if (typeof LN.cancel === 'function') {
+        await LN.cancel({ notifications: [{ id: DAILY_STREAK_NOTIF_ID }] });
+      }
+      if (!enabled) return true;
+      const perm = await checkNotificationPermission();
+      if (perm !== 'granted') return false;
+      const isEn = (typeof window.userPrefs !== 'undefined' && window.userPrefs && window.userPrefs.lang === 'en');
+      await LN.schedule({
+        notifications: [{
+          id: DAILY_STREAK_NOTIF_ID,
+          title: isEn ? 'Keep your Mediary streak alive' : 'Mantén tu racha en Mediary',
+          body: isEn
+            ? "Log today's reading, music, movie, or game before the day ends!"
+            : '¡Registra tu lectura, disco, película o juego de hoy antes de que termine el día!',
+          schedule: {
+            on: { hour: 21, minute: 0 },
+            repeats: true,
+            allowWhileIdle: true
+          },
+          extra: { tipo: 'racha' }
+        }]
+      });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function bindNotificationListeners() {
+    if (!isNative()) return;
+    const LN = getPlugin('LocalNotifications');
+    if (!LN || typeof LN.addListener !== 'function') return;
+    try {
+      LN.addListener('localNotificationActionPerformed', () => {
+        if (typeof window.abrirModalNotificaciones === 'function') {
+          window.abrirModalNotificaciones();
+        }
+      });
+    } catch (_) {}
+  }
+
   function initNative() {
     if (!isNative()) return;
     document.documentElement.classList.add('is-capacitor', 'is-platform-' + getPlatform());
@@ -193,6 +295,7 @@
     bindAppListeners();
     bindKeyboardListeners();
     bindNetworkListeners();
+    bindNotificationListeners();
 
     // Ocultar SplashScreen cuando la UI haya renderizado
     requestAnimationFrame(() => {
@@ -207,6 +310,10 @@
     syncStatusBar,
     hideSplashScreen,
     openExternal,
+    checkNotificationPermission,
+    requestNotificationPermission,
+    showLocalNotification,
+    scheduleDailyStreakReminder,
     init: initNative
   };
 

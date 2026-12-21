@@ -79,34 +79,68 @@ async function lanzarNotificacion({ id, tipo, titulo, mensaje, icono, accion }) 
     }
   }
 
-  // Notificación del sistema (Web / PWA)
+  // Notificación del sistema (Capacitor Nativo o Web / PWA)
   const prefs = obtenerPreferenciasNotificaciones();
-  if (prefs.habilitadas !== false && 'Notification' in window && Notification.permission === 'granted') {
-    try {
-      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
-        const reg = await navigator.serviceWorker.ready;
-        reg.showNotification(titulo, {
-          body: mensaje,
-          icon: './icon-192.png',
-          badge: './icon.png',
-          tag: notifObj.id,
-          vibrate: [100, 50, 100],
-          data: { url: './', tipo: notifObj.tipo }
+  const isNativeCap = !!(window.MediaryNative && typeof window.MediaryNative.isNative === 'function' && window.MediaryNative.isNative());
+  if (prefs.habilitadas !== false) {
+    if (isNativeCap && typeof window.MediaryNative.showLocalNotification === 'function') {
+      try {
+        await window.MediaryNative.showLocalNotification({
+          title: notifObj.titulo,
+          body: notifObj.mensaje,
+          data: { tipo: notifObj.tipo }
         });
-      } else {
-        new Notification(titulo, {
-          body: mensaje,
-          icon: './icon-192.png',
-          tag: notifObj.id
-        });
+      } catch (e) {
+        console.warn('Error al enviar Notificación Nativa:', e);
       }
-    } catch (e) {
-      console.warn('Error al enviar Notificación Web:', e);
+    } else if ('Notification' in window && Notification.permission === 'granted') {
+      try {
+        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+          const reg = await navigator.serviceWorker.ready;
+          reg.showNotification(titulo, {
+            body: mensaje,
+            icon: './icon-192.png',
+            badge: './icon.png',
+            tag: notifObj.id,
+            vibrate: [100, 50, 100],
+            data: { url: './', tipo: notifObj.tipo }
+          });
+        } else {
+          new Notification(titulo, {
+            body: mensaje,
+            icon: './icon-192.png',
+            tag: notifObj.id
+          });
+        }
+      } catch (e) {
+        console.warn('Error al enviar Notificación Web:', e);
+      }
     }
   }
 }
 
 async function solicitarPermisoNotificaciones() {
+  const isNativeCap = !!(window.MediaryNative && typeof window.MediaryNative.isNative === 'function' && window.MediaryNative.isNative());
+  if (isNativeCap && typeof window.MediaryNative.requestNotificationPermission === 'function') {
+    try {
+      const granted = await window.MediaryNative.requestNotificationPermission();
+      await actualizarUIPermisoNotificaciones();
+      if (granted) {
+        const prefs = obtenerPreferenciasNotificaciones();
+        if (typeof window.MediaryNative.scheduleDailyStreakReminder === 'function') {
+          window.MediaryNative.scheduleDailyStreakReminder(prefs.racha21 !== false);
+        }
+        mostrarToastPersonalizado(tLang('¡Notificaciones del móvil activadas!', 'Mobile notifications enabled!'));
+        return true;
+      }
+      mostrarToastPersonalizado(tLang('Permiso de notificaciones denegado en el sistema.', 'Notification permission denied in system settings.'));
+      return false;
+    } catch (e) {
+      console.error('Error al solicitar permiso nativo de notificaciones:', e);
+      return false;
+    }
+  }
+
   if (!('Notification' in window)) {
     mostrarToastPersonalizado(tLang('Este dispositivo/navegador no soporta notificaciones Web.', 'This device/browser does not support Web notifications.'));
     return false;
@@ -115,7 +149,7 @@ async function solicitarPermisoNotificaciones() {
     const perm = await Notification.requestPermission();
     actualizarUIPermisoNotificaciones();
     if (perm === 'granted') {
-      mostrarToastPersonalizado(tLang(' ¡Notificaciones del sistema activadas!', 'System notifications enabled!'));
+      mostrarToastPersonalizado(tLang('¡Notificaciones del sistema activadas!', 'System notifications enabled!'));
       return true;
     } else if (perm === 'denied') {
       mostrarToastPersonalizado(tLang('Las notificaciones están bloqueadas en los permisos del navegador.', 'Notifications are blocked in your browser permissions.'));
@@ -127,49 +161,59 @@ async function solicitarPermisoNotificaciones() {
   return false;
 }
 
-function actualizarUIPermisoNotificaciones() {
+async function actualizarUIPermisoNotificaciones() {
   const banner = document.getElementById('banner-permiso-notif');
   const card = document.getElementById('notif-permiso-card');
   const statusTxt = document.getElementById('notif-permiso-status-txt');
   const descTxt = document.getElementById('notif-permiso-desc-txt');
   const btnPerm = document.getElementById('btn-solicitar-permiso-notif');
 
-  const permGranted = ('Notification' in window) && Notification.permission === 'granted';
-  const permDenied = ('Notification' in window) && Notification.permission === 'denied';
+  const isNativeCap = !!(window.MediaryNative && typeof window.MediaryNative.isNative === 'function' && window.MediaryNative.isNative());
+  let permState = 'unsupported';
+  if (isNativeCap && typeof window.MediaryNative.checkNotificationPermission === 'function') {
+    permState = await window.MediaryNative.checkNotificationPermission();
+  } else if ('Notification' in window) {
+    permState = Notification.permission;
+  }
+
+  const permGranted = permState === 'granted';
+  const permDenied = permState === 'denied';
+  const permUnsupported = permState === 'unsupported';
 
   if (banner) {
-    banner.style.display = (!('Notification' in window) || permGranted) ? 'none' : 'flex';
+    banner.style.display = (permUnsupported || permGranted) ? 'none' : 'flex';
   }
 
   if (card && statusTxt && descTxt && btnPerm) {
-    if (!('Notification' in window)) {
+    card.style.background = 'transparent';
+    card.style.borderTop = 'none';
+    card.style.borderLeft = 'none';
+    card.style.borderRight = 'none';
+    card.style.borderBottom = '1px solid var(--border)';
+    if (permUnsupported) {
       statusTxt.textContent = tLang('Notificaciones no soportadas', 'Notifications not supported');
       descTxt.textContent = tLang('Tu navegador no permite alertas Web', 'Your browser does not allow Web alerts');
       btnPerm.style.display = 'none';
-      card.style.background = 'rgba(100,116,139,0.08)';
-      card.style.borderColor = 'rgba(100,116,139,0.2)';
     } else if (permGranted) {
       statusTxt.innerHTML = `${getHeroIcon('check', '', 14)} ${tLang('Notificaciones activas', 'Notifications active')}`;
       descTxt.textContent = tLang('Recibirás avisos de rachas y amigos', "You'll receive streak and friend alerts");
       btnPerm.textContent = tLang('Activo', 'Active');
       btnPerm.style.display = 'inline-block';
-      btnPerm.style.background = 'rgba(16,185,129,0.18)';
-      btnPerm.style.color = '#34d399';
-      btnPerm.style.borderColor = 'rgba(16,185,129,0.4)';
+      btnPerm.style.background = 'rgba(16,185,129,0.16)';
+      btnPerm.style.color = '#10b981';
+      btnPerm.style.borderColor = 'rgba(16,185,129,0.35)';
       btnPerm.disabled = true;
-      card.style.background = 'rgba(16,185,129,0.06)';
-      card.style.borderColor = 'rgba(16,185,129,0.25)';
     } else if (permDenied) {
       statusTxt.innerHTML = `${getHeroIcon('x-mark', '', 14)} ${tLang('Notificaciones bloqueadas', 'Notifications blocked')}`;
-      descTxt.textContent = tLang('Habilítalas en los permisos de tu navegador', 'Enable them in your browser permissions');
+      descTxt.textContent = isNativeCap
+        ? tLang('Habilítalas en Ajustes de tu teléfono', 'Enable them in your phone Settings')
+        : tLang('Habilítalas en los permisos de tu navegador', 'Enable them in your browser permissions');
       btnPerm.textContent = tLang('Bloqueado', 'Blocked');
       btnPerm.style.display = 'inline-block';
-      btnPerm.style.background = 'rgba(239,68,68,0.15)';
-      btnPerm.style.color = '#f87171';
+      btnPerm.style.background = 'rgba(239,68,68,0.14)';
+      btnPerm.style.color = '#ef4444';
       btnPerm.style.borderColor = 'rgba(239,68,68,0.35)';
       btnPerm.disabled = true;
-      card.style.background = 'rgba(239,68,68,0.06)';
-      card.style.borderColor = 'rgba(239,68,68,0.25)';
     } else {
       statusTxt.textContent = tLang('Permiso de Notificaciones', 'Notification Permission');
       descTxt.textContent = tLang('Activa alertas de rachas y amigos', 'Enable streak and friend alerts');
@@ -179,8 +223,6 @@ function actualizarUIPermisoNotificaciones() {
       btnPerm.style.color = '#0f172a';
       btnPerm.style.borderColor = 'var(--accent)';
       btnPerm.disabled = false;
-      card.style.background = 'rgba(56,189,248,0.08)';
-      card.style.borderColor = 'rgba(56,189,248,0.25)';
     }
   }
 }
@@ -208,7 +250,19 @@ function actualizarPreferenciaNotificacion(tipo, valor) {
   userPrefs.notificaciones = prefs;
   guardarPreferenciasLocales();
 
-  if (valor && 'Notification' in window && Notification.permission === 'default') {
+  const isNativeCap = !!(window.MediaryNative && typeof window.MediaryNative.isNative === 'function' && window.MediaryNative.isNative());
+  if (isNativeCap) {
+    if (valor && typeof window.MediaryNative.checkNotificationPermission === 'function') {
+      window.MediaryNative.checkNotificationPermission().then(st => {
+        if (st === 'default') solicitarPermisoNotificaciones();
+        else if (st === 'granted' && tipo === 'racha21' && typeof window.MediaryNative.scheduleDailyStreakReminder === 'function') {
+          window.MediaryNative.scheduleDailyStreakReminder(true);
+        }
+      });
+    } else if (tipo === 'racha21' && typeof window.MediaryNative.scheduleDailyStreakReminder === 'function') {
+      window.MediaryNative.scheduleDailyStreakReminder(!!valor);
+    }
+  } else if (valor && 'Notification' in window && Notification.permission === 'default') {
     solicitarPermisoNotificaciones();
   }
 
@@ -246,7 +300,26 @@ function cambiarTabNotificaciones(tab) {
   }
 }
 
-function probarNotificacionSistema() {
+async function probarNotificacionSistema() {
+  const isNativeCap = !!(window.MediaryNative && typeof window.MediaryNative.isNative === 'function' && window.MediaryNative.isNative());
+  if (isNativeCap && typeof window.MediaryNative.checkNotificationPermission === 'function') {
+    const st = await window.MediaryNative.checkNotificationPermission();
+    if (st !== 'granted') {
+      const ok = await solicitarPermisoNotificaciones();
+      if (!ok) return;
+    }
+    await lanzarNotificacion({
+      id: 'test_' + Date.now(),
+      tipo: 'sistema',
+      titulo: tLang('¡Notificaciones activas en Mediary!', 'Notifications active in Mediary!'),
+      mensaje: tLang('Tu dispositivo está listo para avisarte de rachas a las 21:00, actividad y solicitudes.', 'Your device is ready to notify you about 9:00 PM streaks, activity, and requests.'),
+      icono: getHeroIcon('bell')
+    });
+    renderizarListaNotificacionesModal();
+    mostrarToastPersonalizado(tLang('Notificación de prueba enviada', 'Test notification sent'));
+    return;
+  }
+
   if (!('Notification' in window)) {
     mostrarToastPersonalizado(tLang('Tu navegador no admite notificaciones Web.', 'Your browser does not support Web notifications.'));
     return;
@@ -259,7 +332,7 @@ function probarNotificacionSistema() {
           tipo: 'sistema',
           titulo: tLang('¡Notificaciones activas en Mediary!', 'Notifications active in Mediary!'),
           mensaje: tLang('Tu dispositivo está listo para avisarte de rachas a las 21:00, actividad y solicitudes.', 'Your device is ready to notify you about 9:00 PM streaks, activity, and requests.'),
-          icono: getHeroIcon('sparkles')
+          icono: getHeroIcon('bell')
         });
         renderizarListaNotificacionesModal();
       }
@@ -271,10 +344,10 @@ function probarNotificacionSistema() {
     tipo: 'sistema',
     titulo: tLang('¡Notificaciones activas en Mediary!', 'Notifications active in Mediary!'),
     mensaje: tLang('Tu dispositivo está listo para avisarte de rachas a las 21:00, actividad y solicitudes.', 'Your device is ready to notify you about 9:00 PM streaks, activity, and requests.'),
-    icono: getHeroIcon('sparkles')
+    icono: getHeroIcon('bell')
   });
   renderizarListaNotificacionesModal();
-  mostrarToastPersonalizado(tLang(' Notificación de prueba enviada', 'Test notification sent'));
+  mostrarToastPersonalizado(tLang('Notificación de prueba enviada', 'Test notification sent'));
 }
 
 function abrirModalNotificaciones() {
@@ -338,8 +411,8 @@ function renderizarListaNotificacionesModal() {
 
   if (!lista.length) {
     cont.innerHTML = `
-      <div style="text-align:center; padding:38px 20px; color:var(--muted);">
-        <div style="margin-bottom:8px;">${getHeroIcon('sparkles', '', 36)}</div>
+      <div style="text-align:center; padding:38px 16px; color:var(--muted);">
+        <div style="margin-bottom:8px;">${getHeroIcon('bell', '', 36)}</div>
         <div style="font-weight:700; color:var(--text); font-size:0.95rem; margin-bottom:4px;">${tLang('No tienes notificaciones', 'No notifications yet')}</div>
         <div style="font-size:0.8rem; max-width:320px; margin:0 auto 14px;">${tLang('Aquí verás recordatorios de rachas, likes de amigos, nuevos registros y solicitudes.', "Here you'll see streak reminders, friend likes, new records, and requests.")}</div>
         <button type="button" class="btn-today-pill" style="height:32px; font-size:0.75rem; margin:0 auto; padding:0 14px; display:inline-flex; align-items:center; gap:6px;" onclick="probarNotificacionSistema()"><span>${getHeroIcon('bell', '', 14)}</span> <span>${tLang('Probar notificación de muestra', 'Send sample notification')}</span></button>
