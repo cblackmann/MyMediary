@@ -301,120 +301,138 @@ function ejecutarCambioVista(vista) {
     cambiarCat(vista, subRet, false);
   }
 }
+function manejarBotonAtrasApp(options) {
+  const fromNative = !!(options && options.fromNative);
+  const pushGuardState = () => {
+    if (fromNative) return;
+    try { history.pushState({ appView: estado?.categoria || 'inicio', depth: appNavHistory.length }, '', ''); } catch (err) {}
+  };
+
+  // 0. Si hay dropdowns de calendario abiertos, cerrarlos primero
+  const ddsAbiertos = Array.from(document.querySelectorAll('.cal-dd-menu.open, .cal-dd-menu.show, .custom-year-menu.show'));
+  if (ddsAbiertos.length > 0) {
+    if (typeof cerrarDropdownsCalendario === 'function') cerrarDropdownsCalendario();
+    ddsAbiertos.forEach(d => { d.classList.remove('open'); d.classList.remove('show'); });
+    pushGuardState();
+    return { handled: true, atRoot: false };
+  }
+
+  // 1. Comprobar si hay algún modal, overlay o menú abierto actualmente
+  const overlaysAbiertos = Array.from(document.querySelectorAll('.modal-overlay, .crop-modal-overlay, .modal')).filter(m => {
+    if (!m) return false;
+    const s = window.getComputedStyle(m);
+    return s.display !== 'none' && s.visibility !== 'hidden' && s.opacity !== '0';
+  });
+
+  if (overlaysAbiertos.length > 0) {
+    overlaysAbiertos.sort((a, b) => {
+      const za = parseInt(window.getComputedStyle(a).zIndex, 10) || 0;
+      const zb = parseInt(window.getComputedStyle(b).zIndex, 10) || 0;
+      return zb - za;
+    });
+    const topOverlay = overlaysAbiertos[0];
+    // Si estamos dentro de un submenú de Configuración, volver primero al menú principal
+    if (topOverlay.id === 'modal-configuracion') {
+      const backBtn = document.getElementById('btn-cfg-submenu-back');
+      if (backBtn && window.getComputedStyle(backBtn).display !== 'none' && typeof volverMenuPrincipalConfig === 'function') {
+        volverMenuPrincipalConfig();
+        pushGuardState();
+        return { handled: true, atRoot: false };
+      }
+    }
+    if (typeof cerrarModalGenerico === 'function') {
+      cerrarModalGenerico(topOverlay);
+    } else {
+      topOverlay.style.display = 'none';
+    }
+    pushGuardState();
+    return { handled: true, atRoot: false };
+  }
+
+  const catActual = (typeof estado !== 'undefined' && estado && estado.categoria) ? estado.categoria : 'inicio';
+
+  // Si ya estamos en inicio, indicar raíz (doble toque para salir en nativo)
+  if (catActual === 'inicio') {
+    if (!fromNative) {
+      const l = userPrefs.lang || 'es';
+      mostrarToastPersonalizado(l === 'en' ? 'Press back again to exit' : 'Presiona atrás nuevamente para salir');
+    }
+    return { handled: false, atRoot: true };
+  }
+
+  // Pestañas principales de navegación horizontal
+  const PESTANAS_PRINCIPALES = ['inicio', 'discover', 'listas', 'amigos', 'perfil'];
+
+  if (PESTANAS_PRINCIPALES.includes(catActual)) {
+    if (appNavHistory.length > 1) {
+      appNavHistory.pop();
+    }
+    isHandlingPopState = true;
+    try {
+      irInicio(false);
+    } finally {
+      isHandlingPopState = false;
+    }
+    if (typeof actualizarBarraNavegacionMovil === 'function') {
+      actualizarBarraNavegacionMovil('m-btn-inicio');
+      requestAnimationFrame(() => actualizarBarraNavegacionMovil('m-btn-inicio'));
+    }
+    if (typeof actualizarNavWebActiva === 'function') actualizarNavWebActiva();
+    return { handled: true, atRoot: false };
+  }
+
+  // Sub-pantallas (Calendario, Watchlists, Categoría de registros, Perfil amigo, etc.)
+  let anterior = 'inicio';
+  if (appNavHistory.length > 1) {
+    appNavHistory.pop();
+    anterior = appNavHistory[appNavHistory.length - 1] || 'inicio';
+  } else {
+    anterior = 'inicio';
+    pushGuardState();
+  }
+
+  const elActual = (typeof obtenerElementoVistaActual === 'function') ? obtenerElementoVistaActual() : null;
+  const elDestino = (typeof obtenerElementoVistaDestino === 'function') ? obtenerElementoVistaDestino(anterior) : document.getElementById('vista-inicio');
+
+  const fnEjecutar = () => {
+    isHandlingPopState = true;
+    try {
+      ejecutarCambioVista(anterior);
+    } finally {
+      isHandlingPopState = false;
+    }
+
+    const mapaBtns = {
+      'inicio': 'm-btn-inicio',
+      'listas': 'm-btn-listas-ext',
+      'discover': 'm-btn-discover',
+      'amigos': 'm-btn-amigos',
+      'perfil': 'm-btn-perfil'
+    };
+    const targetBtnId = mapaBtns[anterior] || null;
+    if (typeof actualizarBarraNavegacionMovil === 'function') {
+      actualizarBarraNavegacionMovil(targetBtnId);
+    }
+    if (typeof actualizarVisibilidadMenuInferior === 'function') {
+      actualizarVisibilidadMenuInferior(Boolean(targetBtnId));
+    }
+  };
+
+  if (typeof animarSalidaVistaAtras === 'function' && elActual && elDestino && elActual !== elDestino) {
+    animarSalidaVistaAtras(elActual, fnEjecutar, elDestino);
+  } else {
+    fnEjecutar();
+  }
+  return { handled: true, atRoot: false };
+}
+window.manejarBotonAtrasApp = manejarBotonAtrasApp;
+
 function inicializarManejoBotonAtras() {
   const initView = (typeof estado !== 'undefined' && estado && estado.categoria) ? estado.categoria : 'inicio';
   appNavHistory = [initView];
   try { history.replaceState({ appView: initView, depth: 1 }, '', ''); } catch (e) {}
-  window.addEventListener('popstate', function(e) {
-    // 0. Si hay dropdowns de calendario abiertos, cerrarlos primero
-    const ddsAbiertos = Array.from(document.querySelectorAll('.cal-dd-menu.open, .cal-dd-menu.show, .custom-year-menu.show'));
-    if (ddsAbiertos.length > 0) {
-      if (typeof cerrarDropdownsCalendario === 'function') cerrarDropdownsCalendario();
-      ddsAbiertos.forEach(d => { d.classList.remove('open'); d.classList.remove('show'); });
-      try { history.pushState({ appView: estado?.categoria || 'inicio', depth: appNavHistory.length }, '', ''); } catch (err) {}
-      return;
-    }
-
-    // 1. Comprobar si hay algún modal, overlay o menú que se desliza hacia abajo (swipe-down) abierto actualmente
-    const overlaysAbiertos = Array.from(document.querySelectorAll('.modal-overlay, .crop-modal-overlay, .modal')).filter(m => {
-      if (!m) return false;
-      const s = window.getComputedStyle(m);
-      return s.display !== 'none' && s.visibility !== 'hidden' && s.opacity !== '0';
-    });
-
-    if (overlaysAbiertos.length > 0) {
-      // Ordenar por z-index descendente para cerrar el que esté visible encima
-      overlaysAbiertos.sort((a, b) => {
-        const za = parseInt(window.getComputedStyle(a).zIndex, 10) || 0;
-        const zb = parseInt(window.getComputedStyle(b).zIndex, 10) || 0;
-        return zb - za;
-      });
-      const topOverlay = overlaysAbiertos[0];
-      if (typeof cerrarModalGenerico === 'function') {
-        cerrarModalGenerico(topOverlay);
-      } else {
-        topOverlay.style.display = 'none';
-      }
-      try { history.pushState({ appView: estado?.categoria || 'inicio', depth: appNavHistory.length }, '', ''); } catch (err) {}
-      return;
-    }
-
-    const catActual = (typeof estado !== 'undefined' && estado && estado.categoria) ? estado.categoria : 'inicio';
-
-    // Si ya estamos en inicio, avisar para salir
-    if (catActual === 'inicio') {
-      const l = userPrefs.lang || 'es';
-      mostrarToastPersonalizado(l === 'en' ? 'Press back again to exit' : 'Presiona atrás nuevamente para salir');
-      return;
-    }
-
-    // Pestañas principales de navegación horizontal
-    const PESTANAS_PRINCIPALES = ['inicio', 'discover', 'listas', 'amigos', 'perfil'];
-
-    // 1. REGLA 1: Si estamos en una pestaña principal (Listas, Amigos, Perfil),
-    // retroceder debe volver a Inicio con animación fluida de scroll lateral entre pestañas,
-    // sincronizando inmediatamente la barra inferior para que quede marcado Inicio.
-    if (PESTANAS_PRINCIPALES.includes(catActual)) {
-      if (appNavHistory.length > 1) {
-        appNavHistory.pop();
-      }
-      isHandlingPopState = true;
-      try {
-        irInicio(false);
-      } finally {
-        isHandlingPopState = false;
-      }
-      if (typeof actualizarBarraNavegacionMovil === 'function') {
-        actualizarBarraNavegacionMovil('m-btn-inicio');
-        requestAnimationFrame(() => actualizarBarraNavegacionMovil('m-btn-inicio'));
-      }
-      if (typeof actualizarNavWebActiva === 'function') actualizarNavWebActiva();
-      return;
-    }
-
-    // 2. REGLA 2: Estamos dentro de una sub-pantalla (Calendario, Watchlists, Categoría de registros).
-    // Aquí SÍ se aplica la animación de retroceso que me "saca" de esa pantalla hacia la vista anterior.
-    let anterior = 'inicio';
-    if (appNavHistory.length > 1) {
-      appNavHistory.pop();
-      anterior = appNavHistory[appNavHistory.length - 1] || 'inicio';
-    } else {
-      anterior = 'inicio';
-      try { history.pushState({ appView: 'inicio', depth: 1 }, '', ''); } catch (err) {}
-    }
-
-    const elActual = (typeof obtenerElementoVistaActual === 'function') ? obtenerElementoVistaActual() : null;
-    const elDestino = (typeof obtenerElementoVistaDestino === 'function') ? obtenerElementoVistaDestino(anterior) : document.getElementById('vista-inicio');
-
-    const fnEjecutar = () => {
-      isHandlingPopState = true;
-      try {
-        ejecutarCambioVista(anterior);
-      } finally {
-        isHandlingPopState = false;
-      }
-
-      const mapaBtns = {
-        'inicio': 'm-btn-inicio',
-        'listas': 'm-btn-listas-ext',
-        'discover': 'm-btn-discover',
-        'amigos': 'm-btn-amigos',
-        'perfil': 'm-btn-perfil'
-      };
-      const targetBtnId = mapaBtns[anterior] || null;
-      if (typeof actualizarBarraNavegacionMovil === 'function') {
-        actualizarBarraNavegacionMovil(targetBtnId);
-      }
-      if (typeof actualizarVisibilidadMenuInferior === 'function') {
-        actualizarVisibilidadMenuInferior(Boolean(targetBtnId));
-      }
-    };
-
-    if (typeof animarSalidaVistaAtras === 'function' && elActual && elDestino && elActual !== elDestino) {
-      animarSalidaVistaAtras(elActual, fnEjecutar, elDestino);
-    } else {
-      fnEjecutar();
-    }
+  window.addEventListener('popstate', function() {
+    manejarBotonAtrasApp({ fromNative: false });
   });
 }
 

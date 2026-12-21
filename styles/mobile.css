@@ -128,11 +128,45 @@ html.is-capacitor .feed-review-text {
   border-color: rgba(5, 150, 105, 0.45);
 }
 
-/* Toast respetando barra de navegación móvil y safe-area inferior */
+/* Toast como píldora compacta en la esquina superior derecha (sin estirarse) */
+.toast-popup {
+  position: fixed !important;
+  top: calc(env(safe-area-inset-top, 0px) + 14px) !important;
+  right: max(14px, env(safe-area-inset-right, 0px)) !important;
+  bottom: auto !important;
+  left: auto !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-width: min(320px, calc(100vw - 28px)) !important;
+  padding: 8px 14px !important;
+  border-radius: 999px !important;
+  font-size: 0.82rem !important;
+  line-height: 1.25 !important;
+  gap: 8px !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+}
+
+.toast-popup .emoji-dyn {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.toast-popup .emoji-dyn svg.h-icon {
+  width: 16px !important;
+  height: 16px !important;
+}
+
 @media (max-width: 768px) {
   .toast-popup {
-    max-width: calc(100vw - 24px) !important;
-    bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+    top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+    right: max(10px, env(safe-area-inset-right, 0px)) !important;
+    bottom: auto !important;
+    left: auto !important;
+    max-width: min(290px, calc(100vw - 20px)) !important;
+    padding: 7px 12px !important;
+    font-size: 0.78rem !important;
   }
 
   /* Evitar auto-zoom en iOS al enfocar campos de texto */

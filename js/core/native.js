@@ -76,76 +76,41 @@
     } catch (_) {}
   }
 
+  let _lastBackHandledTs = 0;
+
   function handleNativeBackButton() {
-    // 1. Cerrar dropdowns de calendario abiertos
-    const ddsAbiertos = Array.from(
-      document.querySelectorAll('.cal-dd-menu.open, .cal-dd-menu.show, .custom-year-menu.show')
-    );
-    if (ddsAbiertos.length > 0) {
-      if (typeof window.cerrarDropdownsCalendario === 'function') window.cerrarDropdownsCalendario();
-      ddsAbiertos.forEach(d => {
-        d.classList.remove('open');
-        d.classList.remove('show');
-      });
+    const now = Date.now();
+    if (now - _lastBackHandledTs < 120) return;
+    _lastBackHandledTs = now;
+
+    if (typeof window.manejarBotonAtrasApp === 'function') {
+      const result = window.manejarBotonAtrasApp({ fromNative: true });
+      if (result && result.handled) return;
+      if (result && result.atRoot) {
+        const App = getPlugin('App');
+        if (now - _lastBackToastTs < 2200) {
+          if (App && typeof App.exitApp === 'function') {
+            try { App.exitApp(); } catch (_) {}
+          }
+          return;
+        }
+        _lastBackToastTs = now;
+        const isEn = (typeof window.userPrefs !== 'undefined' && window.userPrefs && window.userPrefs.lang === 'en');
+        if (typeof window.mostrarToastPersonalizado === 'function') {
+          window.mostrarToastPersonalizado(isEn ? 'Press back again to exit' : 'Presiona atrás nuevamente para salir');
+        }
+      }
       return;
     }
 
-    // 2. Cerrar modal/overlay superior visible
-    const overlaysAbiertos = Array.from(
-      document.querySelectorAll('.modal-overlay, .crop-modal-overlay, .modal')
-    ).filter(m => {
-      if (!m) return false;
+    // Fallback mínimo si navigation.js aún no cargó
+    const overlays = Array.from(document.querySelectorAll('.modal-overlay, .crop-modal-overlay, .modal')).filter(m => {
       const s = window.getComputedStyle(m);
       return s.display !== 'none' && s.visibility !== 'hidden' && s.opacity !== '0';
     });
-    if (overlaysAbiertos.length > 0) {
-      overlaysAbiertos.sort((a, b) => {
-        const za = parseInt(window.getComputedStyle(a).zIndex, 10) || 0;
-        const zb = parseInt(window.getComputedStyle(b).zIndex, 10) || 0;
-        return zb - za;
-      });
-      const topOverlay = overlaysAbiertos[0];
-      if (typeof window.cerrarModalGenerico === 'function') {
-        window.cerrarModalGenerico(topOverlay);
-      } else {
-        topOverlay.style.display = 'none';
-      }
+    if (overlays.length > 0) {
+      overlays[overlays.length - 1].style.display = 'none';
       return;
-    }
-
-    // 3. Si no estamos en inicio, volver atrás en navegación
-    const catActual = (typeof window.estado !== 'undefined' && window.estado && window.estado.categoria)
-      ? window.estado.categoria
-      : 'inicio';
-
-    if (catActual !== 'inicio') {
-      const principales = ['inicio', 'discover', 'listas', 'amigos', 'perfil'];
-      if (principales.includes(catActual) && typeof window.irInicio === 'function') {
-        window.irInicio(false);
-      } else if (Array.isArray(window.appNavHistory) && window.appNavHistory.length > 1) {
-        window.appNavHistory.pop();
-        const prev = window.appNavHistory[window.appNavHistory.length - 1] || 'inicio';
-        if (typeof window.ejecutarCambioVista === 'function') window.ejecutarCambioVista(prev);
-        else if (typeof window.irInicio === 'function') window.irInicio(false);
-      } else if (typeof window.irInicio === 'function') {
-        window.irInicio(false);
-      }
-      return;
-    }
-
-    // 4. Doble toque en inicio para salir
-    const now = Date.now();
-    const App = getPlugin('App');
-    if (now - _lastBackToastTs < 2200) {
-      if (App && typeof App.exitApp === 'function') {
-        try { App.exitApp(); } catch (_) {}
-      }
-      return;
-    }
-    _lastBackToastTs = now;
-    const isEn = (typeof window.userPrefs !== 'undefined' && window.userPrefs && window.userPrefs.lang === 'en');
-    if (typeof window.mostrarToastPersonalizado === 'function') {
-      window.mostrarToastPersonalizado(isEn ? 'Press back again to exit' : 'Presiona atrás nuevamente para salir');
     }
   }
 
@@ -169,8 +134,13 @@
     } catch (_) {}
   }
 
+  let _appListenersBound = false;
   function bindAppListeners() {
-    if (!isNative()) return;
+    if (!isNative() || _appListenersBound) return;
+    _appListenersBound = true;
+    document.addEventListener('backbutton', () => {
+      handleNativeBackButton();
+    });
     const App = getPlugin('App');
     if (!App || typeof App.addListener !== 'function') return;
     try {
