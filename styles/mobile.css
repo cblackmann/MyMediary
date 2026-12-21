@@ -212,3 +212,113 @@ html.is-capacitor .feed-review-text {
     padding: 6px 11px;
   }
 }
+
+/* Modal de inicio de sesión plano sin tarjetas */
+.auth-flat-google-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 11px 16px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: border-color 0.16s ease, opacity 0.16s ease;
+}
+
+.auth-flat-google-btn:hover {
+  border-color: var(--accent);
+}
+
+.auth-flat-google-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.auth-flat-tabs {
+  display: flex;
+  gap: 16px;
+  border-bottom: 1px solid var(--border);
+  margin: 0 0 16px 0;
+}
+
+.auth-flat-tab-btn {
+  flex: 1;
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 8px 4px;
+  margin-bottom: -1px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease;
+}
+
+.auth-flat-tab-btn.active {
+  color: var(--text);
+  border-bottom: 2px solid var(--accent) !important;
+  font-weight: 700;
+}
+
+.auth-flat-group {
+  margin-bottom: 14px !important;
+}
+
+.auth-flat-group label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 4px;
+  display: block;
+}
+
+.auth-flat-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid var(--border) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 9px 2px !important;
+  color: var(--text);
+  font-size: max(16px, 0.92rem);
+  outline: none;
+  transition: border-color 0.16s ease;
+}
+
+.auth-flat-input:focus {
+  border-bottom-color: var(--accent) !important;
+}
+
+.auth-flat-actions {
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.auth-flat-cancel-btn {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 600;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.auth-flat-cancel-btn:hover {
+  color: var(--text);
+}
+

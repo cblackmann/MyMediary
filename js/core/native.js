@@ -152,6 +152,17 @@
           window.MediaryOffline.onResume();
         }
       });
+      App.addListener('appUrlOpen', ({ url }) => {
+        if (url && url.startsWith('io.github.cblackmann.mediary://auth-callback')) {
+          const Browser = getPlugin('Browser');
+          if (Browser && typeof Browser.close === 'function') {
+            Browser.close().catch(() => {});
+          }
+          if (typeof window.procesarRetornoGoogleOAuth === 'function') {
+            window.procesarRetornoGoogleOAuth(url);
+          }
+        }
+      });
     } catch (_) {}
   }
 

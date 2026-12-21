@@ -3133,17 +3133,64 @@
   </div>
 </div>
 
-<!-- MODAL AUTENTICACIÓN MULTI-USUARIO (SUPABASE + GOOGLE + CONTRASEÑA) --> <div id="modal-auth-supabase" class="modal-overlay" style="display:none;"> <div class="modal-box" style="max-width:440px;"> <h3 style="display:flex; align-items:center; justify-content:space-between;">
-<span data-i18n="auth_modal_title"><svg style="width:18px;height:18px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z"/></svg> Cuenta Mediary</span> <span style="font-size:0.7rem; background:rgba(16,185,129,0.15); color:#34d399; border:1px solid rgba(16,185,129,0.35); padding:3px 8px; border-radius:2px; font-weight:700;"><svg style="width:13px;height:13px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg> Supabase Cloud</span> </h3> <p style="font-size:0.82rem; color:var(--muted); margin-bottom:12px; line-height:1.4;" data-i18n="auth_modal_desc">Cada usuario tiene su propio historial, watchlists, estadísticas y favoritos sincronizados en la nube.</p>
-<div id="auth-saved-accounts-box" style="display:none; margin-bottom:12px;"> <label style="font-size:0.76rem; color:var(--muted); display:block; margin-bottom:5px;" data-i18n="auth_recent_accounts">Cuentas recientes en este dispositivo:</label> <div id="auth-saved-accounts-list" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
-</div> <button type="button" class="btn-google-login" style="width:100%; justify-content:center; padding:11px 16px; font-size:0.9rem; margin-bottom:12px;" onclick="abrirModalConectarGoogle()"> <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-<span id="txt-auth-google-btn" data-i18n="auth_btn_google">Continuar con cuenta de Google</span> </button> <div style="display:flex; align-items:center; gap:10px; margin:10px 0 12px;"> <div style="flex:1; height:1px; background:var(--border);"></div> <span style="font-size:0.74rem; color:var(--muted); text-transform:uppercase; font-weight:700;" data-i18n="auth_divider_or">o con correo / usuario y contraseña</span>
-<div style="flex:1; height:1px; background:var(--border);"></div> </div> <form id="form-auth-supabase" autocomplete="on" onsubmit="event.preventDefault(); enviarFormularioAuthSupabase();"> <div style="display:flex; gap:6px; margin-bottom:12px;"> <button type="button" class="btn-toggle-tipo active" id="btn-auth-tab-login" style="padding:8px; font-size:0.84rem;" onclick="cambiarModoModalAuth('login')" data-i18n="auth_tab_login">Iniciar Sesión</button>
-<button type="button" class="btn-toggle-tipo" id="btn-auth-tab-registro" style="padding:8px; font-size:0.84rem;" onclick="cambiarModoModalAuth('registro')" data-i18n="auth_tab_register">Crear Cuenta</button> </div> <div class="form-group"> <label id="lbl-auth-email" data-i18n="auth_lbl_email">Correo de Google (@gmail.com) o Usuario:</label>
-<input type="text" id="auth-input-email" name="mediary_auth_username" class="form-input" placeholder="Ej: tucorreo@gmail.com" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-i18n-placeholder="auth_ph_email"> </div> <div class="form-group" id="auth-group-pass"> <label id="lbl-auth-pass" data-i18n="auth_lbl_pass">Contraseña:</label> <input type="password" id="auth-input-pass" name="mediary_auth_password" class="form-input" placeholder="Ingresa tu contraseña..." autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" onkeydown="if(event.key==='Enter') enviarFormularioAuthSupabase()" data-i18n-placeholder="auth_ph_pass">
-</div> <div class="form-group" id="auth-group-nick" style="display:none;"> <label data-i18n="auth_lbl_nick">Nickname / Nombre para mostrar:</label> <input type="text" id="auth-input-nick" class="form-input" placeholder="Ej: CJ / Cinéfilo" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-i18n-placeholder="auth_ph_nick"> </div> <div id="auth-error-msg" style="display:none; color:#f87171; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.35); padding:8px 10px; border-radius:4px; font-size:0.8rem; margin-bottom:10px;"></div>
-<div class="modal-actions" style="justify-content:space-between;"> <button type="button" class="btn-modal-danger" id="btn-auth-logout" style="display:none;" onclick="cerrarSesionUsuarioActual()" data-i18n="auth_btn_logout">Cerrar sesión</button> <div style="display:flex; gap:8px; margin-left:auto;"> <button type="button" class="btn-modal-cancel" id="btn-auth-close" onclick="cerrarModalAuthSupabase()" data-i18n="btn_close">Cerrar</button>
-<button type="submit" class="btn-modal-save" id="btn-auth-submit" data-i18n="auth_btn_submit">Entrar</button> </div> </div> </form> </div> </div>
+<!-- MODAL AUTENTICACIÓN MULTI-USUARIO (SUPABASE + GOOGLE OAUTH OFICIAL) -->
+<div id="modal-auth-supabase" class="modal-overlay" style="display:none;" onclick="if(event.target===this) cerrarModalAuthSupabase()">
+  <div class="modal-box auth-flat-modal" style="max-width:440px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+      <h3 style="margin:0; font-size:1.15rem; font-weight:600; color:var(--text);" data-i18n="auth_modal_title">Cuenta Mediary</h3>
+      <button type="button" class="btn-close-form" style="position:static;" onclick="cerrarModalAuthSupabase()"><svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6l12 12"/></svg></button>
+    </div>
+    <p style="font-size:0.82rem; color:var(--muted); margin:0 0 16px 0; line-height:1.4;" data-i18n="auth_modal_desc">Cada usuario tiene su propio historial, watchlists, estadísticas y favoritos sincronizados en la nube.</p>
+
+    <div id="auth-saved-accounts-box" style="display:none; margin-bottom:14px;">
+      <label style="font-size:0.74rem; color:var(--muted); display:block; margin-bottom:6px;" data-i18n="auth_recent_accounts">Cuentas recientes en este dispositivo:</label>
+      <div id="auth-saved-accounts-list" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+    </div>
+
+    <button type="button" id="btn-auth-google-oauth" class="auth-flat-google-btn" onclick="iniciarFlujoGoogleOAuthOficial()">
+      <svg width="18" height="18" viewBox="0 0 48 48" style="flex-shrink:0;"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+      <span id="txt-auth-google-btn" data-i18n="auth_btn_google">Continuar con cuenta de Google</span>
+    </button>
+
+    <div style="display:flex; align-items:center; gap:10px; margin:16px 0 12px;">
+      <div style="flex:1; height:1px; background:var(--border);"></div>
+      <span style="font-size:0.7rem; color:var(--muted); text-transform:uppercase; font-weight:600; letter-spacing:0.04em;" data-i18n="auth_divider_or">o con correo / usuario y contraseña</span>
+      <div style="flex:1; height:1px; background:var(--border);"></div>
+    </div>
+
+    <form id="form-auth-supabase" autocomplete="on" onsubmit="event.preventDefault(); enviarFormularioAuthSupabase();">
+      <div class="auth-flat-tabs">
+        <button type="button" class="auth-flat-tab-btn active" id="btn-auth-tab-login" onclick="cambiarModoModalAuth('login')" data-i18n="auth_tab_login">Iniciar Sesión</button>
+        <button type="button" class="auth-flat-tab-registro auth-flat-tab-btn" id="btn-auth-tab-registro" onclick="cambiarModoModalAuth('registro')" data-i18n="auth_tab_register">Crear Cuenta</button>
+      </div>
+
+      <div class="form-group auth-flat-group">
+        <label id="lbl-auth-email" data-i18n="auth_lbl_email">Correo de Google (@gmail.com) o Usuario:</label>
+        <input type="text" id="auth-input-email" name="mediary_auth_username" class="auth-flat-input" placeholder="Ej: tucorreo@gmail.com" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-i18n-placeholder="auth_ph_email">
+      </div>
+
+      <div class="form-group auth-flat-group" id="auth-group-pass">
+        <label id="lbl-auth-pass" data-i18n="auth_lbl_pass">Contraseña:</label>
+        <input type="password" id="auth-input-pass" name="mediary_auth_password" class="auth-flat-input" placeholder="Ingresa tu contraseña..." autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" onkeydown="if(event.key==='Enter') enviarFormularioAuthSupabase()" data-i18n-placeholder="auth_ph_pass">
+      </div>
+
+      <div class="form-group auth-flat-group" id="auth-group-nick" style="display:none;">
+        <label data-i18n="auth_lbl_nick">Nickname / Nombre para mostrar:</label>
+        <input type="text" id="auth-input-nick" class="auth-flat-input" placeholder="Ej: CJ / Cinéfilo" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-i18n-placeholder="auth_ph_nick">
+      </div>
+
+      <div id="auth-error-msg" style="display:none; color:#ef4444; background:transparent; border:none; border-left:2px solid #ef4444; padding:4px 0 4px 10px; border-radius:0; font-size:0.8rem; margin:6px 0 12px; line-height:1.35;"></div>
+
+      <div class="modal-actions auth-flat-actions">
+        <button type="button" class="btn-modal-danger" id="btn-auth-logout" style="display:none;" onclick="cerrarSesionUsuarioActual()" data-i18n="auth_btn_logout">Cerrar sesión</button>
+        <div style="display:flex; gap:12px; align-items:center; margin-left:auto;">
+          <button type="button" class="auth-flat-cancel-btn" id="btn-auth-close" onclick="cerrarModalAuthSupabase()" data-i18n="btn_close">Cerrar</button>
+          <button type="submit" class="btn-modal-save" id="btn-auth-submit" data-i18n="auth_btn_submit">Entrar</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
 
 <!-- MODAL CALENDARIO INTERACTIVO MEDIARY (CENTRADO) -->
 <div id="modal-calendario-mediary" class="modal-overlay" style="display:none;" onclick="if(event.target===this) cerrarCalendarioMediary(event)">

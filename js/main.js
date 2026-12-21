@@ -17,6 +17,9 @@ window.onload = () => {
   if (typeof inicializarSistemaNotificaciones === 'function') {
     inicializarSistemaNotificaciones();
   }
+  if (typeof procesarRetornoGoogleOAuth === 'function') {
+    procesarRetornoGoogleOAuth();
+  }
   if (typeof procesarRetornoSpotifyAuth === 'function') {
     procesarRetornoSpotifyAuth();
   }
