@@ -353,6 +353,7 @@ window.MEDIARY_I18N_ES = {
     "To Listen": "To Listen: Discos",
     "To Listen: Discos": "To Listen: Discos",
     "To Listen: Artistas": "To Listen: Artistas",
+    "DLCs": "DLCs",
     "To Play": "To Play",
     "To Read: Libros": "To Read: Libros",
     "To Read: Cómics": "To Read: Cómics",

@@ -1690,6 +1690,9 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
       if (det?.integrantes?.length) addRow(tLang('Integrantes', 'Members'), det.integrantes);
       if (det?.canciones?.length) addRow(tLang('Canciones', 'Tracks'), det.canciones);
     } else if (cat === 'Juegos') {
+      if (typeof esSubDlcJuegos === 'function' && esSubDlcJuegos(sub)) {
+        addRow(tLang('Juego base', 'Base game'), det?.juegoBase || item.subtitulo || item.juegoBase || '');
+      }
       addRow(tLang('Desarrolladora', 'Developer'), det?.desarrolladora || creadorInicial);
       addRow(tLang('Distribuidora', 'Publisher'), det?.distribuidora);
       addRow(tLang('Director', 'Director'), det?.director);
@@ -1965,6 +1968,57 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
     `;
   };
 
+  const renderGameDlcsHtml = (det) => {
+    const dlcs = det?.dlcs || [];
+    if (!dlcs.length) return '';
+    return `
+      <div class="prod-detail-section">
+        <div class="prod-detail-section-title">${tLang('DLCs y Expansiones', 'DLCs & Expansions')}</div>
+        <div class="prod-detail-albums-list">
+          ${dlcs.map((dlc, idx) => {
+            const dlcItem = {
+              categoria: 'Juegos',
+              subcategoria: 'DLCs',
+              titulo: dlc.titulo,
+              tituloOriginal: dlc.titulo,
+              subtitulo: dlc.juegoBase || titulo,
+              creador: dlc.creador || det?.desarrolladora || creadorInicial,
+              anio: dlc.anio || '',
+              poster: dlc.poster || ''
+            };
+            const myDlcRegs = buscarRegistrosUsuarioParaProducto(dlcItem);
+            const friendDlcActs = typeof obtenerAmigosActividadItem === 'function' ? obtenerAmigosActividadItem(dlcItem, 'Juegos') : [];
+            const allRatings = [
+              ...myDlcRegs.map(r => Number(r.calificacion)).filter(n => n > 0),
+              ...friendDlcActs.filter(a => a.tipo === 'visto').map(a => Number(a.calificacion)).filter(n => n > 0)
+            ];
+            const avgR = allRatings.length ? (allRatings.reduce((s, n) => s + n, 0) / allRatings.length) : 0;
+            const dateLbl = dlc.fechaSalida || dlc.anio || '';
+            return `
+              <div class="prod-detail-album-card" data-dlc-idx="${idx}">
+                <div class="prod-detail-album-row">
+                  <img loading="lazy" src="${esc(dlc.poster || fallbackPosterSvg)}" onerror="this.onerror=null;this.src='${fallbackPosterSvg}';" alt="${esc(dlc.titulo)}" class="prod-detail-album-cover" style="object-fit:cover;">
+                  <div class="prod-detail-album-info">
+                    <div class="prod-detail-album-title">${esc(dlc.titulo)}</div>
+                    <div class="prod-detail-album-meta">
+                      ${dateLbl ? `<span>${esc(dateLbl)}</span>` : ''}
+                      ${avgR ? `<span>${dateLbl ? '· ' : ''}${renderEstrellasPromedioHtml(avgR)}</span>` : ''}
+                    </div>
+                    <div class="prod-detail-album-btns">
+                      <button type="button" class="btn-prod-mini-log" data-dlc-log="${idx}" title="${tLang('Registrar DLC', 'Log DLC')}" aria-label="${tLang('Registrar DLC', 'Log DLC')}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  };
+
   const btnWlTitle = enWl ? tLang('En tu Watchlist', 'In your Watchlist') : tLang('Agregar a Watchlist', 'Add to Watchlist');
   const btnQuickTitle = tLang('Registro rápido', 'Quick log');
 
@@ -2017,6 +2071,7 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
     <div id="prod-detail-watch-providers-wrap"></div>
     <div id="prod-detail-seasons-wrap"></div>
     <div id="prod-detail-albums-wrap"></div>
+    <div id="prod-detail-dlcs-wrap"></div>
 
     <div id="prod-detail-wl-friends-wrap">${renderWatchlistBubblesHtml()}</div>
     <div id="prod-detail-reviews-wrap">${renderReviewsSectionHtml()}</div>
@@ -2431,6 +2486,57 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
               const isOpen = box.style.display !== 'none';
               box.style.display = isOpen ? 'none' : 'block';
               btn.classList.toggle('is-open', !isOpen);
+            }
+          };
+        });
+      }
+
+      const dlcsWrap = document.getElementById('prod-detail-dlcs-wrap');
+      if (dlcsWrap && cat === 'Juegos' && det.dlcs?.length) {
+        dlcsWrap.innerHTML = renderGameDlcsHtml(det);
+        dlcsWrap.querySelectorAll('.prod-detail-album-card[data-dlc-idx]').forEach(cardEl => {
+          const idx = Number(cardEl.getAttribute('data-dlc-idx'));
+          const dlc = det.dlcs[idx];
+          const rowEl = cardEl.querySelector('.prod-detail-album-row');
+          if (rowEl && dlc) {
+            rowEl.onclick = (e) => {
+              if (e.target.closest('button, a')) return;
+              abrirDetalleProductoDiscover({
+                categoria: 'Juegos',
+                subcategoria: 'DLCs',
+                titulo: dlc.titulo,
+                tituloOriginal: dlc.titulo,
+                subtitulo: dlc.juegoBase || titulo,
+                juegoBase: dlc.juegoBase || titulo,
+                creador: dlc.creador || det.desarrolladora || creadorInicial,
+                anio: dlc.anio || '',
+                fechaSalida: dlc.fechaSalida || '',
+                poster: dlc.poster || ''
+              });
+            };
+          }
+        });
+        dlcsWrap.querySelectorAll('[data-dlc-log]').forEach(btn => {
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            const idx = Number(btn.getAttribute('data-dlc-log'));
+            const dlc = det.dlcs[idx];
+            if (dlc && typeof abrirModalRegistroRapidoSwipe === 'function') {
+              abrirModalRegistroRapidoSwipe({
+                categoria: 'Juegos',
+                subcategoria: 'DLCs',
+                titulo: dlc.titulo,
+                tituloOriginal: dlc.titulo,
+                subtitulo: dlc.juegoBase || titulo,
+                juegoBase: dlc.juegoBase || titulo,
+                creador: dlc.creador || det.desarrolladora || creadorInicial,
+                anio: dlc.anio || '',
+                poster: dlc.poster || ''
+              }, () => {
+                if (window._prodDetailToken === token && vProd.style.display !== 'none') {
+                  abrirDetalleProductoDiscover(item, false);
+                }
+              });
             }
           };
         });

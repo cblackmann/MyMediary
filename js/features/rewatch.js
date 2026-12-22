@@ -681,6 +681,11 @@
       }
 
       const goalTarget = cfg.goalKey ? (parseInt(metasYear[cfg.goalKey], 10) || 0) : 0;
+      const isJuegosCfg = cfg.id === 'juegos';
+      const juegosMetrics = isJuegosCfg && typeof calcularMetricasJuegos === 'function'
+        ? calcularMetricasJuegos(items)
+        : null;
+      const goalProgressCount = juegosMetrics ? juegosMetrics.juegosCompletados : items.length;
 
       const catObj = {
         cfg,
@@ -689,10 +694,13 @@
         total: items.length,
         rewatches,
         totalHours,
+        juegosCompletados: juegosMetrics ? juegosMetrics.juegosCompletados : items.length,
+        expansionesCompletadas: juegosMetrics ? juegosMetrics.expansionesCompletadas : 0,
+        juegosJugados: juegosMetrics ? juegosMetrics.juegosJugados : items.length,
         avgRating,
         hasRatings: rated.length > 0,
         goal: goalTarget > 0 ? goalTarget : 0,
-        goalHit: goalTarget > 0 && items.length >= goalTarget,
+        goalHit: goalTarget > 0 && goalProgressCount >= goalTarget,
         top5: sorted.slice(0, 5),
         favorite: sorted[0] || null,
         hasTie: uniqueTied.length >= 2,
@@ -974,10 +982,17 @@
 
     if (slide.type === 'cat_summary') {
       const avgStr = c.hasRatings ? c.avgRating.toFixed(1) : '—';
-      const goalStr = c.goal > 0 ? `${c.total}/${c.goal}` : '—';
       const isJuegos = c.cfg.id === 'juegos';
+      const goalCountVal = isJuegos ? c.juegosCompletados : c.total;
+      const goalStr = c.goal > 0 ? `${goalCountVal}/${c.goal}` : '—';
       const totalHrsStr = isJuegos ? (fmtHoursShort_(c.totalHours) || '0h') : '';
       const gridCols = isJuegos ? 'repeat(4, 1fr)' : 'repeat(3, 1fr)';
+
+      const dlcBreakdownTxt = isJuegos && c.expansionesCompletadas > 0
+        ? (l === 'en'
+            ? `${c.juegosCompletados} completed · ${c.expansionesCompletadas} ${c.expansionesCompletadas === 1 ? 'expansion' : 'expansions'} · ${c.juegosJugados} played`
+            : `${c.juegosCompletados} ${c.juegosCompletados === 1 ? 'completado' : 'completados'} · ${c.expansionesCompletadas} ${c.expansionesCompletadas === 1 ? 'expansión' : 'expansiones'} · ${c.juegosJugados} ${c.juegosJugados === 1 ? 'jugado' : 'jugados'}`)
+        : '';
 
       const topRows = c.top5.map((it, idx) => {
         const hrsStr = isJuegos ? fmtHoursShort_(getItemHoursMediary_(it)) : '';
@@ -995,10 +1010,11 @@
       return `
         <div class="rw-eyebrow rw-stagger-1">${esc_(lbl)} · ${l === 'en' ? 'Summary' : 'Resumen'}</div>
         <h2 class="rw-headline rw-stagger-1" style="font-size:1.3rem;">${esc_(copy.summaryHeadline)}</h2>
+        ${dlcBreakdownTxt ? `<div class="rw-body rw-stagger-2" style="font-size:0.78rem; margin-top:-6px; opacity:0.86;">${esc_(dlcBreakdownTxt)}</div>` : ''}
         <div class="rw-summary-metrics rw-stagger-2" style="grid-template-columns:${gridCols};">
           <div class="rw-metric-item">
-            <div class="rw-metric-val">${c.total}</div>
-            <div class="rw-metric-lbl">${l === 'en' ? 'Total' : 'Total'}</div>
+            <div class="rw-metric-val">${isJuegos ? c.juegosJugados : c.total}</div>
+            <div class="rw-metric-lbl">${isJuegos ? (l === 'en' ? 'Played' : 'Jugados') : (l === 'en' ? 'Total' : 'Total')}</div>
           </div>
           ${isJuegos ? `
             <div class="rw-metric-item">

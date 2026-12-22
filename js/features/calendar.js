@@ -888,7 +888,7 @@ function renderizarDetalleDiaSeleccionado() {
   const esHoy = diaKey === obtenerFechaHoyKey();
   const traducirCatCal = (nom) => {
     if (!isEn || !nom) return nom;
-    const map = { 'Películas': 'Movies', 'Cortometrajes': 'Short Films', 'Series': 'TV Shows', 'Música': 'Music', 'Juegos': 'Games', 'Lecturas': 'Readings', 'Libros': 'Books', 'Cómics': 'Comics', 'Mangas': 'Manga', 'Documentales': 'Documentaries', 'Temporadas': 'Seasons', 'Series Completas': 'Completed Series', 'Series Documentales': 'Docuseries', 'Discos': 'Albums', 'Conciertos': 'Concerts', 'Artistas/Grupos': 'Artists/Bands', 'Videojuegos': 'Video Games' };
+    const map = { 'Películas': 'Movies', 'Cortometrajes': 'Short Films', 'Series': 'TV Shows', 'Música': 'Music', 'Juegos': 'Games', 'Lecturas': 'Readings', 'Libros': 'Books', 'Cómics': 'Comics', 'Mangas': 'Manga', 'Documentales': 'Documentaries', 'Temporadas': 'Seasons', 'Series Completas': 'Completed Series', 'Series Documentales': 'Docuseries', 'Discos': 'Albums', 'Conciertos': 'Concerts', 'Artistas/Grupos': 'Artists/Bands', 'Videojuegos': 'Video Games', 'DLCs': 'DLCs' };
     return map[nom] || nom;
   };
 

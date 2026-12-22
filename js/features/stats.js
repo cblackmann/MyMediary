@@ -1723,13 +1723,34 @@ function renderizarStatsJuegos_(ctx) {
 
   const trofeos = psnStats?.trophies || { level: 0, platinum: 0, gold: 0, silver: 0, bronze: 0, total: 0 };
 
+  const metricasJ = (typeof calcularMetricasJuegos === 'function')
+    ? calcularMetricasJuegos(juegosPeriodo)
+    : {
+        juegosBaseList: juegosPeriodo,
+        dlcsList: [],
+        juegosCompletados: juegosPeriodo.length,
+        expansionesCompletadas: 0,
+        juegosJugados: juegosPeriodo.length
+      };
+  const { juegosCompletados, expansionesCompletadas, juegosJugados, juegosBaseList } = metricasJ;
+
   return `
-    <!-- KPIS JUEGOS: TOTAL REGISTRADO, HORAS JUGADAS, NOTA PROMEDIO -->
+    <!-- KPIS JUEGOS: JUEGOS JUGADOS, COMPLETADOS, EXPANSIONES, HORAS Y NOTA PROMEDIO -->
     <div class="stats-kpi-grid">
       <div class="stats-kpi-card">
-        <div class="stats-kpi-label"><span>${getHeroIcon("folder", "", 16)}</span> <span>${tLang('Total Registrado', 'Total Logged')}</span></div>
-        <div class="stats-kpi-val">${totalRegistrado}</div>
-        <div class="stats-kpi-sub">${tLang(`${juegosPeriodo.length} en diario`, `${juegosPeriodo.length} in diary`)} ${totalJuegosPsn || totalJuegosSteam ? `(${totalJuegosPsn} PSN · ${totalJuegosSteam} Steam)` : ''}</div>
+        <div class="stats-kpi-label"><span>${getHeroIcon("gamepad", "", 16)}</span> <span>${tLang('Juegos Jugados', 'Games Played')}</span></div>
+        <div class="stats-kpi-val" style="color:var(--cat-color-juegos);">${juegosJugados}</div>
+        <div class="stats-kpi-sub">${tLang('Base + DLCs únicos', 'Unique base + DLCs')}</div>
+      </div>
+      <div class="stats-kpi-card">
+        <div class="stats-kpi-label"><span>${getHeroIcon("check-circle", "", 16)}</span> <span>${tLang('Juegos Completados', 'Games Completed')}</span></div>
+        <div class="stats-kpi-val">${juegosCompletados}</div>
+        <div class="stats-kpi-sub">${tLang(`${expansionesCompletadas} ${expansionesCompletadas === 1 ? 'expansión' : 'expansiones'}`, `${expansionesCompletadas} ${expansionesCompletadas === 1 ? 'expansion' : 'expansions'}`)} ${totalJuegosPsn || totalJuegosSteam ? `· ${totalJuegosPsn} PSN · ${totalJuegosSteam} Steam` : ''}</div>
+      </div>
+      <div class="stats-kpi-card">
+        <div class="stats-kpi-label"><span>${getHeroIcon("puzzle", "", 16)}</span> <span>${tLang('Expansiones (DLC)', 'Expansions (DLC)')}</span></div>
+        <div class="stats-kpi-val">${expansionesCompletadas}</div>
+        <div class="stats-kpi-sub">${tLang(`${juegosBaseList.length} base en diario`, `${juegosBaseList.length} base in diary`)}</div>
       </div>
       <div class="stats-kpi-card">
         <div class="stats-kpi-label"><span>${getHeroIcon("clock", "", 16)}</span> <span>${tLang('Horas Jugadas', 'Hours Played')}</span></div>
