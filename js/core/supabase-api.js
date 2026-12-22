@@ -1724,6 +1724,30 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
           });
         });
 
+        // Wikidata (P8646 "expansion of"): captura expansiones gratuitas que RAWG y Steam no listan
+        // (ej. Hidden Dreams, The Grimm Troupe, Lifeblood, Godmaster de Hollow Knight, Sea of Sorrow de Silksong)
+        if (typeof getWikidataGameDlcs_ === 'function') {
+          const wdDlcs = await getWikidataGameDlcs_(baseName).catch(() => []);
+          const existingBareKeys = new Set(
+            Array.from(dlcMap.keys()).map(ek => ek.replace(new RegExp(`^${baseKey}\\s*`), '').trim() || ek)
+          );
+          (wdDlcs || []).forEach(wd => {
+            const wdBare = String(wd.name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w\s]/g, '').trim()
+              .replace(new RegExp(`^${baseKey}\\s*`), '').trim();
+            if (wdBare && existingBareKeys.has(wdBare)) return;
+            addDlcEntry({
+              idRef: `wd_${wd.id}`,
+              titulo: wd.name,
+              anio: wd.released ? wd.released.slice(0, 4) : '',
+              fechaSalida: wd.released ? fmtFecha_(wd.released) : '',
+              poster: wd.poster || res.poster || '',
+              juegoBase: baseName,
+              creador: res.desarrolladora && res.desarrolladora !== noEspF ? res.desarrolladora : (creador || ''),
+              sinopsis: `${tLang('DLC / Expansión de', 'DLC / Expansion for')} ${baseName}`
+            });
+          });
+        }
+
         res.dlcs = Array.from(dlcMap.values()).sort((a, b) => (b.anio || '').localeCompare(a.anio || ''));
       } else {
         res.dlcs = [];
@@ -2134,6 +2158,34 @@ if (cat === 'Juegos') {
           });
         })
       );
+
+      // C. Wikidata (P8646 "expansion of") para los 2 primeros juegos base de RAWG:
+      //    captura DLCs/actualizaciones gratuitas que ni RAWG ni Steam listan (ej. Hollow Knight, Silksong)
+      if (typeof getWikidataGameDlcs_ === 'function') {
+        const wdTargets = rawgCandidates.slice(0, 2).filter(rg => rg && rg.name);
+        await Promise.all(
+          wdTargets.map(async (rg) => {
+            const wdDlcs = await raceTimeout(getWikidataGameDlcs_(rg.name), 3400);
+            if (!Array.isArray(wdDlcs) || !wdDlcs.length) return;
+            const fallbackCover = optimizarUrlPoster(rg.background_image, 'thumb') || '';
+            wdDlcs.forEach(wd => {
+              if (!wd?.name) return;
+              pushDlc({
+                idRef: `wd_${wd.id}`,
+                tituloOriginal: wd.name,
+                tituloIngles: '',
+                subtitulo: rg.name,
+                juegoBase: rg.name,
+                creador: '',
+                anio: wd.released ? wd.released.slice(0, 4) : '',
+                esDlc: true,
+                sinopsis: `${tLang('DLC / Expansión', 'DLC / Expansion')} · ${rg.name}`,
+                poster: wd.poster || fallbackCover
+              });
+            });
+          })
+        );
+      }
     }
 
     // 3. Steam: filtrar solo items cuyo appdetails tenga type === 'dlc'

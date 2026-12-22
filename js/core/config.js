@@ -174,6 +174,70 @@ var getIgdbGames_ = async (query, limit = 6, optsMode = null) => {
 };
 window.getIgdbGames_ = getIgdbGames_;
 
+var getWikidataGameDlcs_ = async (gameTitle) => {
+  const cleanTitle = String(gameTitle || '').replace(/\s*\(\d{4}\)$/, '').trim();
+  if (!cleanTitle || cleanTitle.length < 2) return [];
+  const cacheK = `wd_dlcs_${cleanTitle.toLowerCase()}`;
+  if (JSON_CACHE_.has(cacheK)) return JSON_CACHE_.get(cacheK);
+
+  try {
+    // 1. Resolver página de Wikipedia -> QID de Wikidata (CORS abierto, sin API key)
+    const wpUrl = `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(cleanTitle)}&redirects=1&prop=pageprops&ppprop=wikibase_item&format=json&origin=*`;
+    const wp = await getJson_(wpUrl);
+    let qid = Object.values(wp?.query?.pages || {})[0]?.pageprops?.wikibase_item || '';
+
+    if (!qid) {
+      const sUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleanTitle)}&format=json&origin=*&srlimit=2`;
+      const s = await getJson_(sUrl);
+      const topTitle = s?.query?.search?.[0]?.title || '';
+      if (topTitle) {
+        const wp2Url = `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(topTitle)}&redirects=1&prop=pageprops&ppprop=wikibase_item&format=json&origin=*`;
+        const wp2 = await getJson_(wp2Url);
+        qid = Object.values(wp2?.query?.pages || {})[0]?.pageprops?.wikibase_item || '';
+      }
+    }
+
+    if (!qid) {
+      JSON_CACHE_.set(cacheK, []);
+      return [];
+    }
+
+    // 2. Consultar todos los DLCs / expansiones / content packs vía P8646 ("expansion of")
+    const sparql = `SELECT DISTINCT ?dlc ?title ?enLabel ?date ?img WHERE { ?dlc wdt:P8646 wd:${qid}. OPTIONAL { ?dlc wdt:P1476 ?title. } OPTIONAL { ?dlc rdfs:label ?enLabel. FILTER(LANG(?enLabel) = "en") } OPTIONAL { ?dlc wdt:P577 ?date. } OPTIONAL { ?dlc wdt:P18 ?img. } } LIMIT 25`;
+    const spUrl = `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(sparql)}`;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 3200);
+    const resp = await fetch(spUrl, {
+      signal: ctrl.signal,
+      headers: { 'Accept': 'application/sparql-results+json' }
+    }).catch(() => null);
+    clearTimeout(timer);
+    if (!resp || !resp.ok) return [];
+    const data = await resp.json().catch(() => null);
+    const bindings = data?.results?.bindings || [];
+
+    const map = new Map();
+    bindings.forEach(b => {
+      const id = b.dlc?.value ? b.dlc.value.split('/').pop() : '';
+      const name = b.enLabel?.value || b.title?.value || '';
+      if (!id || !name) return;
+      const dateRaw = b.date?.value ? String(b.date.value).slice(0, 10) : '';
+      const img = b.img?.value || '';
+      const prev = map.get(id);
+      if (!prev || (dateRaw && (!prev.released || dateRaw < prev.released))) {
+        map.set(id, { id, name, released: dateRaw, poster: img });
+      }
+    });
+
+    const out = Array.from(map.values()).sort((a, b) => (b.released || '').localeCompare(a.released || ''));
+    if (JSON_CACHE_.size < 350) JSON_CACHE_.set(cacheK, out);
+    return out;
+  } catch (_) {
+    return [];
+  }
+};
+window.getWikidataGameDlcs_ = getWikidataGameDlcs_;
+
 /* ==========================================================================
    HEROICONS OUTLINE VECTOR ICON REGISTRY (Tailwind Labs)
    ========================================================================== */
