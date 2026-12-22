@@ -389,7 +389,7 @@
     const m = now.getMonth();
     const d = now.getDate();
     const y = now.getFullYear();
-    if (m === 11 && d >= 15) return { disponible: true, year: y };
+    if (m === 11 && d >= 20) return { disponible: true, year: y };
     if (m === 0 && d <= 5) return { disponible: true, year: y - 1 };
     return { disponible: false, year: y };
   }
@@ -405,9 +405,69 @@
   }
   window.actualizarVisibilidadBotonRewatch = actualizarVisibilidadBotonRewatch;
 
+  function getTiePickId_(rawPick) {
+    if (!rawPick) return '';
+    if (typeof rawPick === 'object') return rawPick.id ? String(rawPick.id) : '';
+    return String(rawPick);
+  }
+
   function loadTiePicks_(year) {
+    const yKey = String(year);
+    let local = {};
     try {
-      const raw = localStorage.getItem(`mediary_rewatch_picks_${year}`);
+      const raw = localStorage.getItem(`mediary_rewatch_picks_${yKey}`);
+      const parsed = raw ? JSON.parse(raw) : {};
+      if (parsed && typeof parsed === 'object') local = parsed;
+    } catch (_) {}
+    let cloud = {};
+    try {
+      if (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.rewatchPicks && typeof userPrefs.rewatchPicks[yKey] === 'object') {
+        cloud = userPrefs.rewatchPicks[yKey];
+      }
+    } catch (_) {}
+    // Merge cloud + local, preferring structured objects that carry updatedAt/tiedIds
+    const merged = { ...cloud };
+    Object.keys(local).forEach(k => {
+      const lv = local[k];
+      const cv = cloud[k];
+      if (!cv) {
+        merged[k] = lv;
+      } else {
+        const lt = (lv && typeof lv === 'object' && lv.updatedAt) ? Number(lv.updatedAt) : 0;
+        const ct = (cv && typeof cv === 'object' && cv.updatedAt) ? Number(cv.updatedAt) : 0;
+        merged[k] = lt >= ct ? lv : cv;
+      }
+    });
+    return merged;
+  }
+
+  function saveTiePick_(year, catId, regId, tiedIds, maxRating, syncCloud = true) {
+    const yKey = String(year);
+    try {
+      const picks = loadTiePicks_(year);
+      const entry = {
+        id: String(regId),
+        tiedIds: Array.isArray(tiedIds) ? [...new Set(tiedIds.map(String))].sort() : null,
+        maxRating: (maxRating !== undefined && maxRating !== null) ? Number(maxRating) : null,
+        updatedAt: Date.now()
+      };
+      picks[catId] = entry;
+      localStorage.setItem(`mediary_rewatch_picks_${yKey}`, JSON.stringify(picks));
+      if (typeof userPrefs !== 'undefined' && userPrefs && typeof userPrefs === 'object') {
+        if (!userPrefs.rewatchPicks || typeof userPrefs.rewatchPicks !== 'object') {
+          userPrefs.rewatchPicks = {};
+        }
+        userPrefs.rewatchPicks[yKey] = { ...(userPrefs.rewatchPicks[yKey] || {}), [catId]: entry };
+        if (syncCloud && typeof guardarPreferenciasLocales === 'function') {
+          guardarPreferenciasLocales(true);
+        }
+      }
+    } catch (_) {}
+  }
+
+  function loadSavedTracksMap_(year) {
+    try {
+      const raw = localStorage.getItem(`mediary_rewatch_tracks_${year}`);
       const parsed = raw ? JSON.parse(raw) : {};
       return (parsed && typeof parsed === 'object') ? parsed : {};
     } catch (_) {
@@ -415,11 +475,19 @@
     }
   }
 
-  function saveTiePick_(year, catId, regId) {
+  function saveTracksMap_(year, map) {
     try {
-      const picks = loadTiePicks_(year);
-      picks[catId] = String(regId);
-      localStorage.setItem(`mediary_rewatch_picks_${year}`, JSON.stringify(picks));
+      localStorage.setItem(`mediary_rewatch_tracks_${year}`, JSON.stringify(map || {}));
+    } catch (_) {}
+  }
+
+  function clearSavedTrackForCat_(year, catId) {
+    try {
+      const map = loadSavedTracksMap_(year);
+      let changed = false;
+      if (map[catId]) { delete map[catId]; changed = true; }
+      if (catId === 'discos' && map.__final) { delete map.__final; changed = true; }
+      if (changed) saveTracksMap_(year, map);
     } catch (_) {}
   }
 
@@ -567,15 +635,47 @@
         arr.findIndex(x => String(x.id) === String(r.id)) === i
       );
 
-      let chosenPickId = tiePicks[cfg.id] || null;
-      if (chosenPickId && !uniqueTied.some(r => String(r.id) === String(chosenPickId))) {
-        chosenPickId = null;
+      const rawPick = tiePicks[cfg.id];
+      const pickId = getTiePickId_(rawPick);
+      const prevTiedIds = (rawPick && typeof rawPick === 'object' && Array.isArray(rawPick.tiedIds))
+        ? rawPick.tiedIds.map(String)
+        : null;
+      const prevMaxRating = (rawPick && typeof rawPick === 'object' && rawPick.maxRating !== undefined && rawPick.maxRating !== null)
+        ? Number(rawPick.maxRating)
+        : null;
+      const currentTiedIds = uniqueTied.map(r => String(r.id)).sort();
+
+      let chosenPickId = null;
+      let needsTiePick = false;
+
+      if (uniqueTied.length >= 2) {
+        const stillInTop = Boolean(pickId && currentTiedIds.includes(pickId));
+        if (stillInTop) {
+          const hasNewTiedItem = prevTiedIds
+            ? currentTiedIds.some(id => !prevTiedIds.includes(id))
+            : false;
+          const ratingChanged = (prevMaxRating !== null && prevMaxRating !== maxRating);
+          if (!hasNewTiedItem && !ratingChanged) {
+            chosenPickId = pickId;
+            // Upgrade legacy string pick silently so future additions are detected
+            if (!prevTiedIds) {
+              saveTiePick_(year, cfg.id, pickId, currentTiedIds, maxRating, false);
+            }
+          } else {
+            needsTiePick = true;
+          }
+        } else {
+          needsTiePick = true;
+        }
+      } else if (uniqueTied.length === 1 && pickId === String(uniqueTied[0].id)) {
+        chosenPickId = pickId;
       }
 
-      if (chosenPickId) {
+      const sortPrefId = chosenPickId || (pickId && currentTiedIds.includes(pickId) ? pickId : null);
+      if (sortPrefId) {
         sorted.sort((a, b) => {
-          if (String(a.id) === String(chosenPickId)) return -1;
-          if (String(b.id) === String(chosenPickId)) return 1;
+          if (String(a.id) === String(sortPrefId)) return -1;
+          if (String(b.id) === String(sortPrefId)) return 1;
           return (Number(b.calificacion) || 0) - (Number(a.calificacion) || 0);
         });
       }
@@ -596,6 +696,9 @@
         top5: sorted.slice(0, 5),
         favorite: sorted[0] || null,
         hasTie: uniqueTied.length >= 2,
+        needsTiePick,
+        maxRating,
+        tiedIds: currentTiedIds,
         tiedTop: uniqueTied.slice(0, 6),
         chosenPickId
       };
@@ -806,7 +909,7 @@
     }
 
     if (slide.type === 'cat_top5') {
-      const needsTiePick = c.hasTie && (!c.chosenPickId || _rwState.editingTieCatId === c.cfg.id);
+      const needsTiePick = (c.hasTie && c.needsTiePick) || _rwState.editingTieCatId === c.cfg.id;
       if (needsTiePick) {
         const cards = c.tiedTop.map(item => `
           <button type="button" class="rw-tie-card" onclick="seleccionarEmpateRewatch('${c.cfg.id}', '${esc_(item.id)}', event)">
@@ -955,7 +1058,7 @@
     });
 
     const tiePicks = loadTiePicks_(year);
-    const pickId = tiePicks.discos || null;
+    const pickId = getTiePickId_(tiePicks.discos) || null;
 
     const newDiscos = discos.filter(r => !isRewatchRecord_(r));
     const orderedSource = newDiscos.length ? [...newDiscos] : [...discos];
@@ -1085,11 +1188,30 @@
     };
 
     const finalIdx = slides.findIndex(s => s.type === 'final_combo');
+    const savedTracks = loadSavedTracksMap_(year);
+    const nextSavedTracks = { ...savedTracks };
+    const topDiscoId = discos.length ? String(discos[0].id || discos[0].titulo || '') : '';
+    const favIdByCat = {};
+    data.activeCats.forEach(c => {
+      if (c.favorite) favIdByCat[c.cfg.id] = String(c.favorite.id || c.favorite.titulo || '');
+    });
+
+    const getCachedTrackIfMatch = (gk, expectedFavId) => {
+      const entry = savedTracks[gk];
+      if (!entry || !entry.track || !entry.track.previewUrl) return null;
+      if (expectedFavId && entry.favId !== expectedFavId) return null;
+      return entry.track;
+    };
 
     // 1. La canción más popular del disco mejor calificado va en la storie final
     let topTracks = [];
-    let finalTrack = null;
-    if (discos.length) {
+    let finalTrack = getCachedTrackIfMatch('__final', topDiscoId);
+    if (finalTrack) {
+      usedUrls.add(finalTrack.previewUrl);
+      usedKeys.add(normTrackKey_(finalTrack.trackName, finalTrack.artistName));
+      _rwState.topAlbumTrack = finalTrack;
+      if (finalIdx !== -1) slideTracks[finalIdx] = finalTrack;
+    } else if (discos.length) {
       topTracks = await fetchAlbumTracksItunes_(discos[0]);
       if (sessionId !== _rwState.soundtrackSession || !_rwState.open) return;
       if (topTracks.length) {
@@ -1098,6 +1220,7 @@
         usedKeys.add(normTrackKey_(finalTrack.trackName, finalTrack.artistName));
         _rwState.topAlbumTrack = finalTrack;
         if (finalIdx !== -1) slideTracks[finalIdx] = finalTrack;
+        nextSavedTracks.__final = { favId: topDiscoId, track: finalTrack };
       }
     }
 
@@ -1105,24 +1228,41 @@
     const ostCatIds = new Set(['peliculas', 'cortos', 'temporadas', 'juegos']);
     for (const c of data.activeCats) {
       if (ostCatIds.has(c.cfg.id) && c.favorite) {
+        const expectedFav = favIdByCat[c.cfg.id] || '';
+        const cachedOst = getCachedTrackIfMatch(c.cfg.id, expectedFav);
+        if (cachedOst && !usedUrls.has(cachedOst.previewUrl)) {
+          groupTrackMap[c.cfg.id] = cachedOst;
+          usedUrls.add(cachedOst.previewUrl);
+          usedKeys.add(normTrackKey_(cachedOst.trackName, cachedOst.artistName));
+          continue;
+        }
         const ost = await fetchSoundtrackItunes_(c.favorite, c.cfg.id);
         if (sessionId !== _rwState.soundtrackSession || !_rwState.open) return;
         if (ost && ost.previewUrl && !usedUrls.has(ost.previewUrl)) {
           groupTrackMap[c.cfg.id] = ost;
           usedUrls.add(ost.previewUrl);
           usedKeys.add(normTrackKey_(ost.trackName, ost.artistName));
+          nextSavedTracks[c.cfg.id] = { favId: expectedFav, track: ost };
         }
       }
     }
 
-    // 3. Resto de grupos sin soundtrack asignado: canciones únicas de los discos escuchados en el año
+    // 3. Resto de grupos sin soundtrack asignado: reutilizar canción recordada o asignar única de discos del año
     const neededGroups = [];
     const seenGroups = new Set();
     slides.forEach(s => {
       const gk = slideGroupKey(s);
       if (gk !== '__final' && !groupTrackMap[gk] && !seenGroups.has(gk)) {
         seenGroups.add(gk);
-        neededGroups.push(gk);
+        const expectedFav = favIdByCat[gk] || (gk === '__intro' ? topDiscoId : '');
+        const cached = getCachedTrackIfMatch(gk, expectedFav);
+        if (cached && !usedUrls.has(cached.previewUrl)) {
+          groupTrackMap[gk] = cached;
+          usedUrls.add(cached.previewUrl);
+          usedKeys.add(normTrackKey_(cached.trackName, cached.artistName));
+        } else {
+          neededGroups.push(gk);
+        }
       }
     });
 
@@ -1137,6 +1277,10 @@
         pool.push(tr);
       };
 
+      if (!topTracks.length && discos.length) {
+        topTracks = await fetchAlbumTracksItunes_(discos[0]);
+        if (sessionId !== _rwState.soundtrackSession || !_rwState.open) return;
+      }
       topTracks.slice(1).forEach(addUniqueToPool);
 
       const otherAlbums = discos.slice(1, 20);
@@ -1157,9 +1301,15 @@
       }
 
       neededGroups.forEach((gk, gIdx) => {
-        if (pool[gIdx]) groupTrackMap[gk] = pool[gIdx];
+        if (pool[gIdx]) {
+          groupTrackMap[gk] = pool[gIdx];
+          const expectedFav = favIdByCat[gk] || (gk === '__intro' ? topDiscoId : '');
+          nextSavedTracks[gk] = { favId: expectedFav, track: pool[gIdx] };
+        }
       });
     }
+
+    saveTracksMap_(year, nextSavedTracks);
 
     slides.forEach((s, idx) => {
       if (idx === finalIdx && finalTrack) return;
@@ -1340,7 +1490,12 @@
 
   function seleccionarEmpateRewatch(catId, regId, ev) {
     if (ev) ev.stopPropagation();
-    saveTiePick_(_rwState.year, catId, regId);
+    const curCat = (_rwState.catDataMap && _rwState.catDataMap[catId])
+      || buildRewatchData_(_rwState.year).activeCats.find(x => x.cfg.id === catId);
+    const tiedIds = curCat && Array.isArray(curCat.tiedIds) ? curCat.tiedIds : [String(regId)];
+    const maxRating = curCat ? curCat.maxRating : null;
+    saveTiePick_(_rwState.year, catId, regId, tiedIds, maxRating, true);
+    clearSavedTrackForCat_(_rwState.year, catId);
     _rwState.editingTieCatId = null;
     if (catId === 'discos' || catId === 'peliculas' || catId === 'cortos' || catId === 'temporadas' || catId === 'juegos') {
       _rwState.soundtrackSession++;
@@ -1775,25 +1930,129 @@
   }
   window.cerrarModalShareRewatch_ = cerrarModalShareRewatch_;
 
-  function descargarImagenRewatch_() {
+  function isCapacitorNative_() {
+    try {
+      return !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function isStandaloneOrWebView_() {
+    try {
+      if (isCapacitorNative_()) return true;
+      const standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+        || window.navigator.standalone === true;
+      const ua = navigator.userAgent || '';
+      const isWebView = /;\s*wv\)|Android.*Version\/\d/i.test(ua);
+      return Boolean(standalone || isWebView);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function resolveShareBlob_(variant) {
+    let blob = (variant && variant.blob) || _lastShareBlob;
+    if (blob) return blob;
+    const dataUrl = (variant && variant.dataUrl) || _lastShareUrl;
+    if (!dataUrl) return null;
+    try {
+      const res = await fetch(dataUrl);
+      blob = await res.blob();
+      return blob;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function descargarImagenRewatch_() {
+    const l = getLang_();
     const v = _shareVariants[_selectedShareThemeId];
-    const url = (v && v.dataUrl) || _lastShareUrl;
-    const filename = (v && v.filename) || _lastShareFilename;
-    if (!url) return;
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    const filename = (v && v.filename) || _lastShareFilename || 'mediary-rewatch.png';
+    const dataUrl = (v && v.dataUrl) || _lastShareUrl;
+    const blob = await resolveShareBlob_(v);
+    if (!blob && !dataUrl) return;
+
+    // En la app oficial (Capacitor / TWA / PWA standalone / WebView), <a download> suele bloquearse silenciosamente.
+    // Usar el selector nativo con el archivo PNG permite guardarlo/descargarlo sin fallos.
+    if (blob && isStandaloneOrWebView_()) {
+      try {
+        const file = new File([blob], filename, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: `Mediary Rewatch ${_rwState.year}`
+          });
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        // Continuar con fallback de descarga por blob URL
+      }
+
+      // En Capacitor nativo sin plugin Filesystem/Share ni soporte de navigator.share({files}),
+      // intentar descarga estándar y avisar si se necesita usar captura / navegador.
+      if (isCapacitorNative_() && dataUrl) {
+        try {
+          const capBlobUrl = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.style.display = 'none';
+          a.href = capBlobUrl;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => { try { URL.revokeObjectURL(capBlobUrl); } catch (_) {} }, 15000);
+          if (typeof mostrarToast === 'function') {
+            mostrarToast(
+              l === 'en'
+                ? 'If download does not start in the app, take a screenshot or open Mediary in your browser.'
+                : 'Si la descarga no inicia en la app, abre Mediary en el navegador para guardarla.',
+              'info'
+            );
+          }
+          return;
+        } catch (_) {}
+      }
+    }
+
+    if (blob) {
+      try {
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = blobUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => {
+          try { URL.revokeObjectURL(blobUrl); } catch (_) {}
+        }, 15000);
+        if (typeof mostrarToast === 'function') {
+          mostrarToast(l === 'en' ? 'Image downloaded!' : '¡Imagen descargada!', 'success');
+        }
+        return;
+      } catch (_) {}
+    }
+
+    if (dataUrl) {
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = dataUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
   }
   window.descargarImagenRewatch_ = descargarImagenRewatch_;
 
   async function enviarImagenNativaRewatch_() {
     const l = getLang_();
     const v = _shareVariants[_selectedShareThemeId];
-    const blob = (v && v.blob) || _lastShareBlob;
-    const filename = (v && v.filename) || _lastShareFilename;
+    const filename = (v && v.filename) || _lastShareFilename || 'mediary-rewatch.png';
+    const blob = await resolveShareBlob_(v);
     if (!blob) return;
     try {
       const file = new File([blob], filename, { type: 'image/png' });
@@ -1804,13 +2063,10 @@
         });
         return;
       }
-    } catch (_) {
-      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
     }
-    descargarImagenRewatch_();
-    if (typeof mostrarToast === 'function') {
-      mostrarToast(l === 'en' ? 'Image downloaded!' : '¡Imagen descargada!', 'success');
-    }
+    await descargarImagenRewatch_();
   }
   window.enviarImagenNativaRewatch_ = enviarImagenNativaRewatch_;
 
