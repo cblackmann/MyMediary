@@ -1973,8 +1973,25 @@
     const blob = await resolveShareBlob_(v);
     if (!blob && !dataUrl) return;
 
-    // En la app oficial (Capacitor / TWA / PWA standalone / WebView), <a download> suele bloquearse silenciosamente.
-    // Usar el selector nativo con el archivo PNG permite guardarlo/descargarlo sin fallos.
+    // 1. App oficial Capacitor: guardar directamente en el dispositivo con @capacitor/filesystem
+    if (isCapacitorNative_() && dataUrl && window.MediaryNative && typeof window.MediaryNative.saveImageFile === 'function') {
+      const saved = await window.MediaryNative.saveImageFile(filename, dataUrl);
+      if (saved && saved.ok && !saved.needsShare) {
+        if (typeof mostrarToast === 'function') {
+          mostrarToast(
+            l === 'en' ? 'Image saved to Documents!' : '¡Imagen guardada en Documentos!',
+            'success'
+          );
+        }
+        return;
+      }
+      if (saved && saved.ok && saved.needsShare && typeof window.MediaryNative.shareImageFile === 'function') {
+        const shared = await window.MediaryNative.shareImageFile(filename, dataUrl, `Mediary Rewatch ${_rwState.year}`);
+        if (shared && (shared.ok || shared.cancelled)) return;
+      }
+    }
+
+    // 2. Fallback en app oficial / PWA standalone / WebView: selector nativo con navigator.share
     if (blob && isStandaloneOrWebView_()) {
       try {
         const file = new File([blob], filename, { type: 'image/png' });
@@ -1987,35 +2004,10 @@
         }
       } catch (err) {
         if (err && err.name === 'AbortError') return;
-        // Continuar con fallback de descarga por blob URL
-      }
-
-      // En Capacitor nativo sin plugin Filesystem/Share ni soporte de navigator.share({files}),
-      // intentar descarga estándar y avisar si se necesita usar captura / navegador.
-      if (isCapacitorNative_() && dataUrl) {
-        try {
-          const capBlobUrl = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.style.display = 'none';
-          a.href = capBlobUrl;
-          a.download = filename;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(() => { try { URL.revokeObjectURL(capBlobUrl); } catch (_) {} }, 15000);
-          if (typeof mostrarToast === 'function') {
-            mostrarToast(
-              l === 'en'
-                ? 'If download does not start in the app, take a screenshot or open Mediary in your browser.'
-                : 'Si la descarga no inicia en la app, abre Mediary en el navegador para guardarla.',
-              'info'
-            );
-          }
-          return;
-        } catch (_) {}
       }
     }
 
+    // 3. Navegador web / desktop: descarga directa por Blob URL
     if (blob) {
       try {
         const blobUrl = URL.createObjectURL(blob);
@@ -2049,9 +2041,18 @@
   window.descargarImagenRewatch_ = descargarImagenRewatch_;
 
   async function enviarImagenNativaRewatch_() {
-    const l = getLang_();
     const v = _shareVariants[_selectedShareThemeId];
     const filename = (v && v.filename) || _lastShareFilename || 'mediary-rewatch.png';
+    const dataUrl = (v && v.dataUrl) || _lastShareUrl;
+    const title = `Mediary Rewatch ${_rwState.year}`;
+
+    // 1. App oficial Capacitor: compartir archivo real con @capacitor/share + @capacitor/filesystem
+    if (isCapacitorNative_() && dataUrl && window.MediaryNative && typeof window.MediaryNative.shareImageFile === 'function') {
+      const res = await window.MediaryNative.shareImageFile(filename, dataUrl, title);
+      if (res && (res.ok || res.cancelled)) return;
+    }
+
+    // 2. Web Share API estándar
     const blob = await resolveShareBlob_(v);
     if (!blob) return;
     try {
@@ -2059,7 +2060,7 @@
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
           files: [file],
-          title: `Mediary Rewatch ${_rwState.year}`
+          title
         });
         return;
       }
@@ -2107,6 +2108,11 @@
     if (existing) existing.remove();
 
     const canNativeFileShare = (() => {
+      if (isCapacitorNative_() && window.MediaryNative && typeof window.MediaryNative.shareImageFile === 'function') {
+        const hasShare = !!(window.MediaryNative.getPlugin && window.MediaryNative.getPlugin('Share'));
+        const hasFs = !!(window.MediaryNative.getPlugin && window.MediaryNative.getPlugin('Filesystem'));
+        if (hasShare && hasFs) return true;
+      }
       try {
         if (!initialRes.blob || !navigator.canShare) return false;
         const testFile = new File([initialRes.blob], initialFilename, { type: 'image/png' });

@@ -314,6 +314,81 @@
     });
   }
 
+  function stripDataUrlPrefix(dataUrl) {
+    const s = String(dataUrl || '');
+    const idx = s.indexOf(',');
+    return idx !== -1 ? s.slice(idx + 1) : s;
+  }
+
+  async function saveImageFile(filename, dataUrl) {
+    if (!isNative()) return { ok: false, unsupported: true };
+    const Filesystem = getPlugin('Filesystem');
+    if (!Filesystem || typeof Filesystem.writeFile !== 'function') {
+      return { ok: false, unsupported: true };
+    }
+    const cleanName = String(filename || 'mediary-rewatch.png').replace(/[^a-zA-Z0-9._-]/g, '_');
+    const base64Data = stripDataUrlPrefix(dataUrl);
+    if (!base64Data) return { ok: false, error: 'empty_data' };
+
+    try {
+      const res = await Filesystem.writeFile({
+        path: cleanName,
+        data: base64Data,
+        directory: 'DOCUMENTS',
+        recursive: true
+      });
+      return { ok: true, uri: res && res.uri ? res.uri : '', path: cleanName, directory: 'DOCUMENTS' };
+    } catch (err) {
+      // Fallback: guardar en CACHE y abrir selector nativo para que el usuario la guarde
+      try {
+        const cacheRes = await Filesystem.writeFile({
+          path: cleanName,
+          data: base64Data,
+          directory: 'CACHE',
+          recursive: true
+        });
+        return { ok: true, uri: cacheRes && cacheRes.uri ? cacheRes.uri : '', path: cleanName, directory: 'CACHE', needsShare: true };
+      } catch (err2) {
+        return { ok: false, error: String(err2 || err) };
+      }
+    }
+  }
+
+  async function shareImageFile(filename, dataUrl, title) {
+    if (!isNative()) return { ok: false, unsupported: true };
+    const Filesystem = getPlugin('Filesystem');
+    const Share = getPlugin('Share');
+    if (!Filesystem || !Share || typeof Filesystem.writeFile !== 'function' || typeof Share.share !== 'function') {
+      return { ok: false, unsupported: true };
+    }
+    const cleanName = String(filename || 'mediary-rewatch.png').replace(/[^a-zA-Z0-9._-]/g, '_');
+    const base64Data = stripDataUrlPrefix(dataUrl);
+    if (!base64Data) return { ok: false, error: 'empty_data' };
+
+    try {
+      const res = await Filesystem.writeFile({
+        path: cleanName,
+        data: base64Data,
+        directory: 'CACHE',
+        recursive: true
+      });
+      const uri = res && res.uri ? res.uri : '';
+      if (!uri) return { ok: false, error: 'no_uri' };
+      await Share.share({
+        title: title || 'Mediary Rewatch',
+        files: [uri],
+        dialogTitle: title || 'Mediary Rewatch'
+      });
+      return { ok: true, uri };
+    } catch (err) {
+      const msg = String(err && (err.message || err) || '').toLowerCase();
+      if (msg.includes('cancel') || msg.includes('dismiss') || msg.includes('abort')) {
+        return { ok: false, cancelled: true };
+      }
+      return { ok: false, error: String(err) };
+    }
+  }
+
   window.MediaryNative = {
     isNative,
     getPlatform,
@@ -325,6 +400,8 @@
     requestNotificationPermission,
     showLocalNotification,
     scheduleDailyStreakReminder,
+    saveImageFile,
+    shareImageFile,
     init: initNative
   };
 
