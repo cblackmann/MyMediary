@@ -1544,7 +1544,9 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
 
       let expectedParent = isDlcItem ? String(extraOpts?.juegoBase || '').trim() : '';
       if (isDlcItem && !expectedParent && String(cleanTit).includes(':')) {
-        expectedParent = String(cleanTit).split(':')[0].trim();
+        expectedParent = (typeof extraerJuegoBaseDeTituloDlc === 'function')
+          ? extraerJuegoBaseDeTituloDlc(cleanTit)
+          : String(cleanTit).slice(0, String(cleanTit).lastIndexOf(':')).trim();
       }
       let bareDlcTit = cleanTit;
       if (isDlcItem && expectedParent) {
@@ -2193,10 +2195,13 @@ if (cat === 'Juegos') {
 
   if (isDlcSearch) {
     // === BÚSQUEDA EXCLUSIVA DE DLCs Y EXPANSIONES ===
-    const [rawgRes, steamRes, igdbDlcRes] = await Promise.all([
+    const [rawgRes, steamRes, igdbDlcRes, wdByNameRes] = await Promise.all([
       raceTimeout(getJson_(`https://api.rawg.io/api/games?key=${RAWG_K}&search=${q}&page_size=8`), 3000),
       raceTimeout(getSteamJson_(`https://store.steampowered.com/api/storesearch/?term=${q}&l=${steamLang}&cc=US`), 2400),
-      raceTimeout(getIgdbGames_(qTrim, 10, { mode: 'dlc' }), 2200)
+      raceTimeout(getIgdbGames_(qTrim, 10, { mode: 'dlc' }), 2200),
+      (typeof searchWikidataDlcsByName_ === 'function')
+        ? raceTimeout(searchWikidataDlcsByName_(qTrim), 3600)
+        : Promise.resolve([])
     ]);
 
     const isEditionReissue = (nm) => (typeof esReedicionOColeccionDlc === 'function')
@@ -2362,14 +2367,37 @@ if (cat === 'Juegos') {
       });
     }
 
-    // Ordenar dando prioridad a los DLCs cuyo título o juego base coincida mejor con la búsqueda
+    // 4. Wikidata búsqueda directa por nombre de expansión (encuentra DLCs gratuitos/no listados aunque no se busque el juego base)
+    if (Array.isArray(wdByNameRes) && wdByNameRes.length) {
+      wdByNameRes.forEach(wd => {
+        if (!wd?.name || !wd?.parentName) return;
+        pushDlc({
+          idRef: `wd_${wd.id}`,
+          tituloOriginal: wd.name,
+          tituloIngles: '',
+          subtitulo: wd.parentName,
+          juegoBase: wd.parentName,
+          creador: '',
+          anio: wd.released ? wd.released.slice(0, 4) : '',
+          esDlc: true,
+          sinopsis: `${tLang('DLC / Expansión', 'DLC / Expansion')} · ${wd.parentName}`,
+          poster: wd.poster || ''
+        });
+      });
+    }
+
+    // Ordenar dando prioridad a los DLCs cuyo título (completo o sin prefijo del juego) o juego base coincida mejor
+    const normSort = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w\s]/g, '').trim();
     dlcResults.sort((a, b) => {
       const score = (x) => {
         const t = x._k;
-        const p = String(x.subtitulo || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w\s]/g, '').trim();
-        if (t === qLow) return 0;
-        if (t.startsWith(qLow)) return 1;
-        if (t.includes(qLow)) return 2;
+        const rawFull = String(x.tituloOriginal || '');
+        const lastCol = rawFull.lastIndexOf(':');
+        const bare = lastCol >= 0 ? normSort(rawFull.slice(lastCol + 1)) : t;
+        const p = normSort(x.subtitulo || '');
+        if (t === qLow || bare === qLow) return 0;
+        if (bare.startsWith(qLow) || t.startsWith(qLow)) return 1;
+        if (bare.includes(qLow) || t.includes(qLow)) return 2;
         if (p.includes(qLow)) return 3;
         return 4;
       };

@@ -2214,7 +2214,9 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
   const isDlcView = cat === 'Juegos' && (((typeof esSubDlcJuegos === 'function') && esSubDlcJuegos(sub)) || item.esDlc === true);
   let dlcBaseGame = String(item.juegoBase || item.subtitulo || '').trim();
   if (isDlcView && !dlcBaseGame && String(titulo).includes(':')) {
-    dlcBaseGame = String(titulo).split(':')[0].trim();
+    dlcBaseGame = (typeof extraerJuegoBaseDeTituloDlc === 'function')
+      ? extraerJuegoBaseDeTituloDlc(titulo)
+      : String(titulo).slice(0, String(titulo).lastIndexOf(':')).trim();
   }
   const renderDlcParentLink = (baseName) => {
     const wrap = document.getElementById('prod-detail-dlc-parent-wrap');
