@@ -4805,14 +4805,19 @@ l.forEach(reg => {
   const tEliminarShort = tLang('Eliminar', 'Delete');
   const badgeLikesHtml = generarBadgeLikesResenaHtml(reg.id);
   const horasFmt = (reg.horas && reg.horas !== '—' && typeof formatearDuracionHm === 'function') ? (formatearDuracionHm(reg.horas) || reg.horas) : (reg.horas || '—');
-  const esLecturaEnProg = enProg && reg.categoria === 'Lecturas';
-  const minsLecturaAcum = (esLecturaEnProg && typeof obtenerTiempoAcumuladoObra === 'function') ? obtenerTiempoAcumuladoObra(reg.id) : 0;
-  const lectTimeFmt = esLecturaEnProg
-    ? (minsLecturaAcum > 0 && typeof formatearMinutosLecturaTotal === 'function'
-      ? formatearMinutosLecturaTotal(minsLecturaAcum)
-      : `${minsLecturaAcum}m`)
+  const esLectura = reg.categoria === 'Lecturas';
+  const esLecturaEnProg = enProg && esLectura;
+  const minsLecturaAcum = (esLectura && typeof obtenerTiempoAcumuladoObra === 'function') ? obtenerTiempoAcumuladoObra(reg.id) : 0;
+  const lectTimeFmtAcum = (minsLecturaAcum > 0 && typeof formatearMinutosLecturaTotal === 'function')
+    ? formatearMinutosLecturaTotal(minsLecturaAcum)
     : '';
-  const lectTimeDesktopHtml = esLecturaEnProg
+  const lectTimeFinFmt = (!enProg && esLectura)
+    ? (lectTimeFmtAcum || ((reg.horas && reg.horas !== '—' && reg.horas !== '0' && horasFmt !== '—') ? horasFmt : ''))
+    : '';
+  const lectTimeFmt = esLecturaEnProg
+    ? (lectTimeFmtAcum || `${minsLecturaAcum}m`)
+    : lectTimeFinFmt;
+  const lectTimeDesktopHtml = (esLecturaEnProg || lectTimeFinFmt)
     ? `<div class="col-reading-time" onclick="event.stopPropagation(); abrirEditorTiempoLecturaObra('${reg.id}')" title="${tLang('Editar tiempo de lectura', 'Edit reading time')}">${getHeroIcon('clock', '', 12)} <span>${lectTimeFmt}</span></div>`
     : '';
   const lectTimeMobileHtml = esLecturaEnProg
@@ -4822,9 +4827,12 @@ l.forEach(reg => {
   tbFrag.appendChild(tr);
 
   const m = document.createElement('div'); m.className = `mobile-history-card${badgeLikesHtml ? ' has-likes' : ''}`; m.id = `card-${reg.id}`;
-  const tieneHoras = !enProg && (isJ || reg.categoria === 'Juegos' || reg.horas) && reg.horas && reg.horas !== '—' && reg.horas !== '0' && String(reg.horas).trim() !== '';
+  const tieneHoras = !enProg && (esLectura ? !!lectTimeFinFmt : ((isJ || reg.categoria === 'Juegos' || reg.horas) && reg.horas && reg.horas !== '—' && reg.horas !== '0' && String(reg.horas).trim() !== ''));
+  const horasDisplayMobile = esLectura ? lectTimeFinFmt : horasFmt;
+  const horasClickMobile = esLectura ? `abrirEditorTiempoLecturaObra('${reg.id}')` : `abrirEditorHoras('${reg.id}')`;
+  const horasTitleMobile = esLectura ? tLang('Editar tiempo de lectura', 'Edit reading time') : tLang('Editar horas', 'Edit hours');
   const horasHtml = tieneHoras
-    ? `<span class="m-card-horas editable-cell" onclick="abrirEditorHoras('${reg.id}')" title="${tLang('Editar horas', 'Edit hours')}"><svg class="h-icon m-card-horas-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>${horasFmt}</span>`
+    ? `<span class="m-card-horas editable-cell" onclick="event.stopPropagation(); ${horasClickMobile}" title="${horasTitleMobile}"><svg class="h-icon m-card-horas-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>${horasDisplayMobile}</span>`
     : '';
 
   m.innerHTML = `
@@ -5053,6 +5061,19 @@ function confirmarTerminarObra() {
   const califVal = Number(califSeleccionadaTerminar) || 0;
   const comVal = asegurarPuntoFinal(document.getElementById('terminar-comentario')?.value?.trim() || '');
   const esSerieUnicaTerminar = (reg.categoria === 'Series' && (reg.subcategoria === 'Temporadas' || String(reg.subcategoria || '').includes('Temporada')) && !!document.getElementById('chk-terminar-serie-unica')?.checked);
+  const minsAcumLectura = (reg.categoria === 'Lecturas' && typeof obtenerTiempoAcumuladoObra === 'function') ? obtenerTiempoAcumuladoObra(reg.id) : 0;
+  const fmtTiempoLecturaGuardar = (minsAcumLectura > 0 && typeof formatearMinutosLecturaTotal === 'function') ? formatearMinutosLecturaTotal(minsAcumLectura) : '';
+  const payloadTerminar = {
+    fechaFin: fFinVal,
+    calificacion: califVal,
+    comentario: comVal,
+    fallbackTitulo: reg.titulo,
+    fallbackCategoria: reg.categoria,
+    fallbackSubcategoria: reg.subcategoria
+  };
+  if (fmtTiempoLecturaGuardar) {
+    payloadTerminar.horas = fmtTiempoLecturaGuardar;
+  }
 
   google.script.run.withSuccessHandler(res => {
     if (btn) {
@@ -5065,11 +5086,12 @@ function confirmarTerminarObra() {
       reg.fechaFin = fFinVal;
       reg.calificacion = califVal;
       reg.comentario = comVal;
+      if (fmtTiempoLecturaGuardar) {
+        reg.horas = fmtTiempoLecturaGuardar;
+      }
 
-      const minsAcum = (reg.categoria === 'Lecturas' && typeof obtenerTiempoAcumuladoObra === 'function') ? obtenerTiempoAcumuladoObra(reg.id) : 0;
-      const fmtTiempoLect = (minsAcum > 0 && typeof formatearMinutosLecturaTotal === 'function') ? formatearMinutosLecturaTotal(minsAcum) : '';
-      const extraLectTxt = fmtTiempoLect
-        ? (l === 'en' ? ` Total reading time: ${fmtTiempoLect}` : ` Tiempo total de lectura: ${fmtTiempoLect}`)
+      const extraLectTxt = fmtTiempoLecturaGuardar
+        ? (l === 'en' ? ` Total reading time: ${fmtTiempoLecturaGuardar}` : ` Tiempo total de lectura: ${fmtTiempoLecturaGuardar}`)
         : '';
 
       mostrarToastPersonalizado((l === 'en' ? '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z"/></svg> Congratulations! Entry completed.' : ' ¡Felicidades! Obra marcada como terminada.') + extraLectTxt);
@@ -5147,14 +5169,7 @@ function confirmarTerminarObra() {
       btn.disabled = false;
     }
     alert((userPrefs.lang === 'en' ? 'Error saving: ' : 'Error al guardar: ') + (err?.message || err));
-  }).actualizarRegistro(reg.id, {
-    fechaFin: fFinVal,
-    calificacion: califVal,
-    comentario: comVal,
-    fallbackTitulo: reg.titulo,
-    fallbackCategoria: reg.categoria,
-    fallbackSubcategoria: reg.subcategoria
-  }, estado.userEmail);
+  }).actualizarRegistro(reg.id, payloadTerminar, estado.userEmail);
 }
 
 function terminarHoyEnEditorCompleto() {
