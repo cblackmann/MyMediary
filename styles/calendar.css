@@ -3747,6 +3747,31 @@ svg.active-liked {
   font-weight: 600;
   color: var(--muted);
 }
+.prod-detail-dlc-parent-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 6px 0;
+  margin: 4px 0 8px;
+  color: var(--accent);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: opacity 0.14s ease, transform 0.12s ease;
+}
+.prod-detail-dlc-parent-link:hover {
+  opacity: 0.82;
+}
+.prod-detail-dlc-parent-link:active {
+  transform: scale(0.98);
+}
+.prod-detail-dlc-parent-link svg {
+  flex-shrink: 0;
+}
 .btn-prod-album-toggle.is-open svg {
   transform: rotate(180deg);
 }

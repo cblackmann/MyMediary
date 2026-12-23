@@ -1611,26 +1611,6 @@ function renderEstrellasPromedioHtml(rating5) {
 
 function abrirDetalleProductoDiscover(item, pushNav = true) {
   if (!item) return;
-  const _catCheck = String(item.categoria || '').trim();
-  const _isDlcGame = (!_catCheck || _catCheck === 'Juegos') && (((typeof esSubDlcJuegos === 'function') && esSubDlcJuegos(item.subcategoria)) || item.esDlc === true);
-  if (_isDlcGame) {
-    let _parentGame = String(item.juegoBase || item.subtitulo || '').trim();
-    const _rawTit = String(item.tituloOriginal || item.titulo || '').trim();
-    if (!_parentGame && _rawTit.includes(':')) {
-      _parentGame = _rawTit.split(':')[0].trim();
-    }
-    const _normEq = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
-    if (_parentGame && _normEq(_parentGame) !== _normEq(_rawTit)) {
-      item = {
-        categoria: 'Juegos',
-        subcategoria: 'Videojuegos',
-        titulo: _parentGame,
-        tituloOriginal: _parentGame,
-        creador: item.creador || '',
-        poster: ''
-      };
-    }
-  }
   const vProd = document.getElementById('vista-detalle-producto');
   if (!vProd) {
     registrarDirectoDesdeDiscover(item);
@@ -2118,6 +2098,8 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
 
     <div class="prod-detail-genres-line" id="prod-detail-genres"></div>
 
+    <div id="prod-detail-dlc-parent-wrap"></div>
+
     <div id="prod-detail-collections-wrap"></div>
 
     <div class="prod-detail-section">
@@ -2229,9 +2211,49 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
     }).catch(() => {});
   }
 
+  const isDlcView = cat === 'Juegos' && (((typeof esSubDlcJuegos === 'function') && esSubDlcJuegos(sub)) || item.esDlc === true);
+  let dlcBaseGame = String(item.juegoBase || item.subtitulo || '').trim();
+  if (isDlcView && !dlcBaseGame && String(titulo).includes(':')) {
+    dlcBaseGame = String(titulo).split(':')[0].trim();
+  }
+  const renderDlcParentLink = (baseName) => {
+    const wrap = document.getElementById('prod-detail-dlc-parent-wrap');
+    const cleanBase = String(baseName || '').trim();
+    if (!wrap || !isDlcView || !cleanBase || normTxt(cleanBase) === normTxt(titulo)) return;
+    wrap.innerHTML = `
+      <button type="button" class="prod-detail-dlc-parent-link" id="btn-prod-dlc-base-game" aria-label="${esc(tLang(`Ver juego base: ${cleanBase}`, `View base game: ${cleanBase}`))}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h4m-2-2v4m7-1h.01M18 11h.01M5.5 6.5h13A3.5 3.5 0 0 1 22 10v4.2a3.8 3.8 0 0 1-3.8 3.8c-1.3 0-2.5-.6-3.2-1.7L14 15h-4l-1 1.3A3.8 3.8 0 0 1 5.8 18 3.8 3.8 0 0 1 2 14.2V10a3.5 3.5 0 0 1 3.5-3.5Z"/></svg>
+        <span>${esc(tLang('Juego base:', 'Base game:'))} ${esc(cleanBase)}</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+    `;
+    const btnBase = document.getElementById('btn-prod-dlc-base-game');
+    if (btnBase) {
+      btnBase.onclick = () => {
+        abrirDetalleProductoDiscover({
+          categoria: 'Juegos',
+          subcategoria: 'Videojuegos',
+          titulo: cleanBase,
+          tituloOriginal: cleanBase,
+          creador: creadorInicial,
+          poster: ''
+        });
+      };
+    }
+  };
+  if (isDlcView && dlcBaseGame) renderDlcParentLink(dlcBaseGame);
+
   if (typeof SERVER_API !== 'undefined' && typeof SERVER_API.obtenerDetalleTecnicoModal === 'function') {
-    SERVER_API.obtenerDetalleTecnicoModal(titulo, creadorInicial, cat, sub, anio).then(det => {
+    const _dlcExtraOpts = isDlcView ? {
+      juegoBase: dlcBaseGame,
+      idRef: item.idRef || '',
+      poster: poster || '',
+      fechaSalida: item.fechaSalida || '',
+      sinopsis: sinopsisInicial || ''
+    } : null;
+    SERVER_API.obtenerDetalleTecnicoModal(titulo, creadorInicial, cat, sub, anio, _dlcExtraOpts).then(det => {
       if (window._prodDetailToken !== token || !det || vProd.style.display === 'none') return;
+      if (isDlcView && det.juegoBase) renderDlcParentLink(det.juegoBase);
 
       if (det.backdrop) {
         const hero = vProd.querySelector('.prod-detail-hero');
@@ -2558,6 +2580,35 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
       const dlcsWrap = document.getElementById('prod-detail-dlcs-wrap');
       if (dlcsWrap && cat === 'Juegos' && det.dlcs?.length) {
         dlcsWrap.innerHTML = renderGameDlcsHtml(det);
+        dlcsWrap.querySelectorAll('.prod-detail-album-card[data-dlc-idx]').forEach(cardEl => {
+          const idx = Number(cardEl.getAttribute('data-dlc-idx'));
+          const dlc = det.dlcs[idx];
+          const rowEl = cardEl.querySelector('.prod-detail-album-row');
+          if (rowEl && dlc) {
+            rowEl.onclick = (e) => {
+              if (e.target.closest('button, a, .prod-detail-dlc-friend-bubble')) return;
+              const parentName = dlc.juegoBase || titulo;
+              const formattedDlcTitle = (typeof formatearTituloDlcConJuego === 'function')
+                ? formatearTituloDlcConJuego(dlc.titulo, parentName)
+                : dlc.titulo;
+              abrirDetalleProductoDiscover({
+                categoria: 'Juegos',
+                subcategoria: 'DLCs',
+                esDlc: true,
+                idRef: dlc.idRef || '',
+                titulo: formattedDlcTitle,
+                tituloOriginal: formattedDlcTitle,
+                subtitulo: parentName,
+                juegoBase: parentName,
+                creador: dlc.creador || det.desarrolladora || creadorInicial,
+                anio: dlc.anio || '',
+                fechaSalida: dlc.fechaSalida || '',
+                sinopsis: dlc.sinopsis || '',
+                poster: dlc.poster || ''
+              });
+            };
+          }
+        });
         dlcsWrap.querySelectorAll('[data-dlc-log]').forEach(btn => {
           btn.onclick = (e) => {
             e.stopPropagation();

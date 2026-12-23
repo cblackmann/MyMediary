@@ -1097,7 +1097,7 @@ const igdb = await getIgdbGames_(t, 1); if (igdb?.[0]?.cover?.url) return ('http
 return ''; } else if (cat === 'Lecturas') { const ol = await getJson_(`https://openlibrary.org/search.json?q=${qC}&limit=1`);
 if (ol?.docs?.[0]?.cover_i) return `https://covers.openlibrary.org/b/id/${ol.docs[0].cover_i}-L.jpg`; const gb = await getJson_(`https://www.googleapis.com/books/v1/volumes?q=${qC}&maxResults=1`); return (gb?.items?.[0]?.volumeInfo?.imageLinks?.thumbnail || '').replace('http://', 'https://'); }
 } catch (e) {}
-return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio = '') {
+return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio = '', extraOpts = null) {
   const normCat = cat || '';
   const normSub = (sub || '').toLowerCase();
   let tipoFicha = 'peliculas';
@@ -1531,33 +1531,157 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
       }
     } else if (tipoFicha === 'juegos') {
       const isDlcItem = (typeof esSubDlcJuegos === 'function') && esSubDlcJuegos(sub);
-      const [steamSearch, igdbData, rawgSearch] = await Promise.all([
-        getSteamJson_(`https://store.steampowered.com/api/storesearch/?term=${q}&l=${steamLang}&cc=US`).catch(() => null),
-        getIgdbGames_(cleanTit, 6, { mode: isDlcItem ? 'dlc' : 'base' }).catch(() => null),
-        getJson_(`https://api.rawg.io/api/games?key=${RAWG_K}&search=${q}&page_size=6`).catch(() => null)
+      const normGameStr = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s*\(\d{4}\)$/, '').replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim();
+      const parentMatches = (candParent, expParent) => {
+        const nc = normGameStr(candParent);
+        const ne = normGameStr(expParent);
+        if (!nc || !ne) return false;
+        if (nc === ne) return true;
+        if (ne.length >= 3 && nc.includes(ne)) return true;
+        if (nc.length >= 3 && ne.includes(nc)) return true;
+        return false;
+      };
+
+      let expectedParent = isDlcItem ? String(extraOpts?.juegoBase || '').trim() : '';
+      if (isDlcItem && !expectedParent && String(cleanTit).includes(':')) {
+        expectedParent = String(cleanTit).split(':')[0].trim();
+      }
+      let bareDlcTit = cleanTit;
+      if (isDlcItem && expectedParent) {
+        const escParent = expectedParent.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const stripped = String(cleanTit).replace(new RegExp(`^${escParent}\\s*[:\\-–—]?\\s*`, 'i'), '').trim();
+        if (stripped && stripped.length >= 2) bareDlcTit = stripped;
+      }
+
+      const idRefStr = String(extraOpts?.idRef || '').trim();
+      const qSearchTerm = isDlcItem ? bareDlcTit : cleanTit;
+      const qSearchEnc = encodeURIComponent(isDlcItem && expectedParent ? `${expectedParent} ${bareDlcTit}` : qSearchTerm);
+      const qBareEnc = encodeURIComponent(qSearchTerm);
+
+      const directSteamId = (isDlcItem && /^steam_(\d+)$/i.test(idRefStr)) ? idRefStr.replace(/^steam_/i, '') : '';
+      const directRawgId = (isDlcItem && /^\d+$/.test(idRefStr)) ? idRefStr : '';
+
+      const [steamSearch, igdbData, rawgSearch, rawgBareSearch] = await Promise.all([
+        directSteamId
+          ? Promise.resolve(null)
+          : getSteamJson_(`https://store.steampowered.com/api/storesearch/?term=${qSearchEnc}&l=${steamLang}&cc=US`).catch(() => null),
+        getIgdbGames_(qSearchTerm, 10, { mode: isDlcItem ? 'dlc' : 'base' }).catch(() => null),
+        directRawgId
+          ? Promise.resolve(null)
+          : getJson_(`https://api.rawg.io/api/games?key=${RAWG_K}&search=${qSearchEnc}&page_size=8`).catch(() => null),
+        (isDlcItem && !directRawgId && qSearchEnc !== qBareEnc)
+          ? getJson_(`https://api.rawg.io/api/games?key=${RAWG_K}&search=${qBareEnc}&page_size=8`).catch(() => null)
+          : Promise.resolve(null)
       ]);
 
       let steamDet = null;
-      const steamCandidates = steamSearch?.items || [];
-      const steamItem = _pickBestMatch(steamCandidates, x => x.name, null, null);
-      const steamAppId = steamItem?.id;
-      if (steamAppId) {
-        const sDetails = await getSteamJson_(`https://store.steampowered.com/api/appdetails?appids=${steamAppId}&l=${steamLang}`).catch(() => null);
-        if (sDetails && sDetails[steamAppId]?.success) {
-          const candDet = sDetails[steamAppId].data;
-          // Para DLCs, asegurar que coincida con un DLC (no el juego base) si Steam devuelve fullgame
-          if (!isDlcItem || candDet.type === 'dlc' || candDet.fullgame) {
+      if (directSteamId) {
+        const sDetails = await getSteamJson_(`https://store.steampowered.com/api/appdetails?appids=${directSteamId}&l=${steamLang}`).catch(() => null);
+        if (sDetails && sDetails[directSteamId]?.success) {
+          const candDet = sDetails[directSteamId].data;
+          if (!expectedParent || !candDet.fullgame?.name || parentMatches(candDet.fullgame.name, expectedParent)) {
             steamDet = candDet;
+          }
+        }
+      } else {
+        const steamCandidates = (steamSearch?.items || []).slice(0, isDlcItem ? 5 : 3);
+        if (isDlcItem) {
+          const sDets = await Promise.all(
+            steamCandidates.map(it =>
+              getSteamJson_(`https://store.steampowered.com/api/appdetails?appids=${it.id}&l=${steamLang}`)
+                .then(r => (r && r[it.id]?.success ? r[it.id].data : null))
+                .catch(() => null)
+            )
+          );
+          for (const candDet of sDets) {
+            if (!candDet || (candDet.type !== 'dlc' && !candDet.fullgame)) continue;
+            if (expectedParent) {
+              if (candDet.fullgame?.name && parentMatches(candDet.fullgame.name, expectedParent)) {
+                steamDet = candDet;
+                break;
+              }
+              continue;
+            }
+            if (normGameStr(candDet.name).includes(normGameStr(bareDlcTit)) || normGameStr(bareDlcTit).includes(normGameStr(candDet.name))) {
+              steamDet = candDet;
+              break;
+            }
+          }
+        } else {
+          const steamItem = _pickBestMatch(steamCandidates, x => x.name, null, null);
+          const steamAppId = steamItem?.id;
+          if (steamAppId) {
+            const sDetails = await getSteamJson_(`https://store.steampowered.com/api/appdetails?appids=${steamAppId}&l=${steamLang}`).catch(() => null);
+            if (sDetails && sDetails[steamAppId]?.success) {
+              steamDet = sDetails[steamAppId].data;
+            }
           }
         }
       }
 
-      const igdbArr = Array.isArray(igdbData) ? igdbData : [];
+      const igdbArrRaw = Array.isArray(igdbData) ? igdbData : [];
+      const igdbArr = isDlcItem
+        ? igdbArrRaw.filter(x => {
+            if (!x || !x.name) return false;
+            const isDlcCat = [1, 2, 4].includes(Number(x.category));
+            if (expectedParent) {
+              if (x.parent_game?.name && parentMatches(x.parent_game.name, expectedParent)) return true;
+              return isDlcCat && normGameStr(x.name).includes(normGameStr(expectedParent));
+            }
+            return isDlcCat || !!x.parent_game;
+          })
+        : igdbArrRaw;
       const igdbGame = _pickBestMatch(igdbArr, x => x.name, null, x => x.first_release_date ? new Date(x.first_release_date * 1000).getFullYear() : '');
-      const rawgList = (rawgSearch?.results || []).filter(x => isDlcItem ? true : !x.parent_game);
-      const g = _pickBestMatch(rawgList, x => x.name, null, x => x.released);
+
+      const rawgCombined = [
+        ...(rawgSearch?.results || []),
+        ...(rawgBareSearch?.results || [])
+      ];
+      const _seenRawgIds = new Set();
+      const rawgUnique = rawgCombined.filter(x => {
+        if (!x || !x.id || _seenRawgIds.has(x.id)) return false;
+        _seenRawgIds.add(x.id);
+        return true;
+      });
+      const rawgList = rawgUnique.filter(x => isDlcItem ? true : !x.parent_game);
+
+      let g = null;
       let rawgDet = null, rawgTeam = null, rawgAdditions = null;
-      if (g?.id) {
+      if (isDlcItem && directRawgId) {
+        const [dDet, dTeam] = await Promise.all([
+          getJson_(`https://api.rawg.io/api/games/${directRawgId}?key=${RAWG_K}`).catch(() => null),
+          getJson_(`https://api.rawg.io/api/games/${directRawgId}/development-team?key=${RAWG_K}`).catch(() => null)
+        ]);
+        if (dDet && dDet.id) {
+          g = { id: dDet.id, name: dDet.name, background_image: dDet.background_image, released: dDet.released };
+          rawgDet = dDet;
+          rawgTeam = dTeam;
+        }
+      } else if (isDlcItem && expectedParent) {
+        const nBare = normGameStr(bareDlcTit);
+        const rawgCands = rawgList.filter(x => {
+          const nx = normGameStr(x.name);
+          return nx && (nx === nBare || nx.includes(nBare) || nBare.includes(nx));
+        }).slice(0, 4);
+        const verified = await Promise.all(
+          rawgCands.map(async (cand) => {
+            if (cand.parent_game?.name && parentMatches(cand.parent_game.name, expectedParent)) {
+              return cand;
+            }
+            const pRes = await getJson_(`https://api.rawg.io/api/games/${cand.id}/parent-games?key=${RAWG_K}&page_size=2`).catch(() => null);
+            const pGame = pRes?.results?.[0];
+            if (pGame?.name && parentMatches(pGame.name, expectedParent)) {
+              return cand;
+            }
+            return null;
+          })
+        );
+        g = verified.find(Boolean) || null;
+      } else if (!isDlcItem) {
+        g = _pickBestMatch(rawgList, x => x.name, null, x => x.released);
+      }
+
+      if (g?.id && !rawgDet) {
         [rawgDet, rawgTeam, rawgAdditions] = await Promise.all([
           getJson_(`https://api.rawg.io/api/games/${g.id}?key=${RAWG_K}`).catch(() => null),
           getJson_(`https://api.rawg.io/api/games/${g.id}/development-team?key=${RAWG_K}`).catch(() => null),
@@ -1565,11 +1689,13 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
         ]);
       }
 
-      // 1. Poster
+      // 1. Poster (para DLCs, si ninguna fuente externa coincidió con el juego base, mantener el poster verificado recibido)
       if (steamDet?.header_image) res.poster = steamDet.header_image;
       else if (igdbGame?.cover?.url) res.poster = ('https:' + igdbGame.cover.url).replace('/t_thumb/', '/t_cover_big/');
       else if (g?.background_image) res.poster = g.background_image;
-      res.backdrop = rawgDet?.background_image || g?.background_image || steamDet?.background || steamDet?.header_image || '';
+      else if (isDlcItem && extraOpts?.poster) res.poster = extraOpts.poster;
+
+      res.backdrop = rawgDet?.background_image || g?.background_image || steamDet?.background || steamDet?.header_image || (isDlcItem && extraOpts?.poster ? extraOpts.poster : '');
       if (rawgDet?.rating) { res.rating5 = Number(rawgDet.rating); res.rating = res.rating5.toFixed(1); res.ratingSource = 'RAWG'; }
       else if (igdbGame?.rating) { res.rating5 = Number(igdbGame.rating) / 20; res.rating = res.rating5.toFixed(1); res.ratingSource = 'IGDB'; }
       else if (steamDet?.metacritic?.score) { res.rating5 = Number(steamDet.metacritic.score) / 20; res.rating = res.rating5.toFixed(1); }
@@ -1583,10 +1709,12 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
         try { res.fechaSalida = fmtFecha_(new Date(igdbGame.first_release_date * 1000)); } catch(e){}
       } else if (rawgDet?.released) {
         res.fechaSalida = fmtFecha_(rawgDet.released);
+      } else if (isDlcItem && extraOpts?.fechaSalida) {
+        res.fechaSalida = extraOpts.fechaSalida;
       }
 
       if (isDlcItem) {
-        res.juegoBase = steamDet?.fullgame?.name || igdbGame?.parent_game?.name || '';
+        res.juegoBase = steamDet?.fullgame?.name || igdbGame?.parent_game?.name || expectedParent || '';
         res.esDlc = true;
       }
 
@@ -1620,7 +1748,8 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
       const steamSin = steamDet?.short_description || (steamDet?.detailed_description ? steamDet.detailed_description.replace(/<[^>]*>?/gm, '').substring(0, 360) + '...' : null);
       const igdbSin = igdbGame?.summary || igdbGame?.storyline;
       const rawgSin = rawgDet?.description_raw ? rawgDet.description_raw.substring(0, 360) + '...' : null;
-      res.sinopsis = steamSin || igdbSin || rawgSin || res.sinopsis;
+      const dlcFallbackSin = (isDlcItem && extraOpts?.sinopsis) ? extraOpts.sinopsis : (isDlcItem && expectedParent ? `${tLang('DLC / Expansión de', 'DLC / Expansion for')} ${expectedParent}` : null);
+      res.sinopsis = steamSin || igdbSin || rawgSin || dlcFallbackSin || res.sinopsis;
 
       // 8. Lista de DLCs y expansiones disponibles para juegos base
       if (!isDlcItem) {
