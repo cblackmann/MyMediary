@@ -322,3 +322,94 @@ html.is-capacitor .feed-review-text {
   color: var(--text);
 }
 
+/* Pantalla completa de enfoque para cronómetro de lectura */
+.reading-focus-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  background: #000000 !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(32px, 6vh, 56px);
+  padding: calc(env(safe-area-inset-top, 0px) + 24px) max(20px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 24px) max(20px, env(safe-area-inset-left, 0px));
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: readingFocusFadeIn 0.2s ease-out;
+}
+
+@keyframes readingFocusFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.reading-focus-timer-val {
+  color: var(--focus-accent, #6BA3C7);
+  font-size: clamp(4.2rem, 22vw, 9rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  transition: opacity 0.22s ease;
+}
+
+.reading-focus-overlay.is-paused .reading-focus-timer-val {
+  opacity: 0.55;
+}
+
+.reading-focus-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+}
+
+.reading-focus-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.96rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  padding: 10px 14px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color 0.16s ease, opacity 0.16s ease, transform 0.12s ease;
+}
+
+.reading-focus-btn svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.reading-focus-btn:hover {
+  color: #ffffff;
+}
+
+.reading-focus-btn:active {
+  transform: scale(0.95);
+}
+
+.reading-focus-btn-stop {
+  color: rgba(248, 113, 113, 0.88);
+}
+
+.reading-focus-btn-stop:hover {
+  color: #f87171;
+}
+
+

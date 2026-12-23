@@ -994,10 +994,50 @@ function agregarTiempoLecturaAHoy(minutosAgregar) {
 }
 
 let _cronometroLecturaInterval = null;
+let _cronometroPausado = false;
+let _cronometroAcumuladoSeg = 0;
+let _readingWakeLock = null;
 
 function _claveCronometroLectura() {
   const uEmail = (typeof estado !== 'undefined' && estado?.userEmail) ? estado.userEmail : 'default';
   return 'mediary_lectura_cronometro_start_' + uEmail;
+}
+
+function obtenerColorAcentoDarkTemaActual() {
+  const darkAccents = {
+    emerald: '#68B392',
+    dracula: '#C982A3',
+    slate: '#6BA3C7',
+    espresso: '#D48C46'
+  };
+  let family = '';
+  try {
+    if (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.themeFamily) {
+      family = String(userPrefs.themeFamily).toLowerCase();
+    } else {
+      const t = (document.documentElement.getAttribute('data-theme') || '').toLowerCase();
+      family = t.replace(/-(dark|light)$/, '');
+    }
+  } catch (_) {}
+  return darkAccents[family] || darkAccents.slate;
+}
+
+async function solicitarWakeLockLectura() {
+  try {
+    if ('wakeLock' in navigator && !_readingWakeLock) {
+      _readingWakeLock = await navigator.wakeLock.request('screen');
+      _readingWakeLock.addEventListener('release', () => { _readingWakeLock = null; });
+    }
+  } catch (_) {}
+}
+
+function liberarWakeLockLectura() {
+  try {
+    if (_readingWakeLock && typeof _readingWakeLock.release === 'function') {
+      _readingWakeLock.release().catch(() => {});
+      _readingWakeLock = null;
+    }
+  } catch (_) {}
 }
 
 function obtenerInicioCronometroLectura() {
@@ -1010,6 +1050,14 @@ function obtenerInicioCronometroLectura() {
   }
 }
 
+function obtenerSegundosTranscurridosCronometro() {
+  const startTs = obtenerInicioCronometroLectura();
+  if (startTs && !_cronometroPausado) {
+    return _cronometroAcumuladoSeg + Math.max(0, Math.floor((Date.now() - startTs) / 1000));
+  }
+  return _cronometroAcumuladoSeg;
+}
+
 function formatearCronometroHMS(elapsedSec) {
   const s = Math.max(0, Math.floor(elapsedSec));
   const h = Math.floor(s / 3600);
@@ -1020,6 +1068,63 @@ function formatearCronometroHMS(elapsedSec) {
   }
   return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
 }
+
+function actualizarOverlayEnfoqueLecturaUI(elapsedSec) {
+  const overlay = document.getElementById('reading-focus-overlay');
+  if (!overlay) return;
+  const valEl = document.getElementById('reading-focus-timer-val');
+  const pauseTxt = document.getElementById('txt-reading-focus-pause');
+  const pauseIcon = document.getElementById('icon-reading-focus-pause');
+  const stopTxt = document.getElementById('txt-reading-focus-stop');
+  const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
+
+  overlay.style.setProperty('--focus-accent', obtenerColorAcentoDarkTemaActual());
+  overlay.classList.toggle('is-paused', !!_cronometroPausado);
+
+  if (valEl) {
+    valEl.textContent = formatearCronometroHMS(elapsedSec);
+  }
+  if (pauseTxt) {
+    pauseTxt.textContent = _cronometroPausado
+      ? (isEn ? 'Resume' : 'Reanudar')
+      : (isEn ? 'Pause' : 'Pausar');
+  }
+  if (pauseIcon) {
+    if (_cronometroPausado) {
+      pauseIcon.innerHTML = '<path d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z" fill="currentColor" stroke="none"/>';
+    } else {
+      pauseIcon.innerHTML = '<path d="M15.75 5.25v13.5m-7.5-13.5v13.5"/>';
+    }
+  }
+  if (stopTxt) {
+    stopTxt.textContent = isEn ? 'Stop' : 'Detener';
+  }
+}
+
+function abrirOverlayEnfoqueLectura() {
+  const overlay = document.getElementById('reading-focus-overlay');
+  if (!overlay) return;
+  overlay.style.display = 'flex';
+  actualizarOverlayEnfoqueLecturaUI(obtenerSegundosTranscurridosCronometro());
+  if (window.MediaryNative && typeof window.MediaryNative.syncStatusBar === 'function') {
+    window.MediaryNative.syncStatusBar(false, '#000000');
+  }
+  if (!_cronometroPausado) solicitarWakeLockLectura();
+}
+window.abrirOverlayEnfoqueLectura = abrirOverlayEnfoqueLectura;
+
+function cerrarOverlayEnfoqueLectura() {
+  const overlay = document.getElementById('reading-focus-overlay');
+  if (overlay) {
+    overlay.style.display = 'none';
+    overlay.classList.remove('is-paused');
+  }
+  liberarWakeLockLectura();
+  if (typeof actualizarMetaThemeColor === 'function') {
+    actualizarMetaThemeColor();
+  }
+}
+window.cerrarOverlayEnfoqueLectura = cerrarOverlayEnfoqueLectura;
 
 function actualizarDisplayCronometroLectura(elapsedSec, isRunning) {
   const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
@@ -1044,16 +1149,17 @@ function actualizarBotonCronometroLecturaUI() {
   const isEn = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en');
   const startTs = obtenerInicioCronometroLectura();
 
-  if (startTs) {
-    const elapsedSec = Math.max(0, Math.floor((Date.now() - startTs) / 1000));
+  if (startTs || _cronometroPausado) {
+    const elapsedSec = obtenerSegundosTranscurridosCronometro();
     btn.classList.add('running');
     txt.textContent = isEn ? 'Stop timer' : 'Detener';
     if (icon) {
       icon.innerHTML = '<rect x="6" y="6" width="12" height="12" rx="2"/>';
       icon.setAttribute('fill', 'currentColor');
     }
-    actualizarDisplayCronometroLectura(elapsedSec, true);
+    actualizarDisplayCronometroLectura(elapsedSec, !_cronometroPausado);
     actualizarProgresoLineaCronometro(elapsedSec);
+    actualizarOverlayEnfoqueLecturaUI(elapsedSec);
   } else {
     btn.classList.remove('running');
     txt.textContent = isEn ? 'Start Reading' : 'Comienza a Leer';
@@ -1067,7 +1173,7 @@ function actualizarBotonCronometroLecturaUI() {
 function iniciarIntervaloCronometroLectura() {
   if (_cronometroLecturaInterval) clearInterval(_cronometroLecturaInterval);
   _cronometroLecturaInterval = setInterval(() => {
-    if (!obtenerInicioCronometroLectura()) {
+    if (_cronometroPausado || !obtenerInicioCronometroLectura()) {
       clearInterval(_cronometroLecturaInterval);
       _cronometroLecturaInterval = null;
       return;
@@ -1081,18 +1187,65 @@ function limpiarCronometroLectura() {
     clearInterval(_cronometroLecturaInterval);
     _cronometroLecturaInterval = null;
   }
+  _cronometroPausado = false;
+  _cronometroAcumuladoSeg = 0;
   try {
     localStorage.removeItem(_claveCronometroLectura());
     localStorage.removeItem('mediary_lectura_cronometro_start_default');
   } catch (e) {}
+  cerrarOverlayEnfoqueLectura();
   actualizarBotonCronometroLecturaUI();
 }
+
+function togglePausaCronometroLectura() {
+  if (!_cronometroPausado) {
+    const startTs = obtenerInicioCronometroLectura();
+    if (startTs) {
+      _cronometroAcumuladoSeg += Math.max(0, Math.floor((Date.now() - startTs) / 1000));
+    }
+    if (_cronometroLecturaInterval) {
+      clearInterval(_cronometroLecturaInterval);
+      _cronometroLecturaInterval = null;
+    }
+    try {
+      localStorage.removeItem(_claveCronometroLectura());
+      localStorage.removeItem('mediary_lectura_cronometro_start_default');
+    } catch (e) {}
+    _cronometroPausado = true;
+    liberarWakeLockLectura();
+    actualizarOverlayEnfoqueLecturaUI(_cronometroAcumuladoSeg);
+    actualizarDisplayCronometroLectura(_cronometroAcumuladoSeg, false);
+  } else {
+    const now = Date.now();
+    _cronometroPausado = false;
+    try {
+      localStorage.setItem(_claveCronometroLectura(), String(now));
+      localStorage.setItem('mediary_lectura_cronometro_start_default', String(now));
+    } catch (e) {}
+    actualizarOverlayEnfoqueLecturaUI(_cronometroAcumuladoSeg);
+    actualizarBotonCronometroLecturaUI();
+    iniciarIntervaloCronometroLectura();
+    solicitarWakeLockLectura();
+  }
+}
+window.togglePausaCronometroLectura = togglePausaCronometroLectura;
+
+function detenerCronometroLecturaEnfoque() {
+  const elapsedSec = Math.max(1, obtenerSegundosTranscurridosCronometro());
+  _cronometroSegundosDetenido = elapsedSec;
+  limpiarCronometroLectura();
+  actualizarDisplayCronometroLectura(elapsedSec, false);
+  actualizarProgresoLineaCronometro(elapsedSec);
+}
+window.detenerCronometroLecturaEnfoque = detenerCronometroLecturaEnfoque;
 
 function toggleCronometroLectura() {
   const startTs = obtenerInicioCronometroLectura();
 
-  if (!startTs) {
+  if (!startTs && !_cronometroPausado) {
     _cronometroSegundosDetenido = 0;
+    _cronometroAcumuladoSeg = 0;
+    _cronometroPausado = false;
     tiempoLecturaSeleccionadoActual = null;
     actualizarLineaTiempoLecturaUI(null);
     const now = Date.now();
@@ -1102,12 +1255,9 @@ function toggleCronometroLectura() {
     } catch (e) {}
     actualizarBotonCronometroLecturaUI();
     iniciarIntervaloCronometroLectura();
+    abrirOverlayEnfoqueLectura();
   } else {
-    const elapsedSec = Math.max(1, Math.floor((Date.now() - startTs) / 1000));
-    _cronometroSegundosDetenido = elapsedSec;
-    limpiarCronometroLectura();
-    actualizarDisplayCronometroLectura(elapsedSec, false);
-    actualizarProgresoLineaCronometro(elapsedSec);
+    detenerCronometroLecturaEnfoque();
   }
 }
 window.toggleCronometroLectura = toggleCronometroLectura;

@@ -308,6 +308,18 @@ function manejarBotonAtrasApp(options) {
     try { history.pushState({ appView: estado?.categoria || 'inicio', depth: appNavHistory.length }, '', ''); } catch (err) {}
   };
 
+  // -1. Si el cronómetro de lectura en pantalla completa está activo, detenerlo y volver al modal
+  const focusOverlay = document.getElementById('reading-focus-overlay');
+  if (focusOverlay && window.getComputedStyle(focusOverlay).display !== 'none') {
+    if (typeof detenerCronometroLecturaEnfoque === 'function') {
+      detenerCronometroLecturaEnfoque();
+    } else {
+      focusOverlay.style.display = 'none';
+    }
+    pushGuardState();
+    return { handled: true, atRoot: false };
+  }
+
   // 0. Si hay dropdowns de calendario abiertos, cerrarlos primero
   const ddsAbiertos = Array.from(document.querySelectorAll('.cal-dd-menu.open, .cal-dd-menu.show, .custom-year-menu.show'));
   if (ddsAbiertos.length > 0) {
