@@ -1611,6 +1611,26 @@ function renderEstrellasPromedioHtml(rating5) {
 
 function abrirDetalleProductoDiscover(item, pushNav = true) {
   if (!item) return;
+  const _catCheck = String(item.categoria || '').trim();
+  const _isDlcGame = (!_catCheck || _catCheck === 'Juegos') && (((typeof esSubDlcJuegos === 'function') && esSubDlcJuegos(item.subcategoria)) || item.esDlc === true);
+  if (_isDlcGame) {
+    let _parentGame = String(item.juegoBase || item.subtitulo || '').trim();
+    const _rawTit = String(item.tituloOriginal || item.titulo || '').trim();
+    if (!_parentGame && _rawTit.includes(':')) {
+      _parentGame = _rawTit.split(':')[0].trim();
+    }
+    const _normEq = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+    if (_parentGame && _normEq(_parentGame) !== _normEq(_rawTit)) {
+      item = {
+        categoria: 'Juegos',
+        subcategoria: 'Videojuegos',
+        titulo: _parentGame,
+        tituloOriginal: _parentGame,
+        creador: item.creador || '',
+        poster: ''
+      };
+    }
+  }
   const vProd = document.getElementById('vista-detalle-producto');
   if (!vProd) {
     registrarDirectoDesdeDiscover(item);
@@ -1990,8 +2010,47 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
               anio: dlc.anio || '',
               poster: dlc.poster || ''
             };
+            const rawDlcItem = { ...dlcItem, titulo: dlc.titulo, tituloOriginal: dlc.titulo };
             const myDlcRegs = buscarRegistrosUsuarioParaProducto(dlcItem);
-            const friendDlcActs = typeof obtenerAmigosActividadItem === 'function' ? obtenerAmigosActividadItem(dlcItem, 'Juegos') : [];
+            const _rawActs = [
+              ...(typeof obtenerAmigosActividadItem === 'function' ? obtenerAmigosActividadItem(dlcItem, 'Juegos') : []),
+              ...(dlc.titulo && dlc.titulo !== dlcTitleDisplay && typeof obtenerAmigosActividadItem === 'function' ? obtenerAmigosActividadItem(rawDlcItem, 'Juegos') : [])
+            ];
+            const _seenActKeys = new Set();
+            const friendDlcActs = [];
+            _rawActs.forEach(a => {
+              if (!a) return;
+              const uKey = a.tipo === 'visto'
+                ? `${a.amigoEmail || a.amigo}_visto_${a.recordId || a.fechaFin || ''}`
+                : `${a.amigoEmail || a.amigo}_${a.tipo}`;
+              if (!_seenActKeys.has(uKey)) {
+                _seenActKeys.add(uKey);
+                friendDlcActs.push(a);
+              }
+            });
+            const _playedMap = new Map();
+            friendDlcActs.filter(a => a.tipo === 'visto').forEach(a => {
+              const fKey = a.amigoEmail || a.amigo || '';
+              if (fKey && !_playedMap.has(fKey)) _playedMap.set(fKey, a);
+            });
+            const friendPlayed = Array.from(_playedMap.values());
+            const friendVisibles = friendPlayed.slice(0, 3);
+            const friendExtra = friendPlayed.length - friendVisibles.length;
+            const friendBubblesHtml = friendVisibles.length ? `
+              <div class="prod-detail-dlc-friends-bubbles" onclick="event.stopPropagation()">
+                ${friendVisibles.map(act => {
+                  const av = act.amigoAvatar;
+                  const avHtml = av && (String(av).startsWith('http') || String(av).startsWith('data:'))
+                    ? `<img loading="lazy" decoding="async" src="${esc(av)}" alt="${esc(act.amigo)}">`
+                    : `<span>${esc(av || '🦊')}</span>`;
+                  const califTxt = act.calificacion ? ` (${act.calificacion})` : '';
+                  const tooltip = `${act.amigo} ${tLang('ya lo jugó', 'played this')}${califTxt}`;
+                  const actEncoded = encodeURIComponent(JSON.stringify(act));
+                  return `<span class="prod-detail-dlc-friend-bubble" data-act="${actEncoded}" onclick="event.stopPropagation(); if (typeof abrirModalDetalleActividadAmigo === 'function') abrirModalDetalleActividadAmigo(this);" title="${esc(tooltip)}" aria-label="${esc(tooltip)}">${avHtml}</span>`;
+                }).join('')}
+                ${friendExtra > 0 ? `<span class="prod-detail-dlc-friend-more">+${friendExtra}</span>` : ''}
+              </div>
+            ` : '';
             const allRatings = [
               ...myDlcRegs.map(r => Number(r.calificacion)).filter(n => n > 0),
               ...friendDlcActs.filter(a => a.tipo === 'visto').map(a => Number(a.calificacion)).filter(n => n > 0)
@@ -2012,6 +2071,7 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
                       <button type="button" class="btn-prod-mini-log btn-prod-mini-log-plain" data-dlc-log="${idx}" title="${tLang('Registrar DLC', 'Log DLC')}" aria-label="${tLang('Registrar DLC', 'Log DLC')}">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
                       </button>
+                      ${friendBubblesHtml}
                     </div>
                   </div>
                 </div>
@@ -2498,28 +2558,6 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
       const dlcsWrap = document.getElementById('prod-detail-dlcs-wrap');
       if (dlcsWrap && cat === 'Juegos' && det.dlcs?.length) {
         dlcsWrap.innerHTML = renderGameDlcsHtml(det);
-        dlcsWrap.querySelectorAll('.prod-detail-album-card[data-dlc-idx]').forEach(cardEl => {
-          const idx = Number(cardEl.getAttribute('data-dlc-idx'));
-          const dlc = det.dlcs[idx];
-          const rowEl = cardEl.querySelector('.prod-detail-album-row');
-          if (rowEl && dlc) {
-            rowEl.onclick = (e) => {
-              if (e.target.closest('button, a')) return;
-              abrirDetalleProductoDiscover({
-                categoria: 'Juegos',
-                subcategoria: 'DLCs',
-                titulo: dlc.titulo,
-                tituloOriginal: dlc.titulo,
-                subtitulo: dlc.juegoBase || titulo,
-                juegoBase: dlc.juegoBase || titulo,
-                creador: dlc.creador || det.desarrolladora || creadorInicial,
-                anio: dlc.anio || '',
-                fechaSalida: dlc.fechaSalida || '',
-                poster: dlc.poster || ''
-              });
-            };
-          }
-        });
         dlcsWrap.querySelectorAll('[data-dlc-log]').forEach(btn => {
           btn.onclick = (e) => {
             e.stopPropagation();
