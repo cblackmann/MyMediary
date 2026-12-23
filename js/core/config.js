@@ -174,6 +174,28 @@ var getIgdbGames_ = async (query, limit = 6, optsMode = null) => {
 };
 window.getIgdbGames_ = getIgdbGames_;
 
+function esReedicionOColeccionDlc(nombre) {
+  const txt = String(nombre || '').trim();
+  if (!txt) return true;
+  const rx = /\b(complete edition|game of the year|goty|definitive edition|enhanced edition|deluxe edition|ultimate edition|digital deluxe|collector'?s edition|anniversary edition|director'?s cut|gold edition|special edition|standard edition|premium edition|legendary edition|expanded edition|royal edition|year one edition|complete series|all-in-one|master collection|legacy collection|hd collection|hd edition|hd remaster|hd version|collection|trilogy|quadrilogy|anthology|compilation|bundle|box set|double pack|triple pack|multi-pack|classics pack|franchise pack|complete pack|saga|remaster(?:ed)?|remake|re-release|soundtrack|ost|artbook|digital artbook|wallpaper|season pass|expansion pass|upgrade|pre-?order|starter pack|costume pack|skin pack|cosmetic pack|weapon pack|music pack|avatar pack|voice pack|language pack|currency|colecci[oó]n|trilog[ií]a|antolog[ií]a|compilaci[oó]n|paquete|versi[oó]n hd|remasterizado|edici[oó]n (?:definitiva|completa|especial|coleccionista|deluxe|oro))\b/i;
+  if (rx.test(txt)) return true;
+  if (/\bhd\b/i.test(txt)) return true;
+  return false;
+}
+window.esReedicionOColeccionDlc = esReedicionOColeccionDlc;
+
+function formatearTituloDlcConJuego(titulo, juegoBase) {
+  const t = String(titulo || '').trim();
+  const b = String(juegoBase || '').trim();
+  if (!t || !b) return t;
+  const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  const nt = norm(t);
+  const nb = norm(b);
+  if (!nb || nt.includes(nb)) return t;
+  return `${b}: ${t}`;
+}
+window.formatearTituloDlcConJuego = formatearTituloDlcConJuego;
+
 var getWikidataGameDlcs_ = async (gameTitle) => {
   const cleanTitle = String(gameTitle || '').replace(/\s*\(\d{4}\)$/, '').trim();
   if (!cleanTitle || cleanTitle.length < 2) return [];
@@ -220,7 +242,7 @@ var getWikidataGameDlcs_ = async (gameTitle) => {
     bindings.forEach(b => {
       const id = b.dlc?.value ? b.dlc.value.split('/').pop() : '';
       const name = b.enLabel?.value || b.title?.value || '';
-      if (!id || !name) return;
+      if (!id || !name || esReedicionOColeccionDlc(name)) return;
       const dateRaw = b.date?.value ? String(b.date.value).slice(0, 10) : '';
       const img = b.img?.value || '';
       const prev = map.get(id);

@@ -1101,11 +1101,58 @@ function actualizarOverlayEnfoqueLecturaUI(elapsedSec) {
   }
 }
 
+let _readingFocusAnimTimer = null;
+
+function _calcularTransformFlipTimer(srcEl, dstEl) {
+  if (!srcEl || !dstEl) return null;
+  const srcRect = srcEl.getBoundingClientRect();
+  const dstRect = dstEl.getBoundingClientRect();
+  if (!srcRect.width || !srcRect.height || !dstRect.width || !dstRect.height) return null;
+  const srcCx = srcRect.left + srcRect.width / 2;
+  const srcCy = srcRect.top + srcRect.height / 2;
+  const dstCx = dstRect.left + dstRect.width / 2;
+  const dstCy = dstRect.top + dstRect.height / 2;
+  const dx = srcCx - dstCx;
+  const dy = srcCy - dstCy;
+  const scale = Math.max(0.18, Math.min(1, srcRect.height / dstRect.height));
+  return `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+}
+
 function abrirOverlayEnfoqueLectura() {
   const overlay = document.getElementById('reading-focus-overlay');
   if (!overlay) return;
+  const valEl = document.getElementById('reading-focus-timer-val');
+  const srcEl = document.getElementById('reading-time-val-display');
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (_readingFocusAnimTimer) {
+    clearTimeout(_readingFocusAnimTimer);
+    _readingFocusAnimTimer = null;
+  }
+
   overlay.style.display = 'flex';
+  overlay.classList.remove('is-visible');
   actualizarOverlayEnfoqueLecturaUI(obtenerSegundosTranscurridosCronometro());
+
+  if (valEl) {
+    valEl.style.transition = 'none';
+    const fromTransform = (!reducedMotion) ? _calcularTransformFlipTimer(srcEl, valEl) : null;
+    if (fromTransform) {
+      valEl.style.transform = fromTransform;
+      void valEl.offsetWidth;
+      requestAnimationFrame(() => {
+        valEl.style.transition = 'transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease';
+        valEl.style.transform = 'translate3d(0, 0, 0) scale(1)';
+        overlay.classList.add('is-visible');
+      });
+    } else {
+      valEl.style.transform = 'translate3d(0, 0, 0) scale(1)';
+      requestAnimationFrame(() => overlay.classList.add('is-visible'));
+    }
+  } else {
+    requestAnimationFrame(() => overlay.classList.add('is-visible'));
+  }
+
   if (window.MediaryNative && typeof window.MediaryNative.syncStatusBar === 'function') {
     window.MediaryNative.syncStatusBar(false, '#000000');
   }
@@ -1113,15 +1160,43 @@ function abrirOverlayEnfoqueLectura() {
 }
 window.abrirOverlayEnfoqueLectura = abrirOverlayEnfoqueLectura;
 
-function cerrarOverlayEnfoqueLectura() {
+function cerrarOverlayEnfoqueLectura(animate = false) {
   const overlay = document.getElementById('reading-focus-overlay');
-  if (overlay) {
-    overlay.style.display = 'none';
-    overlay.classList.remove('is-paused');
-  }
+  const valEl = document.getElementById('reading-focus-timer-val');
+  const srcEl = document.getElementById('reading-time-val-display');
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   liberarWakeLockLectura();
   if (typeof actualizarMetaThemeColor === 'function') {
     actualizarMetaThemeColor();
+  }
+
+  if (!overlay) return;
+  if (_readingFocusAnimTimer) {
+    clearTimeout(_readingFocusAnimTimer);
+    _readingFocusAnimTimer = null;
+  }
+
+  const finishClose = () => {
+    overlay.style.display = 'none';
+    overlay.classList.remove('is-paused', 'is-visible');
+    if (valEl) {
+      valEl.style.transition = '';
+      valEl.style.transform = '';
+    }
+    _readingFocusAnimTimer = null;
+  };
+
+  if (animate && !reducedMotion && overlay.style.display !== 'none') {
+    const toTransform = _calcularTransformFlipTimer(srcEl, valEl);
+    if (valEl && toTransform) {
+      valEl.style.transition = 'transform 0.3s cubic-bezier(0.32, 0, 0.24, 1), opacity 0.2s ease';
+      valEl.style.transform = toTransform;
+    }
+    overlay.classList.remove('is-visible');
+    _readingFocusAnimTimer = setTimeout(finishClose, 320);
+  } else {
+    finishClose();
   }
 }
 window.cerrarOverlayEnfoqueLectura = cerrarOverlayEnfoqueLectura;
@@ -1182,7 +1257,7 @@ function iniciarIntervaloCronometroLectura() {
   }, 1000);
 }
 
-function limpiarCronometroLectura() {
+function limpiarCronometroLectura(animateOverlay = false) {
   if (_cronometroLecturaInterval) {
     clearInterval(_cronometroLecturaInterval);
     _cronometroLecturaInterval = null;
@@ -1193,7 +1268,7 @@ function limpiarCronometroLectura() {
     localStorage.removeItem(_claveCronometroLectura());
     localStorage.removeItem('mediary_lectura_cronometro_start_default');
   } catch (e) {}
-  cerrarOverlayEnfoqueLectura();
+  cerrarOverlayEnfoqueLectura(animateOverlay);
   actualizarBotonCronometroLecturaUI();
 }
 
@@ -1233,9 +1308,9 @@ window.togglePausaCronometroLectura = togglePausaCronometroLectura;
 function detenerCronometroLecturaEnfoque() {
   const elapsedSec = Math.max(1, obtenerSegundosTranscurridosCronometro());
   _cronometroSegundosDetenido = elapsedSec;
-  limpiarCronometroLectura();
   actualizarDisplayCronometroLectura(elapsedSec, false);
   actualizarProgresoLineaCronometro(elapsedSec);
+  limpiarCronometroLectura(true);
 }
 window.detenerCronometroLecturaEnfoque = detenerCronometroLecturaEnfoque;
 
@@ -2060,8 +2135,12 @@ function clasificarSubcatOnGoing(r) {
     return { orden: 1, grupo: 'temporadas', label: isEn ? 'Season' : 'Temporada', emoji: getHeroIcon('tv'), catKey: 'series' };
   }
 
-  // 2. Juegos
+  // 2. Juegos (y DLCs con ícono propio)
   if (c.includes('juego') || c.includes('game')) {
+    const isDlc = ((typeof esSubDlcJuegos === 'function') && esSubDlcJuegos(r.subcategoria)) || s.includes('dlc') || s.includes('expansion');
+    if (isDlc) {
+      return { orden: 2, grupo: 'juegos', label: isEn ? 'DLC / Expansion' : 'DLC / Expansión', emoji: getHeroIcon('puzzle'), catKey: 'juegos' };
+    }
     return { orden: 2, grupo: 'juegos', label: isEn ? 'Game' : 'Juego', emoji: getHeroIcon('gamepad'), catKey: 'juegos' };
   }
 
@@ -2189,23 +2268,28 @@ function renderizarObrasEnProgresoInicio() {
       }
     }
 
+    const esDlcCard = ((typeof esSubDlcJuegos === 'function') && esSubDlcJuegos(r.subcategoria)) || /\b(dlc|expansi[oó]n)\b/i.test(String(r.subcategoria || ''));
+    const parentGameName = r.juegoBase || r.subtitulo || '';
+    const displayTitulo = (esDlcCard && parentGameName && typeof formatearTituloDlcConJuego === 'function')
+      ? formatearTituloDlcConJuego(r.titulo, parentGameName)
+      : r.titulo;
     const catColorVar = metaCol ? metaCol.colorVar : 'var(--accent)';
     return `
       <div class="home-en-progreso-item-wrap" id="home-prog-wrap-${r.id}">
         <div class="home-en-progreso-item-date">${fechaIniDisplay || '&nbsp;'}</div>
         <div class="home-en-progreso-card" id="home-prog-${r.id}">
           <div class="home-en-progreso-poster-wrap" onclick="abrirFichaTecnica('${r.id}')" title="${l === 'en' ? 'View details' : 'Ver ficha técnica'}">
-            <div class="poster-loading-placeholder">${r.titulo}</div>
+            <div class="poster-loading-placeholder">${displayTitulo}</div>
             <span class="home-en-progreso-subcat-icon-overlay" title="${info.label}">${info.emoji}</span>
             <button type="button" class="btn-eliminar-progreso-overlay" onclick="event.stopPropagation(); confirmarEliminarEnProgreso('${r.id}')" title="${l === 'en' ? 'Remove' : 'Eliminar'}" aria-label="${l === 'en' ? 'Remove' : 'Eliminar'}">
               ${getHeroIcon('x-mark', '', 17)}
             </button>
-            ${r.poster ? `<img src="${optimizarUrlPoster(posterSrc, 'thumb')}" class="home-en-progreso-card-poster" alt="${r.titulo}" loading="lazy" decoding="async" onload="this.classList.add('is-loaded')" onerror="this.style.display='none'">` : ''}
+            ${r.poster ? `<img src="${optimizarUrlPoster(posterSrc, 'thumb')}" class="home-en-progreso-card-poster" alt="${displayTitulo}" loading="lazy" decoding="async" onload="this.classList.add('is-loaded')" onerror="this.style.display='none'">` : ''}
             <button type="button" class="btn-terminar-poster-overlay" onclick="event.stopPropagation(); abrirModalTerminarObra('${r.id}')" title="${l === 'en' ? 'Mark as finished & review' : 'Completar y calificar obra'}" aria-label="${l === 'en' ? 'Finish' : 'Terminar'}">
               ${getHeroIcon('check-circle', '', 22)}
             </button>
           </div>
-          <div class="home-en-progreso-card-title" onclick="abrirFichaTecnica('${r.id}')" title="${r.titulo}">${r.titulo}</div>
+          <div class="home-en-progreso-card-title" onclick="abrirFichaTecnica('${r.id}')" title="${displayTitulo}">${displayTitulo}</div>
           <div class="home-en-progreso-card-sub" title="${creadorStr}">${creadorStr || '—'}</div>
         </div>
       </div>

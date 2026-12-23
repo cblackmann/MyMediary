@@ -1627,18 +1627,26 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
         const dlcMap = new Map();
         const baseName = steamDet?.name || igdbGame?.name || rawgDet?.name || cleanTit;
         const baseKey = baseName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w\s]/g, '').trim();
-        const isEditionReissue = (nm) => /\b(complete edition|game of the year|goty edition|definitive edition|enhanced edition|deluxe edition|ultimate edition|digital deluxe|collector'?s edition|premium bundle|soundtrack|artbook|digital artbook|wallpaper)\b/i.test(String(nm || ''));
+        const isEditionReissue = (nm) => (typeof esReedicionOColeccionDlc === 'function')
+          ? esReedicionOColeccionDlc(nm)
+          : /\b(complete edition|game of the year|goty|definitive edition|enhanced edition|deluxe edition|ultimate edition|digital deluxe|collector'?s edition|collection|trilogy|anthology|compilation|bundle|hd|remaster(?:ed)?|remake|soundtrack|artbook|wallpaper)\b/i.test(String(nm || ''));
         const addDlcEntry = (dObj) => {
           if (!dObj || !dObj.titulo || isEditionReissue(dObj.titulo)) return;
-          const k = dObj.titulo.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w\s]/g, '').trim();
-          if (!k || k === baseKey) return;
+          const parentGame = dObj.juegoBase || baseName;
+          const formattedTitle = (typeof formatearTituloDlcConJuego === 'function')
+            ? formatearTituloDlcConJuego(dObj.titulo, parentGame)
+            : dObj.titulo;
+          const entry = { ...dObj, titulo: formattedTitle, juegoBase: parentGame };
+          const k = formattedTitle.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w\s]/g, '').trim();
+          const bareK = String(dObj.titulo).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w\s]/g, '').trim();
+          if (!k || k === baseKey || bareK === baseKey) return;
           if (!dlcMap.has(k)) {
-            dlcMap.set(k, dObj);
+            dlcMap.set(k, entry);
           } else {
             const ex = dlcMap.get(k);
-            if (!ex.poster && dObj.poster) ex.poster = dObj.poster;
-            if (!ex.fechaSalida && dObj.fechaSalida) ex.fechaSalida = dObj.fechaSalida;
-            if (!ex.anio && dObj.anio) ex.anio = dObj.anio;
+            if (!ex.poster && entry.poster) ex.poster = entry.poster;
+            if (!ex.fechaSalida && entry.fechaSalida) ex.fechaSalida = entry.fechaSalida;
+            if (!ex.anio && entry.anio) ex.anio = entry.anio;
           }
         };
 
@@ -2062,11 +2070,17 @@ if (cat === 'Juegos') {
       raceTimeout(getIgdbGames_(qTrim, 10, { mode: 'dlc' }), 2200)
     ]);
 
-    const isEditionReissue = (nm) => /\b(complete edition|game of the year|goty edition|definitive edition|enhanced edition|deluxe edition|ultimate edition|digital deluxe|collector'?s edition|premium bundle|soundtrack|artbook|digital artbook|wallpaper)\b/i.test(String(nm || ''));
+    const isEditionReissue = (nm) => (typeof esReedicionOColeccionDlc === 'function')
+      ? esReedicionOColeccionDlc(nm)
+      : /\b(complete edition|game of the year|goty|definitive edition|enhanced edition|deluxe edition|ultimate edition|digital deluxe|collector'?s edition|collection|trilogy|anthology|compilation|bundle|hd|remaster(?:ed)?|remake|soundtrack|artbook|wallpaper)\b/i.test(String(nm || ''));
     const dlcResults = [], vistosDlc = new Set();
     const pushDlc = (obj) => {
-      const tit = String(obj?.tituloOriginal || '').trim();
-      if (!tit || isEditionReissue(tit)) return;
+      const rawTit = String(obj?.tituloOriginal || '').trim();
+      if (!rawTit || isEditionReissue(rawTit)) return;
+      const parentName = String(obj?.juegoBase || obj?.subtitulo || '').trim();
+      const tit = (typeof formatearTituloDlcConJuego === 'function')
+        ? formatearTituloDlcConJuego(rawTit, parentName)
+        : rawTit;
       const k = tit.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w\s]/g, '').trim();
       if (!k) return;
       if (vistosDlc.has(k)) {
@@ -2074,13 +2088,13 @@ if (cat === 'Juegos') {
         if (ex) {
           if (!ex.poster && obj.poster) ex.poster = obj.poster;
           if (!ex.anio && obj.anio) ex.anio = obj.anio;
-          if (!ex.subtitulo && obj.subtitulo) { ex.subtitulo = obj.subtitulo; ex.juegoBase = obj.subtitulo; }
+          if (!ex.subtitulo && parentName) { ex.subtitulo = parentName; ex.juegoBase = parentName; }
           if (!ex.creador && obj.creador) ex.creador = obj.creador;
         }
         return;
       }
       vistosDlc.add(k);
-      dlcResults.push({ ...obj, _k: k });
+      dlcResults.push({ ...obj, tituloOriginal: tit, subtitulo: parentName || obj.subtitulo || '', juegoBase: parentName || obj.juegoBase || '', _k: k });
     };
 
     // 1. IGDB (si el usuario tiene credenciales configuradas)

@@ -1976,12 +1976,16 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
         <div class="prod-detail-section-title">${tLang('DLCs y Expansiones', 'DLCs & Expansions')}</div>
         <div class="prod-detail-albums-list">
           ${dlcs.map((dlc, idx) => {
+            const parentName = dlc.juegoBase || titulo;
+            const dlcTitleDisplay = (typeof formatearTituloDlcConJuego === 'function')
+              ? formatearTituloDlcConJuego(dlc.titulo, parentName)
+              : dlc.titulo;
             const dlcItem = {
               categoria: 'Juegos',
               subcategoria: 'DLCs',
-              titulo: dlc.titulo,
-              tituloOriginal: dlc.titulo,
-              subtitulo: dlc.juegoBase || titulo,
+              titulo: dlcTitleDisplay,
+              tituloOriginal: dlcTitleDisplay,
+              subtitulo: parentName,
               creador: dlc.creador || det?.desarrolladora || creadorInicial,
               anio: dlc.anio || '',
               poster: dlc.poster || ''
@@ -1997,15 +2001,15 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
             return `
               <div class="prod-detail-album-card" data-dlc-idx="${idx}">
                 <div class="prod-detail-album-row">
-                  <img loading="lazy" src="${esc(dlc.poster || fallbackPosterSvg)}" onerror="this.onerror=null;this.src='${fallbackPosterSvg}';" alt="${esc(dlc.titulo)}" class="prod-detail-album-cover" style="object-fit:cover;">
+                  <img loading="lazy" src="${esc(dlc.poster || fallbackPosterSvg)}" onerror="this.onerror=null;this.src='${fallbackPosterSvg}';" alt="${esc(dlcTitleDisplay)}" class="prod-detail-album-cover" style="object-fit:cover;">
                   <div class="prod-detail-album-info">
-                    <div class="prod-detail-album-title">${esc(dlc.titulo)}</div>
+                    <div class="prod-detail-album-title">${esc(dlcTitleDisplay)}</div>
                     <div class="prod-detail-album-meta">
                       ${dateLbl ? `<span>${esc(dateLbl)}</span>` : ''}
                       ${avgR ? `<span>${dateLbl ? '· ' : ''}${renderEstrellasPromedioHtml(avgR)}</span>` : ''}
                     </div>
                     <div class="prod-detail-album-btns">
-                      <button type="button" class="btn-prod-mini-log" data-dlc-log="${idx}" title="${tLang('Registrar DLC', 'Log DLC')}" aria-label="${tLang('Registrar DLC', 'Log DLC')}">
+                      <button type="button" class="btn-prod-mini-log btn-prod-mini-log-plain" data-dlc-log="${idx}" title="${tLang('Registrar DLC', 'Log DLC')}" aria-label="${tLang('Registrar DLC', 'Log DLC')}">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75"/><circle cx="12" cy="12" r="9"/></svg>
                       </button>
                     </div>
@@ -2522,13 +2526,17 @@ function abrirDetalleProductoDiscover(item, pushNav = true) {
             const idx = Number(btn.getAttribute('data-dlc-log'));
             const dlc = det.dlcs[idx];
             if (dlc && typeof abrirModalRegistroRapidoSwipe === 'function') {
+              const parentName = dlc.juegoBase || titulo;
+              const formattedDlcTitle = (typeof formatearTituloDlcConJuego === 'function')
+                ? formatearTituloDlcConJuego(dlc.titulo, parentName)
+                : dlc.titulo;
               abrirModalRegistroRapidoSwipe({
                 categoria: 'Juegos',
                 subcategoria: 'DLCs',
-                titulo: dlc.titulo,
-                tituloOriginal: dlc.titulo,
-                subtitulo: dlc.juegoBase || titulo,
-                juegoBase: dlc.juegoBase || titulo,
+                titulo: formattedDlcTitle,
+                tituloOriginal: formattedDlcTitle,
+                subtitulo: parentName,
+                juegoBase: parentName,
                 creador: dlc.creador || det.desarrolladora || creadorInicial,
                 anio: dlc.anio || '',
                 poster: dlc.poster || ''

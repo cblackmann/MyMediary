@@ -337,12 +337,12 @@ html.is-capacitor .feed-review-text {
   box-sizing: border-box;
   user-select: none;
   -webkit-user-select: none;
-  animation: readingFocusFadeIn 0.2s ease-out;
+  opacity: 0;
+  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@keyframes readingFocusFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+.reading-focus-overlay.is-visible {
+  opacity: 1;
 }
 
 .reading-focus-timer-val {
@@ -358,6 +358,8 @@ html.is-capacitor .feed-review-text {
   box-shadow: none !important;
   padding: 0 !important;
   margin: 0 !important;
+  transform-origin: center center;
+  will-change: transform, opacity;
   transition: opacity 0.22s ease;
 }
 
@@ -370,6 +372,27 @@ html.is-capacitor .feed-review-text {
   align-items: center;
   justify-content: center;
   gap: 40px;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.24s ease 0.08s, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
+}
+
+.reading-focus-overlay.is-visible .reading-focus-controls {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.reading-focus-overlay:not(.is-visible) .reading-focus-controls {
+  transition-delay: 0s;
+  transition-duration: 0.14s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reading-focus-overlay,
+  .reading-focus-timer-val,
+  .reading-focus-controls {
+    transition: none !important;
+  }
 }
 
 .reading-focus-btn {
@@ -411,5 +434,45 @@ html.is-capacitor .feed-review-text {
 .reading-focus-btn-stop:hover {
   color: #f87171;
 }
+
+/* Píldora discreta de versión junto a Mediary en el header */
+.header-logo-prominent {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+}
+
+.header-version-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 999px;
+  color: var(--muted);
+  -webkit-text-fill-color: var(--muted);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
+  transform: translateY(-2px);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 390px) {
+  .header-logo-prominent {
+    gap: 4px;
+  }
+  .header-version-pill {
+    font-size: 0.56rem;
+    padding: 2px 5px;
+    transform: translateY(-1px);
+  }
+}
+
 
 
