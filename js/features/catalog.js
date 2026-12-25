@@ -4937,6 +4937,21 @@ function abrirModalTerminarObra(id) {
     const comEl = document.getElementById('terminar-comentario');
     if (comEl) comEl.value = (reg.comentario && reg.comentario !== '—') ? reg.comentario : '';
 
+    const esJuego = reg.categoria === 'Juegos';
+    const grupoHorasJuego = document.getElementById('terminar-grupo-horas-juego');
+    const inpHorasJuego = document.getElementById('terminar-horas-juego');
+    if (grupoHorasJuego && inpHorasJuego) {
+      if (esJuego) {
+        grupoHorasJuego.style.display = 'block';
+        const rawH = String(reg.horas || '').replace(/\s*(?:hrs?|horas?|hours?|h)\s*$/i, '').replace(',', '.').trim();
+        const parsedH = parseFloat(rawH);
+        inpHorasJuego.value = (rawH && !isNaN(parsedH) && parsedH > 0) ? String(parsedH) : '';
+      } else {
+        grupoHorasJuego.style.display = 'none';
+        inpHorasJuego.value = '';
+      }
+    }
+
     const esSerie = (reg.categoria === 'Series' && (reg.subcategoria === 'Temporadas' || String(reg.subcategoria || '').includes('Temporada')));
     const grupoSerieUnica = document.getElementById('terminar-grupo-serie-unica');
     const chkSerieUnica = document.getElementById('chk-terminar-serie-unica');
@@ -4978,7 +4993,8 @@ function abrirModalTerminarObra(id) {
 
     modalEl.style.display = 'flex';
     setTimeout(() => {
-      if (comEl) comEl.focus();
+      if (esJuego && inpHorasJuego) inpHorasJuego.focus();
+      else if (comEl) comEl.focus();
     }, 120);
   } catch (err) {
     console.error('Error al abrir modal terminar obra:', err);
@@ -5063,6 +5079,15 @@ function confirmarTerminarObra() {
   const esSerieUnicaTerminar = (reg.categoria === 'Series' && (reg.subcategoria === 'Temporadas' || String(reg.subcategoria || '').includes('Temporada')) && !!document.getElementById('chk-terminar-serie-unica')?.checked);
   const minsAcumLectura = (reg.categoria === 'Lecturas' && typeof obtenerTiempoAcumuladoObra === 'function') ? obtenerTiempoAcumuladoObra(reg.id) : 0;
   const fmtTiempoLecturaGuardar = (minsAcumLectura > 0 && typeof formatearMinutosLecturaTotal === 'function') ? formatearMinutosLecturaTotal(minsAcumLectura) : '';
+  const esJuegoTerminar = reg.categoria === 'Juegos';
+  let horasJuegoGuardar = '';
+  if (esJuegoTerminar) {
+    const rawHorasInp = String(document.getElementById('terminar-horas-juego')?.value || '').replace(',', '.').trim();
+    const numHorasInp = parseFloat(rawHorasInp);
+    if (rawHorasInp && !isNaN(numHorasInp) && numHorasInp > 0) {
+      horasJuegoGuardar = `${numHorasInp} hrs`;
+    }
+  }
   const payloadTerminar = {
     fechaFin: fFinVal,
     calificacion: califVal,
@@ -5073,6 +5098,8 @@ function confirmarTerminarObra() {
   };
   if (fmtTiempoLecturaGuardar) {
     payloadTerminar.horas = fmtTiempoLecturaGuardar;
+  } else if (horasJuegoGuardar) {
+    payloadTerminar.horas = horasJuegoGuardar;
   }
 
   google.script.run.withSuccessHandler(res => {
@@ -5088,6 +5115,8 @@ function confirmarTerminarObra() {
       reg.comentario = comVal;
       if (fmtTiempoLecturaGuardar) {
         reg.horas = fmtTiempoLecturaGuardar;
+      } else if (horasJuegoGuardar) {
+        reg.horas = horasJuegoGuardar;
       }
 
       const extraLectTxt = fmtTiempoLecturaGuardar

@@ -745,6 +745,7 @@ window.MEDIARY_I18N_EN = {
   "ph_manual_year": "e.g. 2024 or 2011-2019",
   "modal_edit_default_title": "Edit",
   "ph_finish_comment": "What did you think? Share your impressions...",
+  "ph_finish_hours": "e.g. 25.5",
   "ph_complete_series_comment": "What did you think of the series as a whole?",
   "friend_close_profile_title": "Close profile",
   "friend_default_nick": "Friend",
