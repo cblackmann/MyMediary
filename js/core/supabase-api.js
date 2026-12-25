@@ -1216,7 +1216,12 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
           res.ratingSource = 'TMDB / 10';
         }
         res.estreno = fmtFecha_(det?.release_date || m.release_date) || noReg;
-        res.sinopsis = det?.overview || m.overview || res.sinopsis;
+        let movieOverview = det?.overview || m.overview || '';
+        if (!movieOverview && tmdbLang !== 'en-US') {
+          const enDet = await getJson_(`https://api.themoviedb.org/3/movie/${m.id}?api_key=${TMDB_K}&language=en-US`).catch(() => null);
+          movieOverview = enDet?.overview || '';
+        }
+        res.sinopsis = movieOverview || res.sinopsis;
         if (det?.runtime) res.duracionHoras = (det.runtime / 60).toFixed(1);
         if (creds) {
           const dirs = (creds.crew || []).filter(x => x.job === 'Director').map(x => x.name);
@@ -1281,6 +1286,7 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
             res.ratingSource = 'TMDB / 10';
           }
           if (!res.genero && tmdbDet?.genres?.length) res.genero = tmdbDet.genres.map(g => g.name).slice(0, 4).join(', ');
+          if ((!res.sinopsis || res.sinopsis === sinSinopsis) && tmdbDet?.overview) res.sinopsis = tmdbDet.overview;
           if (res.showrunner === noEsp && tmdbDet?.created_by?.length) {
             res.showrunner = tmdbDet.created_by.map(x => x.name).join(', ');
           }
@@ -1343,6 +1349,7 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
       if (mbRgDet?.rating?.value) {
         res.rating5 = Number(mbRgDet.rating.value);
         res.rating = res.rating5.toFixed(1);
+        res.ratingSource = 'MusicBrainz';
       }
       res.backdrop = dzDet?.artist?.picture_xl || dzDet?.artist?.picture_big || dzDet?.artist?.picture_medium || '';
       if (!res.backdrop && res.artista && res.artista !== tLang('Artista desconocido', 'Unknown artist')) {
@@ -1367,6 +1374,7 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
         if (mbRel?.rating?.value) {
           res.rating5 = Number(mbRel.rating.value);
           res.rating = res.rating5.toFixed(1);
+          res.ratingSource = 'MusicBrainz';
         }
         const rels = (mbRel?.relations || []).filter(r => r.type === 'member of band' && r.artist);
         const memberMap = new Map();
@@ -1747,9 +1755,11 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
       res.genero = steamGenres || igdbGenres || rawgGenres || (isDlcItem ? tLang('DLC / Expansión', 'DLC / Expansion') : tLang('Videojuego', 'Video Game'));
 
       // 7. Sinopsis
-      const steamSin = steamDet?.short_description || (steamDet?.detailed_description ? steamDet.detailed_description.replace(/<[^>]*>?/gm, '').substring(0, 360) + '...' : null);
+      const _steamPlain = steamDet?.detailed_description ? steamDet.detailed_description.replace(/<[^>]*>?/gm, '').trim() : '';
+      const steamSin = steamDet?.short_description || (_steamPlain ? (_steamPlain.length > 360 ? _steamPlain.substring(0, 360) + '...' : _steamPlain) : null);
       const igdbSin = igdbGame?.summary || igdbGame?.storyline;
-      const rawgSin = rawgDet?.description_raw ? rawgDet.description_raw.substring(0, 360) + '...' : null;
+      const _rawgPlain = rawgDet?.description_raw ? rawgDet.description_raw.trim() : '';
+      const rawgSin = _rawgPlain ? (_rawgPlain.length > 360 ? _rawgPlain.substring(0, 360) + '...' : _rawgPlain) : null;
       const dlcFallbackSin = (isDlcItem && extraOpts?.sinopsis) ? extraOpts.sinopsis : (isDlcItem && expectedParent ? `${tLang('DLC / Expansión de', 'DLC / Expansion for')} ${expectedParent}` : null);
       res.sinopsis = steamSin || igdbSin || rawgSin || dlcFallbackSin || res.sinopsis;
 
@@ -1905,10 +1915,28 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
       res.escritor = b.authors?.join(', ') || d?.author_name?.slice(0, 2).join(', ') || creador || tLang('Autor desconocido', 'Unknown author');
       res.editorial = b.publisher || d?.publisher?.[0] || noEspF;
       if (b.pageCount) res.paginas = String(b.pageCount);
+      else if (d?.number_of_pages_median) res.paginas = String(d.number_of_pages_median);
       res.genero = b.categories?.join(', ') || (d?.subject ? d.subject.slice(0, 3).join(', ') : tLang('Literatura', 'Literature'));
-      res.sinopsis = b.description ? b.description.substring(0, 380) + '...' : res.sinopsis;
-      const bRate = b.averageRating || d?.ratings_average;
-      if (bRate) { res.rating5 = Number(bRate); res.rating = res.rating5.toFixed(1); res.ratingSource = 'Google Books'; }
+      const _gbDescPlain = b.description ? String(b.description).replace(/<[^>]*>?/gm, '').trim() : '';
+      if (_gbDescPlain) {
+        res.sinopsis = _gbDescPlain.length > 380 ? _gbDescPlain.substring(0, 380) + '...' : _gbDescPlain;
+      } else if (d?.key) {
+        const olWork = await getJson_(`https://openlibrary.org${d.key}.json`).catch(() => null);
+        const rawOlDesc = typeof olWork?.description === 'string' ? olWork.description : (olWork?.description?.value || '');
+        const cleanOlDesc = String(rawOlDesc || '').replace(/<[^>]*>?/gm, '').replace(/\r?\n{2,}/g, ' ').trim();
+        if (cleanOlDesc) {
+          res.sinopsis = cleanOlDesc.length > 380 ? cleanOlDesc.substring(0, 380) + '...' : cleanOlDesc;
+        }
+      }
+      if (b.averageRating) {
+        res.rating5 = Number(b.averageRating);
+        res.rating = res.rating5.toFixed(1);
+        res.ratingSource = 'Google Books';
+      } else if (d?.ratings_average) {
+        res.rating5 = Number(d.ratings_average);
+        res.rating = res.rating5.toFixed(1);
+        res.ratingSource = 'OpenLibrary';
+      }
     } else if (tipoFicha === 'comics') {
       const [cvRes, mvRes, olDoc, gbItem] = await Promise.all([
         COMICVINE_K ? getJson_(`https://comicvine.gamespot.com/api/search/?api_key=${COMICVINE_K}&resources=volume,issue&query=${q}&limit=5`).catch(() => null) : Promise.resolve(null),
@@ -1916,7 +1944,7 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
         getJson_(`https://openlibrary.org/search.json?title=${q}&limit=5`).catch(() => null),
         getJson_(`https://www.googleapis.com/books/v1/volumes?q=${q}+comic&maxResults=5`).catch(() => null)
       ]);
-      const cv = _pickBestMatch(cvRes?.results || [], x => x.name, x => x.publisher?.name, x => x.start_year || x.cover_date);
+      const cv = _pickBestMatch(cvRes?.results || [], x => [x.name, x.volume?.name], x => x.publisher?.name, x => x.start_year || x.cover_date);
       const mv = _pickBestMatch(mvRes?.data?.results || [], x => x.title, null, x => (x.dates || []).find(dt => dt.type === 'onsaleDate')?.date);
       const d = _pickBestMatch(olDoc?.docs || [], x => x.title, x => (x.author_name || []).join(' '), x => x.first_publish_year);
       const gbPickC = _pickBestMatch(gbItem?.items || [], x => x.volumeInfo?.title, x => (x.volumeInfo?.authors || []).join(' '), x => x.volumeInfo?.publishedDate);
@@ -1936,8 +1964,14 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
         if (cv.publisher?.name) res.editorial = cv.publisher.name;
         const dateStr = cv.cover_date || (cv.start_year ? String(cv.start_year) : '');
         if (dateStr) res.fechaSalida = fmtFecha_(dateStr);
-        if (cv.deck || cv.description) res.sinopsis = cv.deck || cv.description.replace(/<[^>]*>?/gm, '').trim();
-        if (cv.image?.medium_url || cv.image?.original_url) res.poster = cv.image.medium_url || cv.image.original_url;
+        if (Array.isArray(cv.person_credits) && cv.person_credits.length) {
+          const cvWriters = cv.person_credits.filter(p => /writer|script|story|plotter/i.test(p.role || '')).map(p => p.name).filter(Boolean);
+          const cvArtists = cv.person_credits.filter(p => /penciler|penciller|artist|illustrator|inker|cover/i.test(p.role || '')).map(p => p.name).filter(Boolean);
+          if (cvWriters.length) res.escritores = Array.from(new Set(cvWriters)).slice(0, 4).join(', ');
+          if (cvArtists.length) res.dibujantes = Array.from(new Set(cvArtists)).slice(0, 4).join(', ');
+        }
+        if (cv.deck || cv.description) res.sinopsis = (cv.deck || cv.description).replace(/<[^>]*>?/gm, '').trim();
+        if (cv.image?.medium_url || cv.image?.original_url) res.poster = String(cv.image.medium_url || cv.image.original_url).replace('http://', 'https://');
       }
 
       if (res.poster.includes('data:image') || !res.poster) {
@@ -1957,15 +1991,24 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
         }
       }
       if (!res.sinopsis || res.sinopsis === sinSinopsis) {
-        res.sinopsis = b.description || (d?.subject ? d.subject.slice(0, 4).join(', ') : tLang('Cómic / Novela gráfica.', 'Comic / Graphic novel.'));
+        res.sinopsis = b.description ? String(b.description).replace(/<[^>]*>?/gm, '').trim() : (d?.subject ? d.subject.slice(0, 4).join(', ') : tLang('Cómic / Novela gráfica.', 'Comic / Graphic novel.'));
       }
-      const cRate = b.averageRating || d?.ratings_average;
-      if (cRate) { res.rating5 = Number(cRate); res.rating = res.rating5.toFixed(1); }
+      if (b.averageRating) {
+        res.rating5 = Number(b.averageRating);
+        res.rating = res.rating5.toFixed(1);
+        res.ratingSource = 'Google Books';
+      } else if (d?.ratings_average) {
+        res.rating5 = Number(d.ratings_average);
+        res.rating = res.rating5.toFixed(1);
+        res.ratingSource = 'OpenLibrary';
+      }
     } else if (tipoFicha === 'manga') {
       const kRes = await getJson_(`https://kitsu.io/api/edge/manga?filter[text]=${q}&include=genres,categories,staff.person&page[limit]=5`);
       const mItem = _pickBestMatch(kRes?.data || [], x => [x.attributes?.canonicalTitle, x.attributes?.titles?.en, x.attributes?.titles?.en_jp], null, x => x.attributes?.startDate);
       const a = mItem?.attributes || {};
       let mangakas = [];
+      const genreIds = new Set((mItem?.relationships?.genres?.data || []).map(x => String(x.id)));
+      const catIds = new Set((mItem?.relationships?.categories?.data || []).map(x => String(x.id)));
       if (kRes?.included?.length) {
         const peopleMap = new Map();
         const mediaStaffMap = new Map();
@@ -1991,7 +2034,11 @@ return ''; }, async obtenerDetalleTecnicoModal(titulo, creador, cat, sub, anio =
       res.fechaSalida = a.startDate ? fmtFecha_(a.startDate) : noReg;
       const crValM = (typeof esCreadorValido === 'function' ? esCreadorValido(creador, 'Lecturas', 'Mangas') : creador) ? creador : '';
       res.mangaka = mangakas.length ? mangakas.join(', ') : (crValM || noEsp);
-      const genres = (kRes?.included || []).filter(x => x.type === 'genres' || x.type === 'categories').map(x => x.attributes?.title || x.attributes?.name).slice(0, 4).join(', ');
+      const matchedGenres = (kRes?.included || [])
+        .filter(x => (x.type === 'genres' && genreIds.has(String(x.id))) || (x.type === 'categories' && catIds.has(String(x.id))))
+        .map(x => x.attributes?.title || x.attributes?.name)
+        .filter(Boolean);
+      const genres = Array.from(new Set(matchedGenres)).slice(0, 4).join(', ');
       res.genero = genres || 'Manga, Shonen / Seinen';
       res.sinopsis = a.synopsis || res.sinopsis;
     }
@@ -2061,7 +2108,11 @@ if (cat === 'Series' || (cat === 'Documentales' && (subLow.includes('serie') || 
     tvGenreId ? raceTimeout(getJson_(`https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_K}&with_genres=${tvGenreId}&sort_by=popularity.desc&language=${tmdbLang}`), 1300) : Promise.resolve(null)
   ]);
 
-  const list = [...(tvMazeRes || [])].sort((a, b) => (b.show?.weight || 0) - (a.show?.weight || 0)).slice(0, 6);
+  const list = [...(tvMazeRes || [])].sort((a, b) => {
+    const scoreA = (Number(a.score || 0) * 100) + Number(a.show?.weight || 0) * 0.25;
+    const scoreB = (Number(b.score || 0) * 100) + Number(b.show?.weight || 0) * 0.25;
+    return scoreB - scoreA;
+  }).slice(0, 6);
   const tvMazeMapped = await Promise.all(list.map(async it => {
     const s = it.show;
     let crew = null, sList = null;
