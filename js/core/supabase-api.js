@@ -206,10 +206,35 @@ const prevDias = Array.isArray(actualPrefs.rachas?.diasLectura) ? actualPrefs.ra
 const inDias = Array.isArray(datos.diasLectura) ? datos.diasLectura : (Array.isArray(inPrefs.rachas?.diasLectura) ? inPrefs.rachas.diasLectura : []);
 const prevTiempos = (actualPrefs.rachas?.tiemposLectura && typeof actualPrefs.rachas.tiemposLectura === 'object') ? actualPrefs.rachas.tiemposLectura : ((actualPrefs.tiemposLectura && typeof actualPrefs.tiemposLectura === 'object') ? actualPrefs.tiemposLectura : {});
 const inTiempos = (datos.tiemposLectura && typeof datos.tiemposLectura === 'object') ? datos.tiemposLectura : ((inPrefs.rachas?.tiemposLectura && typeof inPrefs.rachas.tiemposLectura === 'object') ? inPrefs.rachas.tiemposLectura : {});
+const prevTiempoPorObra = (actualPrefs.rachas?.tiempoPorObra && typeof actualPrefs.rachas.tiempoPorObra === 'object') ? actualPrefs.rachas.tiempoPorObra : {};
+const inTiempoPorObra = (inPrefs.rachas?.tiempoPorObra && typeof inPrefs.rachas.tiempoPorObra === 'object') ? inPrefs.rachas.tiempoPorObra : {};
+const mergeTiempoPorObra_ = (a, b) => {
+  const out = {};
+  const add = (src) => {
+    if (!src || typeof src !== 'object') return;
+    Object.keys(src).forEach(id => {
+      const it = src[id];
+      if (!it || typeof it !== 'object') return;
+      const prev = out[id] || { totalMinutos: 0, sesionesPorDia: {} };
+      const ses = Object.assign({}, prev.sesionesPorDia || {});
+      if (it.sesionesPorDia && typeof it.sesionesPorDia === 'object') {
+        Object.keys(it.sesionesPorDia).forEach(f => {
+          const v = Number(it.sesionesPorDia[f]) || 0;
+          if (v > (Number(ses[f]) || 0)) ses[f] = v;
+        });
+      }
+      const sum = Object.values(ses).reduce((acc, v) => acc + (Number(v) || 0), 0);
+      out[id] = { sesionesPorDia: ses, totalMinutos: Math.max(Number(prev.totalMinutos) || 0, Number(it.totalMinutos) || 0, sum) };
+    });
+  };
+  add(a); add(b);
+  return out;
+};
 if (datos.diasLectura !== undefined || datos.tiemposLectura !== undefined || inPrefs.rachas) {
   const finalDias = Array.isArray(datos.diasLectura) ? datos.diasLectura : (Array.isArray(inPrefs.rachas?.diasLectura) ? inPrefs.rachas.diasLectura : prevDias);
   const finalTiempos = (datos.tiemposLectura && typeof datos.tiemposLectura === 'object') ? datos.tiemposLectura : ((inPrefs.rachas?.tiemposLectura && typeof inPrefs.rachas.tiemposLectura === 'object') ? inPrefs.rachas.tiemposLectura : prevTiempos);
-  prefsObj.rachas = { diasLectura: finalDias, tiemposLectura: finalTiempos, updatedAt: Date.now() };
+  const finalTiempoPorObra = mergeTiempoPorObra_(prevTiempoPorObra, inTiempoPorObra);
+  prefsObj.rachas = { diasLectura: finalDias, tiemposLectura: finalTiempos, tiempoPorObra: finalTiempoPorObra, updatedAt: Date.now() };
 }
 const payload = { user_email: email,
 nickname: datos.nickname !== undefined ? String(datos.nickname) : (actual.nickname || email.split('@')[0]), bio: datos.bio !== undefined ? String(datos.bio) : (actual.bio || 'Coleccionando historias en Mediary'),

@@ -4973,21 +4973,24 @@ function abrirModalTerminarObra(id) {
       }
     }
 
-    const subEl = document.getElementById('modal-terminar-subtitle');
-    if (subEl) {
-      const baseSub = l === 'en' ? 'Log your completion date, rating, and final thoughts.' : 'Registra tu fecha de término, calificación y comentario final.';
+    const lectBox = document.getElementById('terminar-lectura-tiempo-box');
+    const lectVal = document.getElementById('terminar-lectura-tiempo-val');
+    const lectLbl = document.getElementById('lbl-terminar-tiempo-lectura');
+    if (lectLbl) lectLbl.textContent = l === 'en' ? 'Reading Time' : 'Tiempo de Lectura';
+    if (lectBox && lectVal) {
       const minsAcum = (reg.categoria === 'Lecturas' && typeof obtenerTiempoAcumuladoObra === 'function') ? obtenerTiempoAcumuladoObra(reg.id) : 0;
       if (minsAcum > 0 && typeof formatearMinutosLecturaTotal === 'function') {
-        const fmt = formatearMinutosLecturaTotal(minsAcum);
-        subEl.innerHTML = `${baseSub}<br><span style="color:#10b981; font-weight:700;">${l === 'en' ? `Total reading time tracked: ${fmt}` : `Tiempo total de lectura acumulado: ${fmt}`}</span>`;
+        lectVal.textContent = formatearMinutosLecturaTotal(minsAcum);
+        lectBox.style.display = 'flex';
       } else {
-        subEl.textContent = baseSub;
+        lectVal.textContent = '';
+        lectBox.style.display = 'none';
       }
     }
 
     const btnConfirm = document.getElementById('btn-guardar-terminar-obra');
     if (btnConfirm) {
-      btnConfirm.innerHTML = l === 'en' ? '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg> Save & Finish!' : '<svg style="width:16px;height:16px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg> ¡Guardar y Finalizar!';
+      btnConfirm.textContent = l === 'en' ? 'Save & Finish' : 'Guardar y finalizar';
       btnConfirm.disabled = false;
     }
 

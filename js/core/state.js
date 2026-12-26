@@ -449,9 +449,13 @@ function empaquetarPreferenciasYAppsEnPerfil_(opciones = {}) {
   // 4. Empaquetar rachas (incluyendo racha manual de lectura y mapa de tiempos registrados)
   const listaDiasLectura = typeof obtenerListaDiasLectura === 'function' ? obtenerListaDiasLectura() : [];
   const mapaTiemposLectura = typeof obtenerMapaTiemposLectura === 'function' ? obtenerMapaTiemposLectura() : {};
+  const mapaTiempoPorObra = (typeof obtenerMapaTiempoPorObra === 'function')
+    ? obtenerMapaTiempoPorObra()
+    : ((perfilUsuario?.preferencias?.rachas?.tiempoPorObra && typeof perfilUsuario.preferencias.rachas.tiempoPorObra === 'object') ? perfilUsuario.preferencias.rachas.tiempoPorObra : {});
   const rachasData = {
     diasLectura: Array.isArray(listaDiasLectura) ? listaDiasLectura : [],
     tiemposLectura: (typeof mapaTiemposLectura === 'object' && mapaTiemposLectura !== null) ? mapaTiemposLectura : {},
+    tiempoPorObra: (typeof mapaTiempoPorObra === 'object' && mapaTiempoPorObra !== null) ? mapaTiempoPorObra : {},
     updatedAt: ahora
   };
   perfilUsuario.preferencias.rachas = rachasData;
@@ -814,18 +818,46 @@ function restaurarPreferenciasYAppsDesdeNube(prefs, opciones = {}) {
 
   const localesDias = (!esInicioSesionNuevo && typeof obtenerListaDiasLectura === 'function') ? obtenerListaDiasLectura() : [];
   const localesTiempos = (!esInicioSesionNuevo && typeof obtenerMapaTiemposLectura === 'function') ? obtenerMapaTiemposLectura() : {};
+  const cloudTiempoPorObra = (rachasCloud && typeof rachasCloud.tiempoPorObra === 'object' && rachasCloud.tiempoPorObra !== null) ? rachasCloud.tiempoPorObra : {};
+  const localTiempoPorObra = (!esInicioSesionNuevo && typeof obtenerMapaTiempoPorObra === 'function') ? obtenerMapaTiempoPorObra() : {};
+  const tiempoPorObraCombinado = {};
+  const _addTiempoObra = (src) => {
+    if (!src || typeof src !== 'object') return;
+    Object.keys(src).forEach(id => {
+      const it = src[id];
+      if (!it || typeof it !== 'object') return;
+      const idStr = String(id);
+      const prev = tiempoPorObraCombinado[idStr] || { totalMinutos: 0, sesionesPorDia: {} };
+      const ses = Object.assign({}, prev.sesionesPorDia || {});
+      if (it.sesionesPorDia && typeof it.sesionesPorDia === 'object') {
+        Object.keys(it.sesionesPorDia).forEach(f => {
+          const v = Number(it.sesionesPorDia[f]) || 0;
+          if (v > (Number(ses[f]) || 0)) ses[f] = v;
+        });
+      }
+      const sum = Object.values(ses).reduce((acc, v) => acc + (Number(v) || 0), 0);
+      tiempoPorObraCombinado[idStr] = {
+        sesionesPorDia: ses,
+        totalMinutos: Math.max(Number(prev.totalMinutos) || 0, Number(it.totalMinutos) || 0, sum)
+      };
+    });
+  };
+  _addTiempoObra(localTiempoPorObra);
+  _addTiempoObra(cloudTiempoPorObra);
 
   const diasCombinados = Array.from(new Set([...localesDias, ...cloudDias])).filter(Boolean).sort();
   const tiemposCombinados = Object.assign({}, localesTiempos, cloudTiempos);
 
   const claveDias = 'mediary_dias_lectura_' + (estado.userEmail || 'default');
   const claveTiempos = 'mediary_tiempos_lectura_' + (estado.userEmail || 'default');
+  const claveTiempoPorObra = 'mediary_lectura_tiempo_por_obra_' + (estado.userEmail || 'default');
 
   try {
     localStorage.setItem(claveDias, JSON.stringify(diasCombinados));
     localStorage.setItem('mediary_dias_lectura_default', JSON.stringify(diasCombinados));
     localStorage.setItem(claveTiempos, JSON.stringify(tiemposCombinados));
     localStorage.setItem('mediary_tiempos_lectura_default', JSON.stringify(tiemposCombinados));
+    localStorage.setItem(claveTiempoPorObra, JSON.stringify(tiempoPorObraCombinado));
   } catch(e) {}
 
   if (perfilUsuario) {
@@ -835,6 +867,7 @@ function restaurarPreferenciasYAppsDesdeNube(prefs, opciones = {}) {
     if (!perfilUsuario.preferencias.rachas) perfilUsuario.preferencias.rachas = {};
     perfilUsuario.preferencias.rachas.diasLectura = diasCombinados;
     perfilUsuario.preferencias.rachas.tiemposLectura = tiemposCombinados;
+    perfilUsuario.preferencias.rachas.tiempoPorObra = tiempoPorObraCombinado;
   }
 
   if (typeof renderizarRachasActualesInicio === 'function') renderizarRachasActualesInicio();
