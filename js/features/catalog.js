@@ -4191,10 +4191,6 @@ function abrirModalSerieCompleta(base, fI, fF, esRw, promCalif = 0, countTemps =
   document.getElementById('rating-label-completa').textContent = `${calificacionSerieCompleta.toFixed(1)} / 5`;
   document.getElementById('btn-confirmar-serie-completa').onclick = guardarSerieCompletaDetectada;
   document.getElementById('modal-serie-completa').style.display = 'flex';
-  setTimeout(() => {
-    const comEl = document.getElementById('comentario-serie-completa');
-    if (comEl) comEl.focus();
-  }, 100);
 }
 function renderEstrellasSerieCompleta(val) {
   const num = typeof val === 'number' ? val : (parseFloat(String(val || '').replace(',', '.')) || 0);
@@ -4995,10 +4991,6 @@ function abrirModalTerminarObra(id) {
     }
 
     modalEl.style.display = 'flex';
-    setTimeout(() => {
-      if (esJuego && inpHorasJuego) inpHorasJuego.focus();
-      else if (comEl) comEl.focus();
-    }, 120);
   } catch (err) {
     console.error('Error al abrir modal terminar obra:', err);
   }

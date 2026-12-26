@@ -688,4 +688,152 @@ html.is-capacitor .feed-review-text {
   color: var(--success, #10b981) !important;
 }
 
+/* Selector de fecha (#modal-calendario-mediary) — flat, sin tarjetas de días ni botón Hoy */
+#modal-calendario-mediary .cal-modal-card {
+  gap: 14px;
+}
+
+#modal-calendario-mediary .btn-cal-hoy {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 6px !important;
+  height: auto !important;
+  padding: 5px 8px !important;
+  gap: 4px !important;
+  color: var(--accent) !important;
+  font-size: 0.84rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em;
+  transform: none !important;
+}
+
+#modal-calendario-mediary .btn-cal-hoy:hover,
+#modal-calendario-mediary .btn-cal-hoy:active {
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+  opacity: 0.7;
+}
+
+#modal-calendario-mediary .cal-days-grid {
+  display: grid !important;
+  grid-template-columns: repeat(7, 1fr) !important;
+  gap: 0 !important;
+  border-top: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+}
+
+#modal-calendario-mediary .cal-day-cell {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 38%, transparent) !important;
+  border-right: 1px solid color-mix(in srgb, var(--border) 38%, transparent) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  min-height: 42px !important;
+  height: 42px !important;
+  padding: 0 !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 0.88rem !important;
+  font-weight: 500 !important;
+  color: var(--text) !important;
+  position: relative !important;
+  z-index: 0;
+}
+
+#modal-calendario-mediary .cal-day-cell:nth-child(7n) {
+  border-right: none !important;
+}
+
+#modal-calendario-mediary .cal-day-cell.is-empty {
+  opacity: 1 !important;
+  color: transparent !important;
+  pointer-events: none !important;
+  background: transparent !important;
+}
+
+#modal-calendario-mediary .cal-day-cell:hover:not(.is-empty):not(.is-selected) {
+  background: transparent !important;
+  border-color: color-mix(in srgb, var(--border) 38%, transparent) !important;
+}
+
+#modal-calendario-mediary .cal-day-cell.is-today:not(.is-selected) {
+  color: var(--accent) !important;
+  font-weight: 700 !important;
+}
+
+#modal-calendario-mediary .cal-day-cell.is-today:not(.is-selected)::after {
+  content: '';
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+#modal-calendario-mediary .cal-day-cell.is-selected {
+  background: transparent !important;
+  color: var(--accent-contrast, #ffffff) !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+  isolation: isolate;
+}
+
+#modal-calendario-mediary .cal-day-cell.is-selected::before {
+  content: '';
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent);
+  z-index: -1;
+}
+
+#modal-calendario-mediary .cal-months-grid,
+#modal-calendario-mediary .cal-years-grid {
+  gap: 0 !important;
+  border-top: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+}
+
+#modal-calendario-mediary .cal-month-cell,
+#modal-calendario-mediary .cal-year-cell {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 38%, transparent) !important;
+  border-right: 1px solid color-mix(in srgb, var(--border) 38%, transparent) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  position: relative !important;
+  isolation: isolate;
+}
+
+#modal-calendario-mediary .cal-month-cell:nth-child(3n),
+#modal-calendario-mediary .cal-year-cell:nth-child(3n) {
+  border-right: none !important;
+}
+
+#modal-calendario-mediary .cal-month-cell.is-selected,
+#modal-calendario-mediary .cal-year-cell.is-selected {
+  background: transparent !important;
+  color: var(--accent-contrast, #ffffff) !important;
+  font-weight: 700 !important;
+}
+
+#modal-calendario-mediary .cal-month-cell.is-selected::before,
+#modal-calendario-mediary .cal-year-cell.is-selected::before {
+  content: '';
+  position: absolute;
+  inset: 6px 10px;
+  border-radius: 999px;
+  background: var(--accent);
+  z-index: -1;
+}
+
+
 
