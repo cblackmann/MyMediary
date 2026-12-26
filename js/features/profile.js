@@ -1207,30 +1207,33 @@ function renderizarResultadosBusquedaPersonaje(items, query) {
  if (!resBox) return;
  if (!items || !items.length) {
  resBox.innerHTML = `
- <div style="text-align:center; padding:28px 14px; color:var(--muted); font-size:0.86rem; grid-column:1/-1;">
- ${tLang(`No se encontró ningún personaje específico para "<strong>${query}</strong>".`, `No specific character found for "<strong>${query}</strong>".`)}<br>
- <span style="font-size:0.78rem; opacity:0.8; display:inline-block; margin-top:6px;">
- ${tLang('¿No está en la lista? ¡Agrégalo tú mismo en la pestaña <strong>"Crear a mi gusto"</strong> con su foto y universo!', 'Not on the list? Add them yourself in the <strong>"Custom"</strong> tab with their photo and universe!')}
- </span>
+ <div style="text-align:center; padding:26px 12px; color:var(--muted); font-size:0.86rem;">
+ ${tLang(`Sin resultados para "<strong>${query}</strong>".`, `No results for "<strong>${query}</strong>".`)}
+ <div style="margin-top:8px;">
+ <button type="button" class="char-flat-filter-btn active" onclick="cambiarTabSelectorPersonaje('manual')">${tLang('Crear manualmente →', 'Create manually →')}</button>
+ </div>
  </div>
  `;
  return;
  }
+
+ const fallbackAvatarSvg = '<svg style="width:20px;height:20px;opacity:0.45;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></svg>';
+ const chevronSvg = '<svg class="char-flat-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
 
  resBox.innerHTML = items.map((c, idx) => {
  const esImg = c.imagen && (c.imagen.startsWith('http') || c.imagen.startsWith('data:'));
  const charNom = getLang_() === 'en' ? (c.nombreEn || c.nombre) : c.nombre;
  const charObra = getLang_() === 'en' ? (c.obraEn || c.obra) : c.obra;
  return `
- <div class="char-result-card" onclick="seleccionarPersonajePorIndice(${idx})">
- <div class="char-result-avatar">
- ${esImg ? `<img src="${c.imagen}" alt="${charNom}" loading="lazy" onerror="this.onerror=null;this.parentElement.innerHTML='';">` : `<span></span>`}
+ <div class="char-flat-row" onclick="seleccionarPersonajePorIndice(${idx})">
+ <div class="char-flat-avatar">
+ ${esImg ? `<img src="${c.imagen}" alt="${charNom}" loading="lazy" onerror="this.onerror=null;this.parentElement.innerHTML='${fallbackAvatarSvg.replace(/'/g, "\\'")}';">` : fallbackAvatarSvg}
  </div>
- <div class="char-result-info">
- <strong class="char-result-name">${charNom}</strong>
- <span class="char-result-origin">${charObra}</span>
+ <div class="char-flat-row-meta">
+ <strong class="char-flat-row-name">${charNom}</strong>
+ <span class="char-flat-row-sub">${charObra}</span>
  </div>
- <button type="button" class="btn-select-char-pill">${tLang('Elegir', 'Choose')}</button>
+ ${chevronSvg}
  </div>
  `;
  }).join('');
@@ -1277,13 +1280,15 @@ function actualizarPreviewPersonajeManual() {
  const prevBox = document.getElementById('preview-char-avatar-box');
  const prevQuote = document.getElementById('preview-char-quote');
 
- if (prevName) prevName.textContent = nom || tLang('Nombre del Personaje', 'Character Name');
- if (prevWork) prevWork.textContent = obra || tLang('Obra o Franquicia', 'Work or Franchise');
+ const fallbackSvg = '<svg style="width:22px;height:22px;opacity:0.45;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></svg>';
+
+ if (prevName) prevName.textContent = nom || tLang('Nombre', 'Name');
+ if (prevWork) prevWork.textContent = obra || tLang('Obra o franquicia', 'Work or franchise');
  if (prevBox) {
  if (img && (img.startsWith('http') || img.startsWith('data:'))) {
- prevBox.innerHTML = `<img loading="lazy" decoding="async" src="${img}" style="width:100%;height:100%;object-fit:cover;" onerror="this.onerror=null;this.parentElement.innerHTML='';">`;
+ prevBox.innerHTML = `<img loading="lazy" decoding="async" src="${img}" style="width:100%;height:100%;object-fit:cover;" onerror="this.onerror=null;this.parentElement.innerHTML='${fallbackSvg.replace(/'/g, "\\'")}';">`;
  } else {
- prevBox.innerHTML = img || '';
+ prevBox.innerHTML = img || fallbackSvg;
  }
  }
  if (prevQuote) {
@@ -1330,19 +1335,18 @@ function filtrarMisObrasParaPersonaje(filtro) {
  }
 
  const l = getLang_();
+ const chevronSvg = '<svg class="char-flat-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
  box.innerHTML = regs.slice(0, 30).map(r => {
  const catLbl = (typeof traducirNombreCat === 'function') ? traducirNombreCat(r.categoria) : r.categoria;
  const subLbl = I18N[l]?.subs?.[r.subcategoria] || r.subcategoria || '';
  return `
- <div class="char-obra-row ${obraSeleccionadaParaChar?.id === r.id ? 'selected' : ''}" onclick="seleccionarObraParaPersonaje('${r.id}')">
- <div style="width:34px; height:48px; border-radius:4px; overflow:hidden; background:#1e293b; flex-shrink:0;">
- ${r.poster ? `<img loading="lazy" decoding="async" src="${r.poster}" style="width:100%; height:100%; object-fit:cover;">` : '<div style="width:100%; height:100%; display:grid; place-items:center; font-size:0.9rem;"></div>'}
+ <div class="char-flat-row char-obra-row ${obraSeleccionadaParaChar?.id === r.id ? 'selected' : ''}" data-obra-id="${r.id}" onclick="seleccionarObraParaPersonaje('${r.id}')">
+ ${r.poster ? `<img loading="lazy" decoding="async" src="${r.poster}" class="char-flat-obra-thumb" alt="">` : `<div class="char-flat-obra-thumb"></div>`}
+ <div class="char-flat-row-meta">
+ <strong class="char-flat-row-name">${r.titulo}</strong>
+ <span class="char-flat-row-sub">${catLbl}${subLbl ? ` · ${subLbl}` : ''}</span>
  </div>
- <div style="flex:1; min-width:0;">
- <strong style="font-size:0.86rem; color:var(--text); display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${r.titulo}</strong>
- <span style="font-size:0.74rem; color:var(--muted);">${catLbl} • ${subLbl}</span>
- </div>
- <span style="font-size:0.8rem; color:var(--accent);"></span>
+ ${chevronSvg}
  </div>
  `;
  }).join('');
@@ -1352,7 +1356,9 @@ function seleccionarObraParaPersonaje(idReg) {
  const r = (estado.registros || []).find(x => String(x.id) === String(idReg));
  if (!r) return;
  obraSeleccionadaParaChar = r;
- document.querySelectorAll('.char-obra-row').forEach(el => el.classList.remove('selected'));
+ document.querySelectorAll('.char-obra-row').forEach(el => {
+ el.classList.toggle('selected', String(el.getAttribute('data-obra-id')) === String(r.id));
+ });
 
  const formBox = document.getElementById('char-obra-selected-form');
  const imgEl = document.getElementById('char-obra-selected-img');
