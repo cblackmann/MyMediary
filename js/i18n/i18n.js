@@ -96,13 +96,7 @@ function actualizarTextosInterfaz() {
     'cfg-comicvine-key': ['Pega tu API key de Comic Vine aquí...', 'Paste your Comic Vine API key here...'],
     'cfg-marvel-key': ['Pega tu Public Key de Marvel aquí...', 'Paste your Marvel Public Key here...'],
     'cfg-igdb-client-id': ['Pega tu Client ID de Twitch / IGDB...', 'Paste your Twitch / IGDB Client ID...'],
-    'cfg-igdb-token': ['Pega tu Access Token de IGDB...', 'Paste your IGDB Access Token...'],
-    'char-input-nombre': ['Ej: Batman / Spike Spiegel', 'e.g. Batman / Spike Spiegel'],
-    'char-input-obra': ['Ej: DC Comics / Cowboy Bebop', 'e.g. DC Comics / Cowboy Bebop'],
-    'char-input-url': ['https://ejemplo.com/foto.jpg', 'https://example.com/photo.jpg'],
-    'char-input-cita': ['Ej: Soy la venganza / See you space cowboy...', 'e.g. I am vengeance...'],
-    'char-obra-input-nombre': ['Ej: Neo / Ellen Ripley', 'e.g. Neo / Ellen Ripley'],
-    'char-obra-input-cita': ['Ej: No hay cuchara', 'e.g. There is no spoon']
+    'cfg-igdb-token': ['Pega tu Access Token de IGDB...', 'Paste your IGDB Access Token...']
   };
   for (const id in phMap) {
     const el = document.getElementById(id);

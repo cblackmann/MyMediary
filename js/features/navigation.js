@@ -34,7 +34,6 @@ function abrirVistaPerfil(pushNav = true) {
     renderizarFavoritosPerfil();
     if (typeof renderizarMetasPerfil === 'function') renderizarMetasPerfil();
     if (typeof renderizarCancionFavorita === 'function') renderizarCancionFavorita();
-    if (typeof renderizarPersonajeFavorito === 'function') renderizarPersonajeFavorito();
     calcularYMostrarEstadisticasPerfil();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   } catch (err) {
@@ -476,8 +475,6 @@ function cerrarModalGenerico(overlay) {
     'modal-editar-perfil': typeof cerrarModalEditarPerfil === 'function' ? cerrarModalEditarPerfil : null,
     'modal-recortar-avatar': typeof cerrarModalRecorteAvatar === 'function' ? cerrarModalRecorteAvatar : null,
     'modal-elegir-portada': typeof cerrarModalElegirPortada === 'function' ? cerrarModalElegirPortada : null,
-    'modal-seleccionar-personaje': typeof cerrarModalSeleccionarPersonaje === 'function' ? cerrarModalSeleccionarPersonaje : null,
-    'modal-confirmar-quitar-personaje': typeof cerrarModalConfirmarQuitarPersonaje === 'function' ? cerrarModalConfirmarQuitarPersonaje : null,
     'modal-seleccionar-favorito': typeof cerrarModalSeleccionarFavorito === 'function' ? cerrarModalSeleccionarFavorito : null,
     'modal-serie-completa': typeof omitirGuardadoSerieCompleta === 'function' ? omitirGuardadoSerieCompleta : null,
     'modal-auth-supabase': typeof cerrarModalAuthSupabase === 'function' ? cerrarModalAuthSupabase : null,

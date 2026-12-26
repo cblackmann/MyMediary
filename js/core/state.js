@@ -999,7 +999,6 @@ if (userEmailActivo) {
 if (typeof renderizarResumenMetricasPerfil === 'function') renderizarResumenMetricasPerfil();
 if (typeof aplicarFondoPestanaPerfil === 'function') aplicarFondoPestanaPerfil('vista-perfil');
 renderizarCancionFavorita();
-renderizarPersonajeFavorito();
 if (typeof actualizarSaludoInicio === 'function') actualizarSaludoInicio();
 }
 function migrarTemaLegadoSiEsNecesario() {

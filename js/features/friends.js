@@ -2841,24 +2841,6 @@ function abrirVistaPerfilAmigo(emailAmigo, pushNav = true) {
         amSongBox.style.display = 'none';
       }
     }
-    const amCharBox = document.getElementById('amigo-modal-character-container');
-    if (amCharBox) {
-      if (a.personajeFavorito && a.personajeFavorito.nombre) {
-        const c = a.personajeFavorito;
-        const esImg = c.imagen && (c.imagen.startsWith('http') || c.imagen.startsWith('data:'));
-        amCharBox.innerHTML = `
-          <div class="hero-corner-item hero-corner-char" title="${escHtmlFeed_(c.nombre)}${c.obra ? ' — ' + escHtmlFeed_(c.obra) : ''}">
-            <div class="hero-corner-thumb hero-corner-thumb-char">
-              ${esImg ? `<img loading="lazy" decoding="async" src="${escHtmlFeed_(c.imagen)}" alt="${escHtmlFeed_(c.nombre)}" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';"><span style="display:none;" class="emoji-dyn">${getHeroIcon('trophy', '', 20)}</span>` : `<span class="hero-corner-fallback-ico">${escHtmlFeed_(c.imagen) || getHeroIcon('trophy', '', 20)}</span>`}
-            </div>
-          </div>
-        `;
-        amCharBox.style.display = 'block';
-      } else {
-        amCharBox.innerHTML = '';
-        amCharBox.style.display = 'none';
-      }
-    }
     // Métricas del amigo (mismo formato 3 columnas que perfil personal)
     const totalRegs = res.metricas?.total || 0;
     const avgVal = Number(res.metricas?.promedio || 0);
