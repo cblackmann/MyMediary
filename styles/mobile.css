@@ -997,32 +997,51 @@ html.is-capacitor .feed-review-text {
    ===================================================================== */
 
 .fecha-pair-2col {
-  display: grid;
+  display: grid !important;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
+  width: 100%;
   align-items: start;
 }
 
 .fecha-pair-2col.is-range {
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr) !important;
+  gap: 6px !important;
+  width: 100% !important;
+  align-items: start !important;
 }
 
 .fecha-pair-col {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: 4px;
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+  gap: 4px !important;
+}
+
+.fecha-pair-2col.is-range .fecha-pair-col {
+  align-items: center !important;
+  text-align: center !important;
 }
 
 .fecha-pair-col .fecha-section-title {
-  margin: 0 0 2px 0;
+  margin: 0 0 2px 0 !important;
   font-size: 0.78rem;
   font-weight: 600;
+  line-height: 1.2;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  width: 100%;
+}
+
+.fecha-pair-2col.is-range .fecha-pair-col .fecha-section-title {
+  text-align: center !important;
+}
+
+.fecha-pair-col .fecha-col-btn {
+  width: 100% !important;
+  min-width: 0 !important;
 }
 
 .fecha-pair-btn {
@@ -1035,11 +1054,16 @@ html.is-capacitor .feed-review-text {
   box-shadow: none !important;
   padding: 6px 0 !important;
   min-height: 36px !important;
+  height: 36px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: flex-start !important;
   gap: 6px !important;
   font-size: 0.84rem !important;
+}
+
+.fecha-pair-2col.is-range .fecha-pair-btn {
+  justify-content: center !important;
 }
 
 .fecha-pair-btn .btn-fecha-txt {
@@ -1053,6 +1077,7 @@ html.is-capacitor .feed-review-text {
   flex-shrink: 0;
   width: 16px;
   height: 16px;
+  display: block;
 }
 
 .fecha-pair-btn.disabled {
@@ -1060,39 +1085,69 @@ html.is-capacitor .feed-review-text {
 }
 
 .fecha-range-arrow {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 24px !important;
+  height: 36px !important;
+  margin-top: 21px !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   color: var(--muted);
   font-size: 0.95rem;
   font-weight: 600;
-  padding-top: 26px;
   line-height: 1;
   user-select: none;
+  text-align: center;
 }
 
-.fecha-pair-noreg {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.76rem;
-  line-height: 1;
-  color: var(--muted);
+.fecha-pair-noreg,
+#detail-form .fecha-pair-noreg,
+.form-group .fecha-pair-noreg {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 6px !important;
+  font-size: 0.76rem !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  color: var(--muted) !important;
   cursor: pointer;
-  margin: 4px 0 0 0 !important;
+  margin: 6px 0 0 0 !important;
   padding: 0 !important;
-  min-height: 22px;
-  white-space: nowrap;
+  min-height: 22px !important;
+  width: auto !important;
+  align-self: flex-start !important;
+  white-space: nowrap !important;
 }
 
-.fecha-pair-noreg input[type="checkbox"] {
-  width: 14px !important;
-  height: 14px !important;
+.fecha-pair-2col.is-range .fecha-pair-noreg,
+#detail-form .fecha-pair-2col.is-range .fecha-pair-noreg,
+.form-group .fecha-pair-2col.is-range .fecha-pair-noreg {
+  align-self: center !important;
+  justify-content: center !important;
+}
+
+.fecha-pair-noreg input[type="checkbox"],
+#detail-form .fecha-pair-noreg input[type="checkbox"] {
+  width: 15px !important;
+  height: 15px !important;
+  min-width: 15px !important;
+  min-height: 15px !important;
   margin: 0 !important;
   padding: 0 !important;
-  flex-shrink: 0;
+  flex-shrink: 0 !important;
+  display: block !important;
+  vertical-align: middle !important;
   accent-color: var(--accent);
   cursor: pointer;
+}
+
+.fecha-pair-noreg span {
+  display: inline-flex !important;
+  align-items: center !important;
+  line-height: 1 !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
 /* Rework botón Aún jugando/viendo/leyendo — flat, sin tarjeta ni gradiente */
@@ -1180,9 +1235,15 @@ html[data-ui-style="modern"] .detail-card,
 .btn-modal-cancel,
 .btn-modal-save,
 .btn-modal-danger,
+html[data-theme] .btn-modal-cancel,
+html[data-theme] .btn-modal-save,
+html[data-theme] .btn-modal-danger,
+html[data-theme] .btn-save,
+html[data-app-theme="minimalist"] .btn-modal-save,
 html[data-ui-style="modern"] .btn-modal-save,
 html[data-ui-style="modern"] .btn-modal-cancel,
 html[data-ui-style="modern"] .btn-save,
+#btn-modal-confirmar,
 #btn-guardar.btn-save,
 .btn-save {
   background: transparent !important;
@@ -1193,7 +1254,7 @@ html[data-ui-style="modern"] .btn-save,
   padding: 10px 18px !important;
   min-height: 40px !important;
   font-size: 0.92rem !important;
-  font-weight: 600 !important;
+  font-weight: 700 !important;
   line-height: 1.2 !important;
   transform: none !important;
   width: auto !important;
@@ -1212,14 +1273,28 @@ html[data-ui-style="modern"] .btn-save,
   color: var(--accent) !important;
 }
 
+html[data-theme] .btn-modal-cancel,
 .btn-modal-cancel {
   color: var(--muted) !important;
 }
 
-.btn-modal-save {
+html[data-theme] .btn-modal-save,
+html[data-app-theme="minimalist"] .btn-modal-save,
+#btn-modal-confirmar,
+html[data-theme] .btn-save,
+.btn-modal-save,
+.btn-save {
   color: var(--accent) !important;
 }
 
+html[data-theme] .btn-modal-save svg,
+#btn-modal-confirmar svg,
+html[data-theme] .btn-save svg {
+  color: var(--accent) !important;
+  stroke: var(--accent) !important;
+}
+
+html[data-theme] .btn-modal-danger,
 .btn-modal-danger {
   color: var(--danger, #f87171) !important;
 }
