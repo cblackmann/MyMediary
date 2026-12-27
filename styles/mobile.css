@@ -1389,7 +1389,7 @@ html[data-theme] .btn-modal-danger,
   border-bottom-color: var(--accent) !important;
 }
 
-/* Rework separadores de meses y Aún viendo / En curso — flat, sin tarjeta */
+/* Rework separadores de meses y Aún viendo / En curso — flat editorial con personalidad */
 .month-separator-tr,
 html[data-ui-style="modern"] .month-separator-tr {
   background: transparent !important;
@@ -1400,17 +1400,19 @@ html[data-ui-style="modern"] .month-separator-td,
 [data-theme$="-light"][data-ui-style="modern"] .month-separator-td {
   background: transparent !important;
   border: none !important;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent) !important;
-  padding: 16px 6px 6px !important;
-  font-size: 0.74rem !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.08em !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 32%, transparent) !important;
+  padding: 20px 8px 8px !important;
+  font-size: 0.88rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.03em !important;
   text-transform: uppercase;
-  color: var(--muted) !important;
+  color: var(--text) !important;
+  font-variant-numeric: tabular-nums;
 }
 
 .month-separator-tr.is-inprog .month-separator-td {
   color: var(--accent) !important;
+  border-bottom-color: color-mix(in srgb, var(--accent) 55%, transparent) !important;
 }
 
 .month-separator-card,
@@ -1425,49 +1427,94 @@ html[data-ui-style="modern"] .month-separator-card,
   border-left: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  padding: 12px 2px 6px !important;
+  padding: 18px 2px 8px !important;
   margin: 6px 0 2px !important;
-  font-size: 0.74rem !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.08em !important;
+  font-size: 0.88rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.03em !important;
   text-transform: uppercase;
-  color: var(--muted) !important;
+  color: var(--text) !important;
+  font-variant-numeric: tabular-nums;
 }
 
 .month-separator-card::after {
   content: '';
   flex: 1;
-  height: 1px;
-  background: color-mix(in srgb, var(--border) 62%, transparent);
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent) 48%, transparent) 0%,
+    color-mix(in srgb, var(--border) 55%, transparent) 60%,
+    transparent 100%
+  );
   order: 1;
 }
 
 .month-separator-card .m-sep-label {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   order: 0;
   white-space: nowrap;
+}
+
+.month-separator-card:not(.is-inprog) .m-sep-label::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 1.5px;
+  background: var(--accent);
+  transform: rotate(45deg);
+  flex-shrink: 0;
+  opacity: 0.9;
 }
 
 .month-separator-card .m-sep-count {
   order: 2;
   margin-left: 0 !important;
-  font-size: 0.74rem !important;
-  font-weight: 600 !important;
-  color: var(--muted) !important;
-  opacity: 0.85;
+  font-size: 0.82rem !important;
+  font-weight: 800 !important;
+  color: var(--accent) !important;
+  opacity: 0.9;
+  letter-spacing: 0.02em;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
-.month-separator-card.is-inprog,
-.month-separator-card.is-inprog .m-sep-label,
-.month-separator-card.is-inprog .m-sep-count {
+.month-separator-card.is-inprog {
+  color: var(--accent) !important;
+  padding-top: 14px !important;
+}
+
+.month-separator-card.is-inprog .m-sep-label {
   color: var(--accent) !important;
 }
 
+.month-separator-card.is-inprog .m-sep-label .emoji-dyn {
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+}
+
+.month-separator-card.is-inprog .m-sep-label::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  flex-shrink: 0;
+}
+
 .month-separator-card.is-inprog::after {
-  background: color-mix(in srgb, var(--accent) 32%, transparent);
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent) 70%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 28%, transparent) 65%,
+    transparent 100%
+  );
 }
 
 
