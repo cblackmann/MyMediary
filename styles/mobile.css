@@ -1569,6 +1569,188 @@ input[type="search"]:focus,
   border-radius: 0 !important;
 }
 
+/* Watchlists — productos sin tarjetas (póster y texto limpios sobre el fondo) */
+.watchlist-card,
+#grid-watchlist-dedicada .watchlist-card,
+#grid-watchlist-items .watchlist-card,
+html[data-ui-style="modern"] .watchlist-card,
+[data-theme$="-light"][data-ui-style="modern"] .watchlist-card {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+}
+
+.watchlist-card:hover,
+#grid-watchlist-dedicada .watchlist-card:hover,
+#grid-watchlist-items .watchlist-card:hover {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.watchlist-card .watchlist-poster,
+#grid-watchlist-dedicada .watchlist-poster,
+#grid-watchlist-items .watchlist-poster {
+  border-radius: 8px !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+}
+
+.watchlist-card .watchlist-info,
+#grid-watchlist-dedicada .watchlist-info,
+#grid-watchlist-items .watchlist-info {
+  padding: 7px 2px 2px !important;
+  background: transparent !important;
+}
+
+/* Rework menú de notificaciones (#modal-notificaciones) — flat, moderno y sin colisión */
+#modal-notificaciones .notif-pref-card {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 13px 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 14px !important;
+}
+
+#modal-notificaciones #notif-permiso-card > div:first-child,
+#modal-notificaciones .notif-pref-card > div:first-child {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+}
+
+#modal-notificaciones #notif-permiso-status-txt,
+#modal-notificaciones .notif-pref-card strong {
+  font-size: 0.88rem !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  color: var(--text) !important;
+}
+
+#modal-notificaciones #notif-permiso-desc-txt,
+#modal-notificaciones .notif-pref-card span {
+  font-size: 0.75rem !important;
+  line-height: 1.3 !important;
+  color: var(--muted) !important;
+}
+
+#modal-notificaciones #btn-solicitar-permiso-notif,
+#modal-notificaciones #btn-solicitar-permiso-notif.btn-today-pill {
+  width: auto !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 32px !important;
+  flex: 0 0 auto !important;
+  padding: 6px 8px !important;
+  margin: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  color: var(--accent) !important;
+  font-size: 0.85rem !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+}
+
+#modal-notificaciones #btn-solicitar-permiso-notif:active {
+  opacity: 0.65;
+}
+
+#modal-notificaciones .notif-pref-icon {
+  width: 24px !important;
+  height: 24px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+}
+
+#modal-notificaciones .switch-toggle {
+  position: relative !important;
+  display: inline-block !important;
+  width: 42px !important;
+  height: 24px !important;
+  flex: 0 0 42px !important;
+  margin: 0 !important;
+}
+
+#modal-notificaciones .switch-toggle input {
+  opacity: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+#modal-notificaciones .switch-slider {
+  position: absolute !important;
+  inset: 0 !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--muted) 32%, transparent) !important;
+  border: none !important;
+  transition: background 0.18s ease !important;
+}
+
+#modal-notificaciones .switch-slider::before {
+  content: '' !important;
+  position: absolute !important;
+  width: 18px !important;
+  height: 18px !important;
+  left: 3px !important;
+  top: 3px !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22) !important;
+  transition: transform 0.18s ease !important;
+}
+
+#modal-notificaciones .switch-toggle input:checked + .switch-slider {
+  background: var(--accent) !important;
+}
+
+#modal-notificaciones .switch-toggle input:checked + .switch-slider::before {
+  transform: translateX(18px) !important;
+}
+
+#modal-notificaciones #vista-notif-tab-settings .btn-today-pill:not(#btn-solicitar-permiso-notif) {
+  width: auto !important;
+  height: auto !important;
+  min-height: 36px !important;
+  padding: 8px 14px !important;
+  margin: 6px auto 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  color: var(--accent) !important;
+  font-size: 0.85rem !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+}
+
+#modal-notificaciones #vista-notif-tab-settings .btn-today-pill:not(#btn-solicitar-permiso-notif):active {
+  opacity: 0.65;
+}
+
+
 
 
 
