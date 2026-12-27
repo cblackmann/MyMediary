@@ -853,46 +853,73 @@ html.is-capacitor .feed-review-text {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
+  min-height: 24px;
 }
 
 .edit-date-flat-label {
+  display: inline-flex;
+  align-items: center;
   font-size: 0.78rem;
   font-weight: 600;
+  line-height: 1;
   color: var(--muted);
+  margin: 0;
 }
 
 .edit-date-flat-actions-inline {
   display: inline-flex;
   align-items: center;
   gap: 14px;
+  min-height: 24px;
 }
 
 .edit-date-flat-chk {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 6px;
   font-size: 0.78rem;
+  line-height: 1;
   color: var(--muted);
   cursor: pointer;
-  margin: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  min-height: 24px;
+  white-space: nowrap;
 }
 
 .edit-date-flat-chk input[type="checkbox"] {
   accent-color: var(--accent);
-  width: 14px;
-  height: 14px;
+  width: 15px !important;
+  height: 15px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  flex-shrink: 0;
   cursor: pointer;
+  display: block;
+}
+
+.edit-date-flat-chk span {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
 }
 
 .edit-date-flat-link {
   background: transparent;
   border: none;
-  padding: 2px 0;
+  margin: 0;
+  padding: 0;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
   font-size: 0.78rem;
   font-weight: 700;
+  line-height: 1;
   color: var(--accent);
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .edit-date-flat-link:active {
@@ -908,8 +935,19 @@ html.is-capacitor .feed-review-text {
   box-shadow: none !important;
   padding: 8px 0 !important;
   min-height: 38px;
+  display: flex;
+  align-items: center;
   justify-content: flex-start;
   gap: 8px;
+}
+
+.edit-date-flat-btn .icon-calendar-btn {
+  flex-shrink: 0;
+  display: block;
+}
+
+.edit-date-flat-btn .btn-fecha-txt {
+  line-height: 1.2;
 }
 
 .edit-date-flat-btn.disabled {
@@ -927,6 +965,7 @@ html.is-capacitor .feed-review-text {
   gap: 7px;
   font-size: 0.82rem;
   font-weight: 600;
+  line-height: 1;
   color: var(--muted);
   cursor: pointer;
 }
@@ -935,6 +974,7 @@ html.is-capacitor .feed-review-text {
   width: 8px;
   height: 8px;
   border-radius: 50%;
+  flex-shrink: 0;
   background: color-mix(in srgb, var(--muted) 50%, transparent);
   transition: background 0.15s ease;
 }
