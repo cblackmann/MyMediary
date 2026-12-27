@@ -771,30 +771,6 @@ function obtenerMapaTiempoPorObra() {
   if (typeof perfilUsuario !== 'undefined' && perfilUsuario?.preferencias?.rachas?.tiempoPorObra) {
     incorporar(perfilUsuario.preferencias.rachas.tiempoPorObra);
   }
-  // Reconciliar con tiemposLectura diarios que tengan obra.id asociada (recupera sesiones perdidas)
-  try {
-    if (typeof obtenerMapaTiemposLectura === 'function') {
-      const tDiarios = obtenerMapaTiemposLectura();
-      if (tDiarios && typeof tDiarios === 'object') {
-        Object.keys(tDiarios).forEach(fecha => {
-          const entry = tDiarios[fecha];
-          if (!entry || typeof entry !== 'object') return;
-          const obraId = entry.obra && entry.obra.id ? String(entry.obra.id) : '';
-          if (!obraId) return;
-          const mins = parsearTiempoLecturaAMinutos(entry.texto || entry.tiempo || '');
-          if (mins <= 0) return;
-          const prev = mapa[obraId] || { totalMinutos: 0, sesionesPorDia: {} };
-          if (!prev.sesionesPorDia) prev.sesionesPorDia = {};
-          if (mins > (Number(prev.sesionesPorDia[fecha]) || 0)) {
-            prev.sesionesPorDia[fecha] = mins;
-          }
-          const sumaSesiones = Object.values(prev.sesionesPorDia).reduce((acc, v) => acc + (Number(v) || 0), 0);
-          prev.totalMinutos = Math.max(Number(prev.totalMinutos) || 0, sumaSesiones);
-          mapa[obraId] = prev;
-        });
-      }
-    }
-  } catch (e) {}
   return mapa;
 }
 
