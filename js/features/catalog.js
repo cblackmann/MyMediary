@@ -479,8 +479,16 @@ function manejarEnterComentario(e) { if (e.key === 'Enter' && !e.shiftKey) { e.p
 function configurarFormularioFechas() {
   const rango = subTieneRango(estado.categoria, estado.subcategoria);
   const colFin = document.getElementById('col-fecha-fin');
+  const arrowEl = document.getElementById('fecha-range-arrow');
+  const gridEl = document.getElementById('fecha-pair-grid');
   if (colFin) {
-    colFin.style.display = rango ? 'block' : 'none';
+    colFin.style.display = rango ? 'flex' : 'none';
+  }
+  if (arrowEl) {
+    arrowEl.style.display = rango ? 'flex' : 'none';
+  }
+  if (gridEl) {
+    gridEl.classList.toggle('is-range', !!rango);
   }
   const lblIni = document.getElementById('lbl-fecha-ini');
   if (lblIni) lblIni.textContent = rango ? (t('lbl_fecha_ini') || 'Fecha de inicio:') : (t('lbl_fecha_vis') || 'Fecha:');
@@ -4819,6 +4827,7 @@ l.forEach(reg => {
   const lectTimeMobileHtml = esLecturaEnProg
     ? `<div class="m-card-reading-time" onclick="event.stopPropagation(); abrirEditorTiempoLecturaObra('${reg.id}')" title="${tLang('Editar tiempo de lectura', 'Edit reading time')}">${getHeroIcon('clock', '', 13)} <span>${lectTimeFmt}</span></div>`
     : '';
+  tr.dataset.regId = String(reg.id);
   tr.innerHTML = ` ${r ? `<td><div class="editable-cell col-fecha" onclick="abrirEditorFecha('${reg.id}')" title="${fI}">${cuadroI}</div></td><td><div class="editable-cell col-fecha" onclick="abrirEditorFecha('${reg.id}')" title="${fF}">${enProg ? fFDisplay : cuadroF}</div></td>` : `<td><div class="editable-cell col-fecha" onclick="abrirEditorFecha('${reg.id}')" title="${fI}">${cuadroI}</div></td>`} ${isJ ? `<td><div class="editable-cell col-horas" onclick="abrirEditorHoras('${reg.id}')">${enProg ? '—' : horasFmt}</div></td>` : ''} <td><div class="col-titulo-wrapper clickable-title" title="${tVerFichaFull}" onclick="abrirFichaTecnica('${reg.id}')"><img class="col-thumb" loading="lazy" decoding="async" src="${optimizarUrlPoster(reg.poster, 'thumb')||'data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'36\' height=\'50\' fill=\'%23334155\'><rect width=\'100%\' height=\'100%\'/></svg>'}"><div><div class="col-main-title">${reg.titulo}${iconRwHtml}</div>${titEnDesktopHtml}<div class="col-sub-meta">${meta}</div>${lectTimeDesktopHtml}</div></div></td> <td><div class="editable-cell" onclick="abrirEditorCalificacion('${reg.id}')">${stars || '<span style="color:var(--border)">—</span>'}</div></td> <td><div class="editable-cell col-comment" onclick="abrirEditorComentario('${reg.id}')">${com || '<span style="color:var(--border)">—</span>'}</div></td> <td style="text-align:center; white-space:nowrap;">${enProg ? `<button type="button" class="btn-delete" onclick="event.stopPropagation(); abrirModalTerminarObra('${reg.id}')" title="${userPrefs.lang === 'en' ? 'Mark as finished & review' : 'Completar y calificar obra'}" aria-label="${userPrefs.lang === 'en' ? 'Finish' : 'Terminar'}" style="margin-right:6px; color:#10b981;">${getHeroIcon('check-circle', '', 16)}</button>` : ''}<button type="button" class="btn-icon-edit" title="${tEditarFull}" style="margin-right:6px;" onclick="abrirEditorRegistroCompleto('${reg.id}')"><svg class="h-icon" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/></svg></button><button type="button" class="btn-delete" title="${tEliminarReg}" onclick="confirmarEliminar('${reg.id}')"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6l12 12"/></svg></button>${badgeLikesHtml ? `<div style="margin-top:4px; display:flex; justify-content:center;">${badgeLikesHtml}</div>` : ''}</td>`;
   tbFrag.appendChild(tr);
 
@@ -5286,6 +5295,15 @@ function abrirEditorRegistroCompleto(id) {
   const fFinVal = (reg.fechaFin && reg.fechaFin !== 'Sin fecha' && !enProg) ? reg.fechaFin : '';
   const fFinSin = !fFinVal && !enProg;
 
+  const rewatchHtml = subAdmiteRewatch(c, s) ? `
+        <div class="form-group" style="margin:8px 0 0;">
+          <input type="checkbox" id="edit-compl-rewatch" style="display:none;" ${reg.esRewatch ? 'checked' : ''}>
+          <button type="button" id="btn-edit-rewatch-toggle" class="btn-rewatch-toggle ${reg.esRewatch ? 'active' : ''}" onclick="const c=document.getElementById('edit-compl-rewatch'); c.checked=!c.checked; this.classList.toggle('active', c.checked);">
+            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;flex-shrink:0;"><path d="M18.6 7.4A8.2 8.2 0 1 1 13.2 3.9"/><path d="M10.8 2.1l2.8 1.8-2.1 2.6"/><path d="M10.2 8.9c0-.48.53-.77.94-.52l4.8 3.1c.38.24.38.8 0 1.04l-4.8 3.1c-.41.25-.94-.04-.94-.52V8.9Z" fill="currentColor" stroke="none"/></svg>
+            <span>${l === 'en' ? 'Rewatch' : 'Rewatch'}</span>
+          </button>
+        </div>` : '';
+
   let html = `
     <div class="media-info" style="margin-bottom:14px;">
       <img class="media-poster" src="${posterUrl}" alt="${reg.titulo}" style="width:74px; height:108px;">
@@ -5294,75 +5312,55 @@ function abrirEditorRegistroCompleto(id) {
         ${reg.subtitulo && reg.subtitulo !== reg.titulo ? `<div class="sub-title">${reg.subtitulo}</div>` : ''}
         ${crMetaEdit ? `<div class="author-year">(${crMetaEdit})</div>` : ''}
         <div style="font-size:0.74rem; color:var(--accent); font-weight:700; margin-top:4px;">${c} → ${s}</div>
+        ${rewatchHtml}
       </div>
     </div>
   `;
 
-  if (subAdmiteRewatch(c, s)) {
-    html += `
-      <div class="form-group" style="margin:10px 0 14px;">
-        <input type="checkbox" id="edit-compl-rewatch" style="display:none;" ${reg.esRewatch ? 'checked' : ''}>
-        <button type="button" id="btn-edit-rewatch-toggle" class="btn-rewatch-toggle ${reg.esRewatch ? 'active' : ''}" onclick="const c=document.getElementById('edit-compl-rewatch'); c.checked=!c.checked; this.classList.toggle('active', c.checked);">
-          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;flex-shrink:0;"><path d="M18.6 7.4A8.2 8.2 0 1 1 13.2 3.9"/><path d="M10.8 2.1l2.8 1.8-2.1 2.6"/><path d="M10.2 8.9c0-.48.53-.77.94-.52l4.8 3.1c.38.24.38.8 0 1.04l-4.8 3.1c-.41.25-.94-.04-.94-.52V8.9Z" fill="currentColor" stroke="none"/></svg>
-          <span>${l === 'en' ? 'Rewatch' : 'Rewatch'}</span>
-        </button>
-      </div>
-    `;
-  }
-
   html += `
     <div style="margin-bottom:14px;">
-      <label class="fecha-section-title">${admiteRango ? (l === 'en' ? 'Start date:' : 'Fecha de inicio:') : (l === 'en' ? 'Date:' : 'Fecha:')}</label>
-      <div class="fecha-row-2col">
-        <div class="fecha-col-btn">
-          <button type="button" class="btn-fecha-custom ${fIniSin ? 'disabled' : ''}" id="btn-trigger-fecha-edit-inicio" onclick="abrirCalendarioMediary('edit-inicio')">
-            <svg class="h-icon icon-calendar-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg>
-            <span class="btn-fecha-txt ${fIniVal ? '' : 'is-placeholder'}" id="txt-fecha-edit-inicio">${fIniVal || txtSinFechaPlaceholder}</span>
-            <svg class="h-icon icon-chevron-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
-          </button>
-          <input type="hidden" id="input-fecha-edit-inicio" value="${fIniVal}">
-        </div>
-        <div class="fecha-col-noreg-right">
-          <label for="chk-no-fecha-edit-inicio" class="chk-no-reg-label">
+      <div class="fecha-pair-2col ${admiteRango ? 'is-range' : ''}">
+        <div class="fecha-pair-col">
+          <label class="fecha-section-title">${admiteRango ? (l === 'en' ? 'Start date' : 'Fecha de inicio') : (l === 'en' ? 'Date' : 'Fecha')}</label>
+          <div class="fecha-col-btn">
+            <button type="button" class="btn-fecha-custom fecha-pair-btn ${fIniSin ? 'disabled' : ''}" id="btn-trigger-fecha-edit-inicio" onclick="abrirCalendarioMediary('edit-inicio')">
+              <svg class="h-icon icon-calendar-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg>
+              <span class="btn-fecha-txt ${fIniVal ? '' : 'is-placeholder'}" id="txt-fecha-edit-inicio">${fIniVal || txtSinFechaPlaceholder}</span>
+            </button>
+            <input type="hidden" id="input-fecha-edit-inicio" value="${fIniVal}">
+          </div>
+          <label for="chk-no-fecha-edit-inicio" class="fecha-pair-noreg">
             <input type="checkbox" id="chk-no-fecha-edit-inicio" ${fIniSin ? 'checked' : ''} onchange="const b=document.getElementById('btn-trigger-fecha-edit-inicio'); if(b) b.classList.toggle('disabled', this.checked); if(this.checked){ document.getElementById('input-fecha-edit-inicio').value=''; const t=document.getElementById('txt-fecha-edit-inicio'); if(t){t.textContent='${txtSinFechaPlaceholder}'; t.classList.add('is-placeholder');} }">
             <span>${l === 'en' ? 'Skip' : 'No registrar'}</span>
           </label>
         </div>
-      </div>
-    </div>
-  `;
-
-  if (admiteRango) {
-    html += `
-      <div style="margin-bottom:14px;">
-        <label class="fecha-section-title">${l === 'en' ? 'End date:' : 'Fecha de término:'}</label>
-        <div class="fecha-row-2col">
+        ${admiteRango ? `
+        <div class="fecha-range-arrow" aria-hidden="true">→</div>
+        <div class="fecha-pair-col">
+          <label class="fecha-section-title">${l === 'en' ? 'End date' : 'Fecha de término'}</label>
           <div class="fecha-col-btn">
-            <button type="button" class="btn-fecha-custom ${fFinSin || enProg ? 'disabled' : ''}" id="btn-trigger-fecha-edit-fin" onclick="abrirCalendarioMediary('edit-fin')">
+            <button type="button" class="btn-fecha-custom fecha-pair-btn ${fFinSin || enProg ? 'disabled' : ''}" id="btn-trigger-fecha-edit-fin" onclick="abrirCalendarioMediary('edit-fin')">
               <svg class="h-icon icon-calendar-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg>
               <span class="btn-fecha-txt ${fFinVal ? '' : 'is-placeholder'}" id="txt-fecha-edit-fin">${fFinVal || (enProg ? lblEnProgresoTxt : txtSinFechaPlaceholder)}</span>
-              <svg class="h-icon icon-chevron-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
             </button>
             <input type="hidden" id="input-fecha-edit-fin" value="${fFinVal}">
           </div>
-          <div class="fecha-col-noreg-right">
-            <label for="chk-no-fecha-edit-fin" class="chk-no-reg-label">
-              <input type="checkbox" id="chk-no-fecha-edit-fin" ${fFinSin ? 'checked' : ''} onchange="const b=document.getElementById('btn-trigger-fecha-edit-fin'); if(b) b.classList.toggle('disabled', this.checked); if(this.checked){ const p=document.getElementById('chk-en-progreso-edit'); if(p) p.checked=false; const bp=document.getElementById('btn-quick-en-progreso-edit'); if(bp) bp.classList.remove('active'); document.getElementById('input-fecha-edit-fin').value=''; const t=document.getElementById('txt-fecha-edit-fin'); if(t){t.textContent='${txtSinFechaPlaceholder}'; t.classList.add('is-placeholder');} }">
-              <span>${l === 'en' ? 'Skip' : 'No registrar'}</span>
-            </label>
-          </div>
-        </div>
-        <div style="margin-top:10px;">
-          <input type="checkbox" id="chk-en-progreso-edit" style="display:none;" ${enProg ? 'checked' : ''}>
-          <button type="button" id="btn-quick-en-progreso-edit" class="btn-aun-viendo-simple ${enProg ? 'active' : ''}" onclick="const c=document.getElementById('chk-en-progreso-edit'); c.checked=!c.checked; this.classList.toggle('active', c.checked); const cf=document.getElementById('chk-no-fecha-edit-fin'); if(cf && c.checked) cf.checked=false; const bf=document.getElementById('btn-trigger-fecha-edit-fin'); if(bf) bf.classList.toggle('disabled', c.checked); if(c.checked){ document.getElementById('input-fecha-edit-fin').value=''; const t=document.getElementById('txt-fecha-edit-fin'); if(t){t.textContent='${lblEnProgresoTxt}'; t.classList.add('is-placeholder');} }">
-            <span class="btn-aun-viendo-pulse"></span>
-            <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;"><path d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z"/></svg>
-            <span>${lblEnProgresoTxt}</span>
-          </button>
-        </div>
+          <label for="chk-no-fecha-edit-fin" class="fecha-pair-noreg">
+            <input type="checkbox" id="chk-no-fecha-edit-fin" ${fFinSin ? 'checked' : ''} onchange="const b=document.getElementById('btn-trigger-fecha-edit-fin'); if(b) b.classList.toggle('disabled', this.checked); if(this.checked){ const p=document.getElementById('chk-en-progreso-edit'); if(p) p.checked=false; const bp=document.getElementById('btn-quick-en-progreso-edit'); if(bp) bp.classList.remove('active'); document.getElementById('input-fecha-edit-fin').value=''; const t=document.getElementById('txt-fecha-edit-fin'); if(t){t.textContent='${txtSinFechaPlaceholder}'; t.classList.add('is-placeholder');} }">
+            <span>${l === 'en' ? 'Skip' : 'No registrar'}</span>
+          </label>
+        </div>` : ''}
       </div>
-    `;
-  }
+      ${admiteRango ? `
+      <div style="margin-top:8px;">
+        <input type="checkbox" id="chk-en-progreso-edit" style="display:none;" ${enProg ? 'checked' : ''}>
+        <button type="button" id="btn-quick-en-progreso-edit" class="btn-aun-viendo-simple ${enProg ? 'active' : ''}" onclick="const c=document.getElementById('chk-en-progreso-edit'); c.checked=!c.checked; this.classList.toggle('active', c.checked); const cf=document.getElementById('chk-no-fecha-edit-fin'); if(cf && c.checked) cf.checked=false; const bf=document.getElementById('btn-trigger-fecha-edit-fin'); if(bf) bf.classList.toggle('disabled', c.checked); if(c.checked){ document.getElementById('input-fecha-edit-fin').value=''; const t=document.getElementById('txt-fecha-edit-fin'); if(t){t.textContent='${lblEnProgresoTxt}'; t.classList.add('is-placeholder');} }">
+          <span class="btn-aun-viendo-pulse"></span>
+          <span>${lblEnProgresoTxt}</span>
+        </button>
+      </div>` : ''}
+    </div>
+  `;
 
   if (isJ || isVideo) {
     const lblHoras = isJ ? (l === 'en' ? 'Hours Played' : 'Horas Jugadas') : (l === 'en' ? 'Hours Watched' : 'Horas Vistas');
@@ -5533,46 +5531,50 @@ function abrirEditorFecha(id) {
   if (modalTitleEl) modalTitleEl.textContent = l === 'en' ? 'Edit Date' : 'Editar Fecha';
 
   let html = `<div class="edit-date-flat-wrap">
-    <div class="edit-date-flat-field">
-      <div class="edit-date-flat-label-row">
-        <span class="edit-date-flat-label">${admiteRango ? t('lbl_fecha_ini') : t('lbl_fecha_vis')}</span>
-        <label class="edit-date-flat-chk">
+    <div class="fecha-pair-2col ${admiteRango ? 'is-range' : ''}">
+      <div class="fecha-pair-col">
+        <span class="fecha-section-title">${admiteRango ? t('lbl_fecha_ini') : t('lbl_fecha_vis')}</span>
+        <button type="button" class="btn-fecha-custom fecha-pair-btn ${fIniSin ? 'disabled' : ''}" id="btn-trigger-fecha-edit-inicio" onclick="abrirCalendarioMediary('edit-inicio')">
+          ${calSvg}
+          <span class="btn-fecha-txt ${fIniSin ? 'is-placeholder' : ''}" id="txt-fecha-edit-inicio">${fIniSin ? lblSinFecha : fIniRaw}</span>
+        </button>
+        <input type="hidden" id="input-fecha-edit-inicio" value="${fIniSin ? '' : fIniRaw}">
+        <label class="fecha-pair-noreg">
           <input type="checkbox" id="chk-no-fecha-edit-inicio" ${fIniSin ? 'checked' : ''} onchange="const b=document.getElementById('btn-trigger-fecha-edit-inicio'); if(b) b.classList.toggle('disabled', this.checked); if(this.checked){ document.getElementById('input-fecha-edit-inicio').value=''; const tx=document.getElementById('txt-fecha-edit-inicio'); if(tx){ tx.textContent='${lblSinFecha}'; tx.classList.add('is-placeholder'); } }">
           <span>${lblSinFecha}</span>
         </label>
-      </div>
-      <button type="button" class="btn-fecha-custom edit-date-flat-btn ${fIniSin ? 'disabled' : ''}" id="btn-trigger-fecha-edit-inicio" onclick="abrirCalendarioMediary('edit-inicio')">
-        ${calSvg}
-        <span class="btn-fecha-txt ${fIniSin ? 'is-placeholder' : ''}" id="txt-fecha-edit-inicio">${fIniSin ? lblSinFecha : fIniRaw}</span>
-      </button>
-      <input type="hidden" id="input-fecha-edit-inicio" value="${fIniSin ? '' : fIniRaw}">
-    </div>`;
+      </div>`;
 
   if (admiteRango) {
     const finDisplay = enProg ? lblEnProg : (fFinSin ? lblSinFecha : fFinRaw);
     const finVal = (fFinSin || enProg) ? '' : fFinRaw;
     html += `
-    <div class="edit-date-flat-field">
-      <div class="edit-date-flat-label-row">
-        <span class="edit-date-flat-label">${t('lbl_fecha_fin')}</span>
-        <div class="edit-date-flat-actions-inline">
-          <button type="button" class="edit-date-flat-link" onclick="const h=(typeof obtenerFechaHoyStr==='function')?obtenerFechaHoyStr():''; if(!h)return; const c=document.getElementById('chk-no-fecha-edit-fin'); if(c)c.checked=false; const p=document.getElementById('chk-en-progreso-edit'); if(p)p.checked=false; const bp=document.getElementById('btn-quick-en-progreso-edit'); if(bp)bp.classList.remove('active'); const b=document.getElementById('btn-trigger-fecha-edit-fin'); if(b)b.classList.remove('disabled'); const inp=document.getElementById('input-fecha-edit-fin'); if(inp)inp.value=h; const tx=document.getElementById('txt-fecha-edit-fin'); if(tx){tx.textContent=h;tx.classList.remove('is-placeholder');}">${l === 'en' ? 'Today' : 'Hoy'}</button>
-          <label class="edit-date-flat-chk">
-            <input type="checkbox" id="chk-no-fecha-edit-fin" ${fFinSin ? 'checked' : ''} onchange="const b=document.getElementById('btn-trigger-fecha-edit-fin'); if(b) b.classList.toggle('disabled', this.checked); if(this.checked){ const p=document.getElementById('chk-en-progreso-edit'); if(p) p.checked=false; const bp=document.getElementById('btn-quick-en-progreso-edit'); if(bp) bp.classList.remove('active'); document.getElementById('input-fecha-edit-fin').value=''; const tx=document.getElementById('txt-fecha-edit-fin'); if(tx){ tx.textContent='${lblSinFecha}'; tx.classList.add('is-placeholder'); } }">
-            <span>${lblSinFecha}</span>
-          </label>
-        </div>
-      </div>
-      <button type="button" class="btn-fecha-custom edit-date-flat-btn ${(fFinSin || enProg) ? 'disabled' : ''}" id="btn-trigger-fecha-edit-fin" onclick="abrirCalendarioMediary('edit-fin')">
-        ${calSvg}
-        <span class="btn-fecha-txt ${(fFinSin || enProg) ? 'is-placeholder' : ''}" id="txt-fecha-edit-fin">${finDisplay}</span>
-      </button>
-      <input type="hidden" id="input-fecha-edit-fin" value="${finVal}">
+      <div class="fecha-range-arrow" aria-hidden="true">→</div>
+      <div class="fecha-pair-col">
+        <span class="fecha-section-title">${t('lbl_fecha_fin')}</span>
+        <button type="button" class="btn-fecha-custom fecha-pair-btn ${(fFinSin || enProg) ? 'disabled' : ''}" id="btn-trigger-fecha-edit-fin" onclick="abrirCalendarioMediary('edit-fin')">
+          ${calSvg}
+          <span class="btn-fecha-txt ${(fFinSin || enProg) ? 'is-placeholder' : ''}" id="txt-fecha-edit-fin">${finDisplay}</span>
+        </button>
+        <input type="hidden" id="input-fecha-edit-fin" value="${finVal}">
+        <label class="fecha-pair-noreg">
+          <input type="checkbox" id="chk-no-fecha-edit-fin" ${fFinSin ? 'checked' : ''} onchange="const b=document.getElementById('btn-trigger-fecha-edit-fin'); if(b) b.classList.toggle('disabled', this.checked); if(this.checked){ const p=document.getElementById('chk-en-progreso-edit'); if(p) p.checked=false; const bp=document.getElementById('btn-quick-en-progreso-edit'); if(bp) bp.classList.remove('active'); document.getElementById('input-fecha-edit-fin').value=''; const tx=document.getElementById('txt-fecha-edit-fin'); if(tx){ tx.textContent='${lblSinFecha}'; tx.classList.add('is-placeholder'); } }">
+          <span>${lblSinFecha}</span>
+        </label>
+      </div>`;
+  }
+
+  html += `</div>`;
+
+  if (admiteRango) {
+    html += `
+    <div class="edit-date-flat-label-row">
       <input type="checkbox" id="chk-en-progreso-edit" ${enProg ? 'checked' : ''} style="display:none;">
-      <button type="button" id="btn-quick-en-progreso-edit" class="edit-date-flat-inprog ${enProg ? 'active' : ''}" onclick="const c=document.getElementById('chk-en-progreso-edit'); c.checked=!c.checked; this.classList.toggle('active', c.checked); const cf=document.getElementById('chk-no-fecha-edit-fin'); if(cf && c.checked) cf.checked=false; const bf=document.getElementById('btn-trigger-fecha-edit-fin'); if(bf) bf.classList.toggle('disabled', c.checked); if(c.checked){ document.getElementById('input-fecha-edit-fin').value=''; const tx=document.getElementById('txt-fecha-edit-fin'); if(tx){ tx.textContent='${lblEnProg}'; tx.classList.add('is-placeholder'); } } else { const tx=document.getElementById('txt-fecha-edit-fin'); if(tx && !document.getElementById('input-fecha-edit-fin').value){ tx.textContent='${lblSinFecha}'; } }">
-        <span class="edit-date-flat-dot"></span>
+      <button type="button" id="btn-quick-en-progreso-edit" class="btn-aun-viendo-simple ${enProg ? 'active' : ''}" onclick="const c=document.getElementById('chk-en-progreso-edit'); c.checked=!c.checked; this.classList.toggle('active', c.checked); const cf=document.getElementById('chk-no-fecha-edit-fin'); if(cf && c.checked) cf.checked=false; const bf=document.getElementById('btn-trigger-fecha-edit-fin'); if(bf) bf.classList.toggle('disabled', c.checked); if(c.checked){ document.getElementById('input-fecha-edit-fin').value=''; const tx=document.getElementById('txt-fecha-edit-fin'); if(tx){ tx.textContent='${lblEnProg}'; tx.classList.add('is-placeholder'); } } else { const tx=document.getElementById('txt-fecha-edit-fin'); if(tx && !document.getElementById('input-fecha-edit-fin').value){ tx.textContent='${lblSinFecha}'; } }">
+        <span class="btn-aun-viendo-pulse"></span>
         <span>${lblEnProg}</span>
       </button>
+      <button type="button" class="edit-date-flat-link" onclick="const h=(typeof obtenerFechaHoyStr==='function')?obtenerFechaHoyStr():''; if(!h)return; const c=document.getElementById('chk-no-fecha-edit-fin'); if(c)c.checked=false; const p=document.getElementById('chk-en-progreso-edit'); if(p)p.checked=false; const bp=document.getElementById('btn-quick-en-progreso-edit'); if(bp)bp.classList.remove('active'); const b=document.getElementById('btn-trigger-fecha-edit-fin'); if(b)b.classList.remove('disabled'); const inp=document.getElementById('input-fecha-edit-fin'); if(inp)inp.value=h; const tx=document.getElementById('txt-fecha-edit-fin'); if(tx){tx.textContent=h;tx.classList.remove('is-placeholder');}">${l === 'en' ? 'Finish today' : 'Terminar hoy'}</button>
     </div>`;
   }
 
@@ -5610,7 +5612,33 @@ function abrirEditorFecha(id) {
     }).actualizarRegistro(id, { fechaInicio: fI, fechaFin: fF }, estado.userEmail);
   };
   document.getElementById('modal-edicion').style.display = 'flex';
-}function abrirEditorHoras(id) { const reg = estado.registros.find(r => r.id === id); if (!reg) return;
+}
+
+function irARegistroEnLista(id) {
+  const reg = (estado.registros || []).find(r => String(r.id) === String(id));
+  if (!reg) return;
+  if (typeof cambiarCat === 'function') {
+    cambiarCat(reg.categoria, reg.subcategoria);
+  }
+  const enfocar = (intento = 0) => {
+    const cardEl = document.getElementById(`card-${reg.id}`);
+    const rowEl = document.querySelector(`tr[data-reg-id="${String(reg.id).replace(/"/g, '\\"')}"]`);
+    const target = (cardEl && cardEl.offsetParent !== null) ? cardEl : ((rowEl && rowEl.offsetParent !== null) ? rowEl : (cardEl || rowEl));
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.classList.remove('reg-highlight-pulse');
+      void target.offsetWidth;
+      target.classList.add('reg-highlight-pulse');
+      setTimeout(() => target.classList.remove('reg-highlight-pulse'), 3400);
+    } else if (intento < 8) {
+      setTimeout(() => enfocar(intento + 1), 120);
+    }
+  };
+  setTimeout(() => enfocar(0), 180);
+}
+window.irARegistroEnLista = irARegistroEnLista;
+
+function abrirEditorHoras(id) { const reg = estado.registros.find(r => r.id === id); if (!reg) return;
 const l = userPrefs.lang || 'es'; const isJ = reg.categoria === 'Juegos';
 const titModal = isJ ? (l === 'en' ? 'Edit Hours Played' : 'Editar Horas Jugadas') : (l === 'en' ? 'Edit Watched Hours' : 'Editar Horas Vistas');
 const lblModal = isJ ? t('lbl_horas') : (l === 'en' ? 'Duration / Watched hours (hrs):' : 'Duración / Horas vistas (hrs):');

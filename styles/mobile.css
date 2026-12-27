@@ -987,6 +987,266 @@ html.is-capacitor .feed-review-text {
   background: var(--accent);
 }
 
+/* =====================================================================
+   REWORK FLAT GLOBAL (v497):
+   - Fechas inicio -> término en 2 columnas con flecha
+   - Botón Aún jugando/viendo/leyendo plano y minimalista
+   - Botones Cancelar/Guardar centrados sin tarjetas en toda la app
+   - Formulario de registro (#detail-form) sin tarjeta
+   - Pulso de resaltado al saltar a un registro en la lista
+   ===================================================================== */
+
+.fecha-pair-2col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+
+.fecha-pair-2col.is-range {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 8px;
+}
+
+.fecha-pair-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 4px;
+}
+
+.fecha-pair-col .fecha-section-title {
+  margin: 0 0 2px 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fecha-pair-btn {
+  width: 100% !important;
+  min-width: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 6px 0 !important;
+  min-height: 36px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 6px !important;
+  font-size: 0.84rem !important;
+}
+
+.fecha-pair-btn .btn-fecha-txt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.fecha-pair-btn .icon-calendar-btn {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
+.fecha-pair-btn.disabled {
+  opacity: 0.45;
+}
+
+.fecha-range-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding-top: 26px;
+  line-height: 1;
+  user-select: none;
+}
+
+.fecha-pair-noreg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  line-height: 1;
+  color: var(--muted);
+  cursor: pointer;
+  margin: 4px 0 0 0 !important;
+  padding: 0 !important;
+  min-height: 22px;
+  white-space: nowrap;
+}
+
+.fecha-pair-noreg input[type="checkbox"] {
+  width: 14px !important;
+  height: 14px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* Rework botón Aún jugando/viendo/leyendo — flat, sin tarjeta ni gradiente */
+.btn-aun-viendo-simple {
+  width: auto !important;
+  height: auto !important;
+  min-height: 32px !important;
+  padding: 6px 2px !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--muted) !important;
+  font-size: 0.85rem !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  transform: none !important;
+  transition: color 0.15s ease, opacity 0.15s ease !important;
+}
+
+.btn-aun-viendo-simple:hover,
+.btn-aun-viendo-simple:active {
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+  color: var(--text) !important;
+  opacity: 0.85;
+}
+
+.btn-aun-viendo-simple > svg {
+  display: none !important;
+}
+
+.btn-aun-viendo-simple .btn-aun-viendo-pulse {
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 50% !important;
+  background: color-mix(in srgb, var(--muted) 55%, transparent) !important;
+  box-shadow: none !important;
+  animation: none !important;
+  flex-shrink: 0;
+  display: inline-block;
+  transition: background 0.15s ease;
+}
+
+.btn-aun-viendo-simple.active {
+  color: var(--accent) !important;
+}
+
+.btn-aun-viendo-simple.active .btn-aun-viendo-pulse {
+  background: var(--accent) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent) !important;
+}
+
+/* Rework formulario de registro al buscar obra (#detail-form) — sin tarjeta */
+#detail-form,
+.detail-card,
+html[data-ui-style="modern"] .detail-card,
+[data-theme$="-light"][data-ui-style="modern"] .detail-card {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 12px 0 22px !important;
+  margin-bottom: 18px !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent) !important;
+}
+
+/* Rework global de botones Cancelar / Guardar — centrados, planos, sin tarjetas */
+.modal-actions {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 28px !important;
+  margin-top: 18px !important;
+  padding-top: 12px !important;
+  border-top: 1px solid color-mix(in srgb, var(--border) 48%, transparent);
+}
+
+.btn-modal-cancel,
+.btn-modal-save,
+.btn-modal-danger,
+html[data-ui-style="modern"] .btn-modal-save,
+html[data-ui-style="modern"] .btn-modal-cancel,
+html[data-ui-style="modern"] .btn-save,
+#btn-guardar.btn-save,
+.btn-save {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 8px !important;
+  padding: 10px 18px !important;
+  min-height: 40px !important;
+  font-size: 0.92rem !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  transform: none !important;
+  width: auto !important;
+  min-width: 108px;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px;
+  cursor: pointer;
+  transition: opacity 0.15s ease !important;
+}
+
+#btn-guardar.btn-save {
+  display: flex !important;
+  margin: 12px auto 4px !important;
+  color: var(--accent) !important;
+}
+
+.btn-modal-cancel {
+  color: var(--muted) !important;
+}
+
+.btn-modal-save {
+  color: var(--accent) !important;
+}
+
+.btn-modal-danger {
+  color: var(--danger, #f87171) !important;
+}
+
+.btn-modal-cancel:active,
+.btn-modal-save:active,
+.btn-modal-danger:active,
+.btn-save:active {
+  opacity: 0.65 !important;
+  transform: none !important;
+}
+
+/* Pulso visual al navegar desde Últimos agregados hacia el registro en la lista */
+@keyframes regHighlightPulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+  50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 32%, transparent); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+.reg-highlight-pulse {
+  animation: regHighlightPulse 1.6s ease-out 2;
+  outline: 1.5px solid color-mix(in srgb, var(--accent) 65%, transparent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+
 
 
 

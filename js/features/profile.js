@@ -1443,7 +1443,7 @@ function renderizarUltimosAgregadosPerfil() {
 
     const safeId = String(it.id || '').replace(/'/g, "\\'");
     return `
-      <div class="amigo-feed-row home-friend-card perfil-recent-card" onclick="if(typeof abrirEditorRegistroCompleto==='function') abrirEditorRegistroCompleto('${safeId}')">
+      <div class="amigo-feed-row home-friend-card perfil-recent-card" onclick="if(typeof irARegistroEnLista==='function') irARegistroEnLista('${safeId}')">
         <div class="feed-card-body">
           <div class="feed-card-poster-wrap">
             ${posterHtml}
