@@ -1075,10 +1075,16 @@ html.is-capacitor .feed-review-text {
 }
 
 .fecha-pair-col {
-  display: flex !important;
+  display: flex;
   flex-direction: column !important;
   min-width: 0 !important;
   gap: 4px !important;
+}
+
+.fecha-pair-2col:not(.is-range) #col-fecha-fin,
+.fecha-pair-2col:not(.is-range) #fecha-range-arrow,
+.fecha-pair-2col:not(.is-range) .fecha-range-arrow {
+  display: none !important;
 }
 
 .fecha-pair-2col.is-range .fecha-pair-col {
@@ -1152,7 +1158,7 @@ html.is-capacitor .feed-review-text {
   height: 36px !important;
   margin-top: 21px !important;
   padding: 0 !important;
-  display: flex !important;
+  display: flex;
   align-items: center !important;
   justify-content: center !important;
   color: var(--muted);
@@ -1163,54 +1169,15 @@ html.is-capacitor .feed-review-text {
   text-align: center;
 }
 
+/* Casillas externas "No registrar" eliminadas de la UI (ahora están dentro del selector de fecha) */
 .fecha-pair-noreg,
 #detail-form .fecha-pair-noreg,
-.form-group .fecha-pair-noreg {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  gap: 6px !important;
-  font-size: 0.76rem !important;
-  font-weight: 500 !important;
-  line-height: 1 !important;
-  color: var(--muted) !important;
-  cursor: pointer;
-  margin: 6px 0 0 0 !important;
-  padding: 0 !important;
-  min-height: 22px !important;
-  width: auto !important;
-  align-self: flex-start !important;
-  white-space: nowrap !important;
-}
-
-.fecha-pair-2col.is-range .fecha-pair-noreg,
-#detail-form .fecha-pair-2col.is-range .fecha-pair-noreg,
-.form-group .fecha-pair-2col.is-range .fecha-pair-noreg {
-  align-self: center !important;
-  justify-content: center !important;
-}
-
-.fecha-pair-noreg input[type="checkbox"],
-#detail-form .fecha-pair-noreg input[type="checkbox"] {
-  width: 15px !important;
-  height: 15px !important;
-  min-width: 15px !important;
-  min-height: 15px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  flex-shrink: 0 !important;
-  display: block !important;
-  vertical-align: middle !important;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-
-.fecha-pair-noreg span {
-  display: inline-flex !important;
-  align-items: center !important;
-  line-height: 1 !important;
-  margin: 0 !important;
-  padding: 0 !important;
+.form-group .fecha-pair-noreg,
+#modal-edicion .fecha-pair-noreg,
+#modal-spotify-disco .fecha-col-noreg-right,
+#modal-swipe-registrar .fecha-col-noreg-right,
+.chk-no-reg-label {
+  display: none !important;
 }
 
 /* Rework botón Aún jugando/viendo/leyendo — flat, sin tarjeta ni gradiente */
