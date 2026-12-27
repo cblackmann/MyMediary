@@ -835,5 +835,118 @@ html.is-capacitor .feed-review-text {
   z-index: -1;
 }
 
+/* Modal Editar Fecha (#modal-edicion .edit-date-flat-*) — flat, sin tarjetas */
+.edit-date-flat-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 6px 0 8px;
+}
+
+.edit-date-flat-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.edit-date-flat-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.edit-date-flat-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.edit-date-flat-actions-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.edit-date-flat-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  cursor: pointer;
+  margin: 0;
+}
+
+.edit-date-flat-chk input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+}
+
+.edit-date-flat-link {
+  background: transparent;
+  border: none;
+  padding: 2px 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.edit-date-flat-link:active {
+  opacity: 0.65;
+}
+
+.edit-date-flat-btn {
+  width: 100%;
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 8px 0 !important;
+  min-height: 38px;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.edit-date-flat-btn.disabled {
+  opacity: 0.45;
+}
+
+.edit-date-flat-inprog {
+  align-self: flex-start;
+  margin-top: 6px;
+  background: transparent;
+  border: none;
+  padding: 4px 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.edit-date-flat-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--muted) 50%, transparent);
+  transition: background 0.15s ease;
+}
+
+.edit-date-flat-inprog.active {
+  color: var(--accent);
+}
+
+.edit-date-flat-inprog.active .edit-date-flat-dot {
+  background: var(--accent);
+}
+
+
 
 

@@ -1338,6 +1338,10 @@ function renderizarUltimosAgregadosPerfil() {
   const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const getTs = (r) => {
     if (r.timestamp && Number(r.timestamp) > 0) return Number(r.timestamp);
+    if (r.created_at) {
+      const parsed = Date.parse(r.created_at);
+      if (!isNaN(parsed) && parsed > 0) return parsed;
+    }
     const fFin = r.fechaFin || r.fecha_fin || '';
     const fIni = r.fechaInicio || r.fecha_inicio || '';
     const f = (fFin && fFin !== 'Sin fecha' && !(typeof esEnProgresoTexto === 'function' && esEnProgresoTexto(fFin))) ? fFin : fIni;
@@ -1373,7 +1377,7 @@ function renderizarUltimosAgregadosPerfil() {
     const dayA = getDayVal(a);
     const dayB = getDayVal(b);
     if (dayB !== dayA) return dayB - dayA;
-    return getTs(a) - getTs(b);
+    return getTs(b) - getTs(a);
   });
   const recientes = regs.slice(0, 15);
 
@@ -1439,7 +1443,7 @@ function renderizarUltimosAgregadosPerfil() {
 
     const safeId = String(it.id || '').replace(/'/g, "\\'");
     return `
-      <div class="amigo-feed-row home-friend-card perfil-recent-card" onclick="if(typeof abrirFichaTecnica==='function') abrirFichaTecnica('${safeId}')">
+      <div class="amigo-feed-row home-friend-card perfil-recent-card" onclick="if(typeof abrirEditorRegistroCompleto==='function') abrirEditorRegistroCompleto('${safeId}')">
         <div class="feed-card-body">
           <div class="feed-card-poster-wrap">
             ${posterHtml}

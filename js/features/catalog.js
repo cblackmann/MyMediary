@@ -5521,138 +5521,85 @@ function abrirEditorFecha(id) {
   const l = userPrefs.lang || 'es';
   const admiteRango = subTieneRango(reg.categoria, reg.subcategoria);
   const enProg = admiteRango && esEnProgresoTexto(reg.fechaFin);
-  let r = admiteRango;
-  document.getElementById('modal-titulo').textContent = l === 'en' ? 'Edit Date' : 'Editar Fecha';
-  const phFecha = tLang('dd/mm/aaaa', 'dd/mm/yyyy');
-  
-  let html = `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
-    <span style="font-size:0.8rem;color:var(--muted);font-weight:600;">${tLang('Precisión:', 'Precision:')}</span>
-    <div class="date-precision-tabs" id="edit-prec-tabs">
-      <button type="button" class="date-prec-btn active" id="btn-edit-prec-dia" onclick="cambiarPrecisionEdicion('dia')"><svg style="width:14px;height:14px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg> ${tLang('Día', 'Day')}</button>
-      <button type="button" class="date-prec-btn" id="btn-edit-prec-semana" onclick="cambiarPrecisionEdicion('semana')"><svg style="width:14px;height:14px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg> ${tLang('Semana', 'Week')}</button>
-      <button type="button" class="date-prec-btn" id="btn-edit-prec-mes" onclick="cambiarPrecisionEdicion('mes')"><svg style="width:14px;height:14px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z"/></svg> ${tLang('Mes', 'Month')}</button>
-      <button type="button" class="date-prec-btn" id="btn-edit-prec-anio" onclick="cambiarPrecisionEdicion('anio')"><svg style="width:14px;height:14px;" class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg> ${tLang('Año', 'Year')}</button>
-    </div>
-  </div>`;
-  html += `<div id="wrap-edit-prec-dia">
-    <div style="margin-bottom:12px;"><label style="font-size:.85rem; color:var(--muted);">${r ? t('lbl_fecha_ini') : t('lbl_fecha_vis')}</label><input type="text" id="edit-fecha-ini" class="form-input date-input" placeholder="${phFecha}" value="${(reg.fechaInicio !== 'Sin fecha' && /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(reg.fechaInicio)) ? reg.fechaInicio : ''}"></div>
-    <div id="wrap-edit-fecha-fin" style="margin-bottom:12px;${r ? '' : 'display:none;'}">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-        <label style="font-size:.85rem; color:var(--muted); margin:0;">${t('lbl_fecha_fin')}</label>
-        ${enProg ? `<button type="button" class="btn-ghost" style="padding:2px 8px;font-size:0.72rem;color:var(--accent);border:1px solid rgba(56,189,248,0.3);border-radius:3px;background:rgba(56,189,248,0.08);cursor:pointer;" onclick="terminarHoyEnEditorFecha()">${getHeroIcon('check', '', 12)} ${l === 'en' ? 'Finish today' : 'Terminar hoy'}</button>` : ''}
-      </div>
-      <input type="text" id="edit-fecha-fin" class="form-input date-input" placeholder="${enProg ? (obtenerTextoEnProgreso(reg.categoria, reg.subcategoria) || reg.fechaFin) : phFecha}" value="${(reg.fechaFin && reg.fechaFin !== 'Sin fecha' && !enProg && /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(reg.fechaFin)) ? reg.fechaFin : ''}">
-    </div>
-  </div>`;
-  html += `<div id="wrap-edit-prec-semana" style="display:none;margin-bottom:12px;">
-    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-      <div style="flex:1;min-width:90px;"><label style="font-size:0.75rem;color:var(--muted);">${tLang('Año:', 'Year:')}</label><select id="edit-sel-semana-anio" class="form-input" style="height:38px;padding:4px 8px;" onchange="poblarSemanasEdicion()"></select></div>
-      <div style="flex:1.2;min-width:110px;"><label style="font-size:0.75rem;color:var(--muted);">${tLang('Mes:', 'Month:')}</label><select id="edit-sel-semana-mes" class="form-input" style="height:38px;padding:4px 8px;" onchange="poblarSemanasEdicion()"></select></div>
-      <div style="flex:1.8;min-width:160px;"><label style="font-size:0.75rem;color:var(--muted);">${tLang('Semana:', 'Week:')}</label><select id="edit-sel-semana-num" class="form-input" style="height:38px;padding:4px 8px;"></select></div>
-    </div>
-  </div>`;
-  html += `<div id="wrap-edit-prec-mes" style="display:none;margin-bottom:12px;">
-    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-      <div style="flex:1.2;min-width:130px;"><label style="font-size:0.75rem;color:var(--muted);">${tLang('Mes:', 'Month:')}</label><select id="edit-sel-mes-nombre" class="form-input" style="height:38px;padding:4px 8px;"></select></div>
-      <div style="flex:1;min-width:100px;"><label style="font-size:0.75rem;color:var(--muted);">${tLang('Año:', 'Year:')}</label><select id="edit-sel-mes-anio" class="form-input" style="height:38px;padding:4px 8px;"></select></div>
-    </div>
-  </div>`;
-  html += `<div id="wrap-edit-prec-anio" style="display:none;margin-bottom:12px;">
-    <label style="font-size:0.75rem;color:var(--muted);">${tLang('Año:', 'Year:')}</label><select id="edit-sel-solo-anio" class="form-input" style="height:38px;padding:4px 8px;max-width:160px;"></select>
-  </div>`;
+  const fIniRaw = String(reg.fechaInicio || '').trim();
+  const fFinRaw = String(reg.fechaFin || '').trim();
+  const fIniSin = !fIniRaw || fIniRaw === 'Sin fecha';
+  const fFinSin = !fFinRaw || fFinRaw === 'Sin fecha';
+  const lblSinFecha = tLang('Sin fecha', 'No date');
+  const lblEnProg = (typeof obtenerTextoEnProgreso === 'function' ? obtenerTextoEnProgreso(reg.categoria, reg.subcategoria) : '') || tLang('En curso', 'In progress');
+  const calSvg = `<svg class="h-icon icon-calendar-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg>`;
 
-  html += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;"><div class="checkbox-row"><input type="checkbox" id="edit-sin-fecha" ${reg.fechaInicio === 'Sin fecha' ? 'checked' : ''}><label for="edit-sin-fecha">${t('chk_no_fecha')}</label></div>`;
-  if (admiteRango && !r) {
-    html += `<button type="button" id="btn-toggle-fin-simple" class="btn-ghost" style="font-size:0.75rem;padding:3px 8px;color:var(--accent);" onclick="mostrarFechaFinSimple()">+ ${l === 'en' ? 'Add end date' : 'Agregar fecha de término'}</button>`;
+  const modalTitleEl = document.getElementById('modal-titulo');
+  if (modalTitleEl) modalTitleEl.textContent = l === 'en' ? 'Edit Date' : 'Editar Fecha';
+
+  let html = `<div class="edit-date-flat-wrap">
+    <div class="edit-date-flat-field">
+      <div class="edit-date-flat-label-row">
+        <span class="edit-date-flat-label">${admiteRango ? t('lbl_fecha_ini') : t('lbl_fecha_vis')}</span>
+        <label class="edit-date-flat-chk">
+          <input type="checkbox" id="chk-no-fecha-edit-inicio" ${fIniSin ? 'checked' : ''} onchange="const b=document.getElementById('btn-trigger-fecha-edit-inicio'); if(b) b.classList.toggle('disabled', this.checked); if(this.checked){ document.getElementById('input-fecha-edit-inicio').value=''; const tx=document.getElementById('txt-fecha-edit-inicio'); if(tx){ tx.textContent='${lblSinFecha}'; tx.classList.add('is-placeholder'); } }">
+          <span>${lblSinFecha}</span>
+        </label>
+      </div>
+      <button type="button" class="btn-fecha-custom edit-date-flat-btn ${fIniSin ? 'disabled' : ''}" id="btn-trigger-fecha-edit-inicio" onclick="abrirCalendarioMediary('edit-inicio')">
+        ${calSvg}
+        <span class="btn-fecha-txt ${fIniSin ? 'is-placeholder' : ''}" id="txt-fecha-edit-inicio">${fIniSin ? lblSinFecha : fIniRaw}</span>
+      </button>
+      <input type="hidden" id="input-fecha-edit-inicio" value="${fIniSin ? '' : fIniRaw}">
+    </div>`;
+
+  if (admiteRango) {
+    const finDisplay = enProg ? lblEnProg : (fFinSin ? lblSinFecha : fFinRaw);
+    const finVal = (fFinSin || enProg) ? '' : fFinRaw;
+    html += `
+    <div class="edit-date-flat-field">
+      <div class="edit-date-flat-label-row">
+        <span class="edit-date-flat-label">${t('lbl_fecha_fin')}</span>
+        <div class="edit-date-flat-actions-inline">
+          <button type="button" class="edit-date-flat-link" onclick="const h=(typeof obtenerFechaHoyStr==='function')?obtenerFechaHoyStr():''; if(!h)return; const c=document.getElementById('chk-no-fecha-edit-fin'); if(c)c.checked=false; const p=document.getElementById('chk-en-progreso-edit'); if(p)p.checked=false; const bp=document.getElementById('btn-quick-en-progreso-edit'); if(bp)bp.classList.remove('active'); const b=document.getElementById('btn-trigger-fecha-edit-fin'); if(b)b.classList.remove('disabled'); const inp=document.getElementById('input-fecha-edit-fin'); if(inp)inp.value=h; const tx=document.getElementById('txt-fecha-edit-fin'); if(tx){tx.textContent=h;tx.classList.remove('is-placeholder');}">${l === 'en' ? 'Today' : 'Hoy'}</button>
+          <label class="edit-date-flat-chk">
+            <input type="checkbox" id="chk-no-fecha-edit-fin" ${fFinSin ? 'checked' : ''} onchange="const b=document.getElementById('btn-trigger-fecha-edit-fin'); if(b) b.classList.toggle('disabled', this.checked); if(this.checked){ const p=document.getElementById('chk-en-progreso-edit'); if(p) p.checked=false; const bp=document.getElementById('btn-quick-en-progreso-edit'); if(bp) bp.classList.remove('active'); document.getElementById('input-fecha-edit-fin').value=''; const tx=document.getElementById('txt-fecha-edit-fin'); if(tx){ tx.textContent='${lblSinFecha}'; tx.classList.add('is-placeholder'); } }">
+            <span>${lblSinFecha}</span>
+          </label>
+        </div>
+      </div>
+      <button type="button" class="btn-fecha-custom edit-date-flat-btn ${(fFinSin || enProg) ? 'disabled' : ''}" id="btn-trigger-fecha-edit-fin" onclick="abrirCalendarioMediary('edit-fin')">
+        ${calSvg}
+        <span class="btn-fecha-txt ${(fFinSin || enProg) ? 'is-placeholder' : ''}" id="txt-fecha-edit-fin">${finDisplay}</span>
+      </button>
+      <input type="hidden" id="input-fecha-edit-fin" value="${finVal}">
+      <input type="checkbox" id="chk-en-progreso-edit" ${enProg ? 'checked' : ''} style="display:none;">
+      <button type="button" id="btn-quick-en-progreso-edit" class="edit-date-flat-inprog ${enProg ? 'active' : ''}" onclick="const c=document.getElementById('chk-en-progreso-edit'); c.checked=!c.checked; this.classList.toggle('active', c.checked); const cf=document.getElementById('chk-no-fecha-edit-fin'); if(cf && c.checked) cf.checked=false; const bf=document.getElementById('btn-trigger-fecha-edit-fin'); if(bf) bf.classList.toggle('disabled', c.checked); if(c.checked){ document.getElementById('input-fecha-edit-fin').value=''; const tx=document.getElementById('txt-fecha-edit-fin'); if(tx){ tx.textContent='${lblEnProg}'; tx.classList.add('is-placeholder'); } } else { const tx=document.getElementById('txt-fecha-edit-fin'); if(tx && !document.getElementById('input-fecha-edit-fin').value){ tx.textContent='${lblSinFecha}'; } }">
+        <span class="edit-date-flat-dot"></span>
+        <span>${lblEnProg}</span>
+      </button>
+    </div>`;
   }
+
   html += `</div>`;
   document.getElementById('modal-contenido').innerHTML = html;
 
-  const anios = obtenerListaAniosFechaAproximada();
-  const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-  const mesesEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  const mesesDisp = l === 'en' ? mesesEn : meses;
-  
-  const editSemAnio = document.getElementById('edit-sel-semana-anio');
-  const editSemMes = document.getElementById('edit-sel-semana-mes');
-  if (editSemAnio && editSemMes) {
-    editSemAnio.innerHTML = anios.map(a => `<option value="${a}">${a}</option>`).join('');
-    editSemMes.innerHTML = mesesDisp.map((m, idx) => `<option value="${idx}">${m}</option>`).join('');
-    poblarSemanasEdicion();
-  }
-  const editMesNom = document.getElementById('edit-sel-mes-nombre');
-  const editMesAnio = document.getElementById('edit-sel-mes-anio');
-  if (editMesNom && editMesAnio) {
-    editMesNom.innerHTML = meses.map((m, idx) => `<option value="${m}">${mesesDisp[idx]}</option>`).join('');
-    editMesAnio.innerHTML = anios.map(a => `<option value="${a}">${a}</option>`).join('');
-  }
-  const editSoloAnio = document.getElementById('edit-sel-solo-anio');
-  if (editSoloAnio) {
-    editSoloAnio.innerHTML = anios.map(a => `<option value="${a}">${a}</option>`).join('');
-  }
-
-  const fIniVal = String(reg.fechaInicio || '').trim();
-  if (fIniVal.includes('➔') || fIniVal.startsWith('Semana')) {
-    cambiarPrecisionEdicion('semana');
-    const mY = fIniVal.match(/\b(20\d{2}|19\d{2})\b/);
-    if (mY && editSemAnio) editSemAnio.value = mY[1];
-    poblarSemanasEdicion();
-    const selNum = document.getElementById('edit-sel-semana-num');
-    if (selNum) selNum.value = fIniVal;
-  } else if (/^[a-záéíóúñ]+\s+\d{4}$/i.test(fIniVal)) {
-    cambiarPrecisionEdicion('mes');
-    const parts = fIniVal.split(' ');
-    if (parts.length === 2) {
-      if (editMesNom) editMesNom.value = parts[0];
-      if (editMesAnio) editMesAnio.value = parts[1];
-    }
-  } else if (/^\d{4}$/.test(fIniVal)) {
-    cambiarPrecisionEdicion('anio');
-    if (editSoloAnio) editSoloAnio.value = fIniVal;
-  } else {
-    cambiarPrecisionEdicion('dia');
-  }
-
-  const flatOpts = { locale: (l === 'en' ? 'default' : 'es'), dateFormat: 'd/m/Y', allowInput: false, disableMobile: true };
-  if (typeof flatpickr !== 'undefined') {
-    try {
-      flatpickr('#edit-fecha-ini', flatOpts);
-      fpFinSimple = flatpickr('#edit-fecha-fin', flatOpts);
-    } catch (_) {}
-  }
-
   document.getElementById('btn-modal-confirmar').onclick = () => {
-    const sinF = document.getElementById('edit-sin-fecha').checked;
-    let fI = 'Sin fecha', fF = 'Sin fecha';
-    if (!sinF) {
-      if (editPrecisionActual === 'semana') {
-        const val = document.getElementById('edit-sel-semana-num')?.value || '';
-        fI = fF = val || 'Sin fecha';
-      } else if (editPrecisionActual === 'mes') {
-        const m = document.getElementById('edit-sel-mes-nombre')?.value || '';
-        const y = document.getElementById('edit-sel-mes-anio')?.value || String(obtenerAnioActualSistema());
-        fI = fF = `${m} ${y}`.trim();
-      } else if (editPrecisionActual === 'anio') {
-        const y = document.getElementById('edit-sel-solo-anio')?.value || String(obtenerAnioActualSistema());
-        fI = fF = y;
+    const sinIni = document.getElementById('chk-no-fecha-edit-inicio')?.checked;
+    const rawIni = (document.getElementById('input-fecha-edit-inicio')?.value || '').trim();
+    const fI = (sinIni || !rawIni) ? 'Sin fecha' : sanitizarFechaFrontend(rawIni);
+    let fF = fI;
+
+    if (admiteRango) {
+      const sinFin = document.getElementById('chk-no-fecha-edit-fin')?.checked;
+      const sigueProg = document.getElementById('chk-en-progreso-edit')?.checked;
+      const rawFin = (document.getElementById('input-fecha-edit-fin')?.value || '').trim();
+      if (sigueProg) {
+        fF = obtenerTextoEnProgreso(reg.categoria, reg.subcategoria) || reg.fechaFin || lblEnProg;
+      } else if (sinFin) {
+        fF = 'Sin fecha';
+      } else if (rawFin) {
+        fF = sanitizarFechaFrontend(rawFin);
       } else {
-        fI = sanitizarFechaFrontend(document.getElementById('edit-fecha-ini').value);
-        if (!admiteRango) {
-          fF = fI;
-        } else {
-          const wrapFin = document.getElementById('wrap-edit-fecha-fin');
-          const inputFin = document.getElementById('edit-fecha-fin');
-          fF = fI;
-          if (wrapFin && wrapFin.style.display !== 'none' && inputFin && inputFin.value.trim()) {
-            fF = sanitizarFechaFrontend(inputFin.value.trim());
-          } else if (enProg && (!inputFin || !inputFin.value.trim())) {
-            fF = reg.fechaFin;
-          } else if (r && inputFin && inputFin.value.trim()) {
-            fF = sanitizarFechaFrontend(inputFin.value.trim());
-          }
-        }
+        fF = fI;
       }
     }
+
     cerrarModal();
     google.script.run.withSuccessHandler(res => {
       if (res.exito) {
