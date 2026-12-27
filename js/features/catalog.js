@@ -3809,9 +3809,55 @@ function prepararFormularioConcierto() { const g = document.getElementById('conc
 if (!estado.artistasConciertoSeleccionados.length) return alert(userPrefs.lang === 'en' ? 'Please add at least one artist using search.' : 'Por favor agrega al menos un artista usando el buscador.'); const cStr = estado.artistasConciertoSeleccionados.map(a => a.nombre).join(', ');
 const evLbl = estado.tipoEventoConcierto === 'Festival' ? 'Festival' : tLang('Concierto', 'Concert');
 seleccionarItem({ tituloOriginal: g, tituloIngles: '', creador: cStr, anio: '2026', sinopsis: tLang(`Evento: ${evLbl} | Artistas: ${cStr}`, `Event: ${evLbl} | Artists: ${cStr}`), poster: estado.artistasConciertoSeleccionados[0].foto || '' }); }
+let modoBuscadorLista = 'add'; // 'add' | 'filter'
+let filtroTextoHistorial = '';
+
+function cambiarModoBuscadorLista(modo = 'add') {
+  modoBuscadorLista = (modo === 'filter') ? 'filter' : 'add';
+  const btnAdd = document.getElementById('btn-search-mode-add');
+  const btnFilter = document.getElementById('btn-search-mode-filter');
+  const inp = document.getElementById('input-search');
+  const res = document.getElementById('search-results');
+  const isEn = (typeof userPrefs !== 'undefined' && userPrefs?.lang === 'en');
+
+  if (btnAdd) {
+    btnAdd.classList.toggle('active', modoBuscadorLista === 'add');
+    btnAdd.setAttribute('aria-pressed', modoBuscadorLista === 'add' ? 'true' : 'false');
+  }
+  if (btnFilter) {
+    btnFilter.classList.toggle('active', modoBuscadorLista === 'filter');
+    btnFilter.setAttribute('aria-pressed', modoBuscadorLista === 'filter' ? 'true' : 'false');
+  }
+
+  if (inp) {
+    if (modoBuscadorLista === 'filter') {
+      inp.placeholder = isEn ? 'Search in your records...' : 'Buscar en tu registro...';
+      if (res) res.style.display = 'none';
+      filtroTextoHistorial = (inp.value || '').trim();
+      filtrarYMostrarHistorial();
+    } else {
+      inp.placeholder = (typeof t === 'function' && t('ph_search_realtime')) ? t('ph_search_realtime') : (isEn ? 'Search title to add...' : 'Buscar título para agregar...');
+      if (filtroTextoHistorial) {
+        filtroTextoHistorial = '';
+        filtrarYMostrarHistorial();
+      }
+      if ((inp.value || '').trim().length >= 2) {
+        buscarEnVivo(inp.value);
+      }
+    }
+  }
+}
+window.cambiarModoBuscadorLista = cambiarModoBuscadorLista;
+
 function buscarEnVivo(q) {
   clearTimeout(timerDebounce);
   const res = document.getElementById('search-results');
+  if (modoBuscadorLista === 'filter') {
+    if (res) res.style.display = 'none';
+    filtroTextoHistorial = String(q || '').trim();
+    filtrarYMostrarHistorial();
+    return;
+  }
   estado.ultimoTerminoBuscado = q;
   if (!q || q.trim().length < 2) { res.style.display = 'none'; return; }
   const qClean = q.trim().toLowerCase();
@@ -4775,6 +4821,11 @@ function filtrarYMostrarHistorial() { const th = document.getElementById('thead-
 tb.innerHTML = ''; mBox.innerHTML = ''; const c = estado.categoria, s = estado.subcategoria, r = subTieneRango(c, s), isJ = c === 'Juegos';
 th.innerHTML = `<tr>${r ? `<th style="width:110px;">${t('table_th_fecha_ini')}</th><th style="width:110px;">${t('table_th_fecha_fin')}</th>` : `<th style="width:110px;">${t('table_th_fecha')}</th>`}${isJ ? `<th style="width:80px; text-align:center;">${t('table_th_horas')}</th>` : ''}<th>${obtenerNombreColumnaTitulo(c, s)}</th><th style="width:150px;">${t('table_th_calif')}</th><th>${t('table_th_comentario')}</th><th style="width:40px; text-align:center;"></th></tr>`;
 let l = obtenerRegistrosDeSubcategoria(c, s); if (estado.ocultarRewatches && subAdmiteRewatch(c, s)) { l = l.filter(x => !x.esRewatch && !x.subcategoria.includes('Rewatch')); }
+if (modoBuscadorLista === 'filter' && filtroTextoHistorial) {
+  const _norm = (v) => String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const qNorm = _norm(filtroTextoHistorial);
+  l = l.filter(x => _norm([x.titulo, x.tituloIngles, x.subtitulo, x.creador, x.anio, x.comentario, x.arco, x.fechaInicio, x.fechaFin].filter(Boolean).join(' ')).includes(qNorm));
+}
 actualizarBotonOrdenHistorial();
 if (typeof actualizarBotonFiltroRewatches === 'function') actualizarBotonFiltroRewatches();
 const esDesc = obtenerOrdenHistorialActual() === 'desc';
@@ -4861,9 +4912,9 @@ l.forEach(reg => {
       : (mesData.clave === 'SIN_FECHA' ? t('stat_sin_fecha') : (estado.anioActivo === 'todos' && mesData.anio ? `${mesData.mesNombre} ${mesData.anio}` : mesData.mesNombre));
     const textoConteo = (mesData.clave === 'SIN_FECHA' && !count) ? '' : `(${count})`;
     const textoMesContador = `${textoMesSolo} ${textoConteo}`.trim();
-    const sepTr = document.createElement('tr'); sepTr.className = 'month-separator-tr';
+    const sepTr = document.createElement('tr'); sepTr.className = `month-separator-tr${enProg ? ' is-inprog' : ''}`;
     sepTr.innerHTML = `<td colspan="${cols}" class="month-separator-td">${emojiSeparador}${textoMesContador}</td>`; tbFrag.appendChild(sepTr);
-    const sepCard = document.createElement('div'); sepCard.className = 'month-separator-card';
+    const sepCard = document.createElement('div'); sepCard.className = `month-separator-card${enProg ? ' is-inprog' : ''}`;
     sepCard.innerHTML = `<span class="m-sep-label">${emojiSeparador}${textoMesSolo}</span><span class="m-sep-count">${textoConteo}</span>`; mBoxFrag.appendChild(sepCard);
   }
   const infoI = desglosarFechaParaCuadro(fI);

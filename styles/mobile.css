@@ -1351,6 +1351,126 @@ html[data-theme] .btn-modal-danger,
   border-radius: 8px;
 }
 
+/* Selector de modo del buscador de listas: + (agregar) | lupa (filtrar registro) */
+.search-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  margin-right: 4px;
+}
+
+.btn-search-mode {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--muted) !important;
+  width: 30px;
+  height: 34px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.65;
+  transition: color 0.15s ease, opacity 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-search-mode:hover {
+  opacity: 0.95;
+  color: var(--text) !important;
+}
+
+.btn-search-mode.active {
+  color: var(--accent) !important;
+  opacity: 1;
+  border-bottom-color: var(--accent) !important;
+}
+
+/* Rework separadores de meses y Aún viendo / En curso — flat, sin tarjeta */
+.month-separator-tr,
+html[data-ui-style="modern"] .month-separator-tr {
+  background: transparent !important;
+}
+
+.month-separator-td,
+html[data-ui-style="modern"] .month-separator-td,
+[data-theme$="-light"][data-ui-style="modern"] .month-separator-td {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent) !important;
+  padding: 16px 6px 6px !important;
+  font-size: 0.74rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase;
+  color: var(--muted) !important;
+}
+
+.month-separator-tr.is-inprog .month-separator-td {
+  color: var(--accent) !important;
+}
+
+.month-separator-card,
+html[data-ui-style="modern"] .month-separator-card,
+[data-theme$="-light"][data-ui-style="modern"] .month-separator-card {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  border-left: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 12px 2px 6px !important;
+  margin: 6px 0 2px !important;
+  font-size: 0.74rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase;
+  color: var(--muted) !important;
+}
+
+.month-separator-card::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: color-mix(in srgb, var(--border) 62%, transparent);
+  order: 1;
+}
+
+.month-separator-card .m-sep-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  order: 0;
+  white-space: nowrap;
+}
+
+.month-separator-card .m-sep-count {
+  order: 2;
+  margin-left: 0 !important;
+  font-size: 0.74rem !important;
+  font-weight: 600 !important;
+  color: var(--muted) !important;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+.month-separator-card.is-inprog,
+.month-separator-card.is-inprog .m-sep-label,
+.month-separator-card.is-inprog .m-sep-count {
+  color: var(--accent) !important;
+}
+
+.month-separator-card.is-inprog::after {
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+
 
 
 
