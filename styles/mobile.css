@@ -1499,6 +1499,77 @@ html[data-ui-style="modern"] .month-separator-card.is-inprog,
   align-items: center;
 }
 
+/* TODOS los buscadores de la app — planos, sin tarjeta, solo línea inferior */
+html[data-theme] .search-input,
+html[data-ui-style="modern"] .search-input,
+html[data-app-theme="minimalist"] .search-input,
+html[data-theme] input[type="search"],
+html[data-ui-style="modern"] input[type="search"],
+html[data-app-theme="minimalist"] input[type="search"],
+.search-input,
+input[type="search"],
+#input-search,
+#input-search-wl,
+#input-search-discover,
+#cal-input-search-estrenos,
+#input-buscar-amigo-id,
+#input-buscar-artista-concierto,
+#input-buscar-cancion-online,
+#input-filtro-fav,
+#nueva-lectura-search-input,
+#box-buscador-wl .search-input,
+#box-buscador-general .search-input {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 80%, transparent) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding-left: 2px !important;
+  padding-right: 6px !important;
+  outline: none !important;
+  transition: border-color 0.16s ease !important;
+}
+
+html[data-theme] .search-input:hover,
+html[data-theme] input[type="search"]:hover,
+.search-input:hover,
+input[type="search"]:hover {
+  border-bottom-color: color-mix(in srgb, var(--accent) 50%, transparent) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme] .search-input:focus,
+html[data-ui-style="modern"] .search-input:focus,
+html[data-theme] input[type="search"]:focus,
+html[data-ui-style="modern"] input[type="search"]:focus,
+.search-input:focus,
+input[type="search"]:focus,
+#input-search:focus,
+#input-search-wl:focus,
+#input-search-discover:focus,
+#cal-input-search-estrenos:focus,
+#input-buscar-amigo-id:focus,
+#input-buscar-artista-concierto:focus,
+#input-buscar-cancion-online:focus,
+#input-filtro-fav:focus,
+#nueva-lectura-search-input:focus {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1.5px solid var(--accent) !important;
+  box-shadow: none !important;
+}
+
+.search-box,
+#box-buscador-wl .search-box,
+#vista-discover .search-box {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+
 
 
 
