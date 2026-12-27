@@ -1389,6 +1389,98 @@ html[data-theme] .btn-modal-danger,
   border-bottom-color: var(--accent) !important;
 }
 
+/* Separadores de meses y Aún viendo / En curso — tarjetas modernas coherentes con la app */
+.month-separator-tr,
+html[data-ui-style="modern"] .month-separator-tr {
+  background: transparent !important;
+}
+
+.month-separator-td,
+html[data-ui-style="modern"] .month-separator-td,
+[data-theme$="-light"][data-ui-style="modern"] .month-separator-td {
+  background: color-mix(in srgb, var(--card) 86%, var(--accent) 6%) !important;
+  border-top: 1px solid color-mix(in srgb, var(--border) 62%, transparent) !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 62%, transparent) !important;
+  padding: 10px 14px !important;
+  font-size: 0.84rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em !important;
+  text-transform: none !important;
+  color: var(--text) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.month-separator-tr.is-inprog .month-separator-td {
+  background: color-mix(in srgb, var(--accent) 11%, var(--card)) !important;
+  border-top-color: color-mix(in srgb, var(--accent) 30%, transparent) !important;
+  border-bottom-color: color-mix(in srgb, var(--accent) 30%, transparent) !important;
+  color: var(--accent) !important;
+}
+
+.month-separator-card,
+html[data-ui-style="modern"] .month-separator-card,
+[data-theme$="-light"][data-ui-style="modern"] .month-separator-card {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  background: color-mix(in srgb, var(--card) 88%, var(--accent) 5%) !important;
+  background-image: none !important;
+  border: 1px solid color-mix(in srgb, var(--border) 65%, transparent) !important;
+  border-left: 1px solid color-mix(in srgb, var(--border) 65%, transparent) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05) !important;
+  padding: 10px 14px !important;
+  margin: 12px 0 6px !important;
+  font-size: 0.88rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em !important;
+  text-transform: none !important;
+  color: var(--text) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.month-separator-card .m-sep-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.month-separator-card .m-sep-count {
+  margin-left: auto !important;
+  font-size: 0.8rem !important;
+  font-weight: 700 !important;
+  color: var(--muted) !important;
+  opacity: 0.9;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.month-separator-card.is-inprog,
+html[data-ui-style="modern"] .month-separator-card.is-inprog,
+[data-theme$="-light"][data-ui-style="modern"] .month-separator-card.is-inprog {
+  background: color-mix(in srgb, var(--accent) 11%, var(--card)) !important;
+  border-color: color-mix(in srgb, var(--accent) 32%, transparent) !important;
+  color: var(--accent) !important;
+}
+
+.month-separator-card.is-inprog .m-sep-label,
+.month-separator-card.is-inprog .m-sep-label .emoji-dyn,
+.month-separator-card.is-inprog .m-sep-count {
+  color: var(--accent) !important;
+}
+
+.month-separator-card.is-inprog .m-sep-label .emoji-dyn {
+  display: inline-flex;
+  align-items: center;
+}
+
+
 
 
 
