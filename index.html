@@ -171,7 +171,7 @@
   <link rel="stylesheet" href="./styles/profile-stats.css?v=459">
   <link rel="stylesheet" href="./styles/calendar.css?v=487">
   <link rel="stylesheet" href="./styles/rewatch.css?v=470">
-  <link rel="stylesheet" href="./styles/mobile.css?v=498">
+  <link rel="stylesheet" href="./styles/mobile.css?v=499">
 </head>
 <body>
 <header class="app-header-integrated">
@@ -192,7 +192,7 @@
   <div class="header-title-centered">
     <div class="logo header-logo-prominent" onclick="irInicio()" title="Mediary - Inicio" data-i18n-title="hdr_home_title">
       <span class="header-brand-text">Mediary</span>
-      <span id="header-app-version" class="header-version-pill" aria-label="Versión v498">v498</span>
+      <span id="header-app-version" class="header-version-pill" aria-label="Versión v499">v499</span>
     </div>
   </div>
 
@@ -3087,12 +3087,8 @@
         </div>
       </div>
 
-      <!-- Esq sup der: Botón Hoy + Cerrar -->
+      <!-- Esq sup der: Cerrar -->
       <div class="cal-header-right">
-        <button type="button" class="btn-cal-hoy" id="btn-cal-hoy" onclick="seleccionarHoyPickerCalendario(event)">
-          <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg>
-          <span data-i18n="btn_today">Hoy</span>
-        </button>
         <button type="button" class="btn-cal-close" onclick="cerrarCalendarioMediary(event)" title="Cerrar">
           <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="M6 18 18 6M6 6l12 12"/></svg>
         </button>
@@ -3128,6 +3124,13 @@
         <div class="cal-years-grid" id="cal-years-grid"></div>
       </div>
     </div>
+
+    <!-- 3 botones inferiores planos: No registrar | Hoy | Guardar -->
+    <div class="cal-flat-footer">
+      <button type="button" class="cal-flat-footer-btn cal-flat-footer-muted" id="btn-cal-no-reg" onclick="limpiarFechaPickerCalendario(event)">No registrar</button>
+      <button type="button" class="cal-flat-footer-btn cal-flat-footer-today" id="btn-cal-hoy" onclick="seleccionarHoyPickerCalendario(event)" data-i18n="btn_today">Hoy</button>
+      <button type="button" class="cal-flat-footer-btn cal-flat-footer-save" id="btn-cal-guardar" onclick="confirmarFechaPickerCalendario(event)">Guardar</button>
+    </div>
   </div>
 </div>
 
@@ -3155,7 +3158,7 @@
   <script defer src="./js/integrations/lastfm.js?v=409"></script>
   <script defer src="./js/integrations/playstation.js?v=409"></script>
   <script defer src="./js/features/navigation.js?v=492"></script>
-  <script defer src="./js/features/catalog.js?v=497"></script>
+  <script defer src="./js/features/catalog.js?v=499"></script>
   <script defer src="./js/features/discover-extra.js?v=421"></script>
   <script defer src="./js/features/calendar.js?v=477"></script>
   <script defer src="./js/features/rewatch.js?v=477"></script>

@@ -1044,12 +1044,7 @@ function abrirModalRegistroRapidoSwipe(item, onSavedCallback = null) {
           </button>
           <input type="hidden" id="input-fecha-swipe-reg" value="${hoyStr}">
         </div>
-        <div class="fecha-col-noreg-right">
-          <label for="chk-no-fecha-swipe-reg" class="chk-no-reg-label">
-            <input type="checkbox" id="chk-no-fecha-swipe-reg">
-            <span>${tLang('No registrar', 'Do not log')}</span>
-          </label>
-        </div>
+        <input type="checkbox" id="chk-no-fecha-swipe-reg" style="display:none;">
       </div>
     </div>
 

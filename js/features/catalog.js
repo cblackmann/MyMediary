@@ -11,6 +11,7 @@ let calModoActivo = 'dia'; // 'dia' | 'mes' | 'anio'
 let calAnioVisual = new Date().getFullYear();
 let calMesVisual = new Date().getMonth(); // 0-11
 let calDiaVisual = new Date().getDate();
+let calValorPendiente = '';
 
 const ICONS_CAL_MODO = {
   dia: `<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"/></svg>`,
@@ -70,6 +71,15 @@ function abrirCalendarioMediary(seccion = 'inicio') {
     calMesVisual = mesDetectado !== -1 ? mesDetectado : hoy.getMonth();
     calModoActivo = 'mes';
   }
+
+  const l = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en') ? 'en' : 'es';
+  calValorPendiente = (!valActual || valActual === 'Sin fecha' || esEnProgresoTexto(valActual)) ? '' : valActual;
+  const btnNoReg = document.getElementById('btn-cal-no-reg');
+  const btnHoy = document.getElementById('btn-cal-hoy');
+  const btnSave = document.getElementById('btn-cal-guardar');
+  if (btnNoReg) btnNoReg.textContent = l === 'en' ? 'Skip' : 'No registrar';
+  if (btnHoy) btnHoy.textContent = l === 'en' ? 'Today' : 'Hoy';
+  if (btnSave) btnSave.textContent = l === 'en' ? 'Save' : 'Guardar';
 
   actualizarBotonModoCalendario();
   renderizarCalendarioMediary();
@@ -220,7 +230,7 @@ function renderizarCalendarioMediary() {
   if (viewMes) viewMes.style.display = (calModoActivo === 'mes') ? 'block' : 'none';
   if (viewAnio) viewAnio.style.display = (calModoActivo === 'anio') ? 'block' : 'none';
 
-  const inpVal = (document.getElementById(`input-fecha-${calSeccionActiva}`)?.value || '').trim();
+  const inpVal = (calValorPendiente || '').trim();
 
   if (calModoActivo === 'dia') {
     if (titleEl) titleEl.textContent = `${meses[calMesVisual]} ${calAnioVisual}`;
@@ -334,20 +344,21 @@ function renderizarCalendarioMediary() {
 window.renderizarCalendarioMediary = renderizarCalendarioMediary;
 
 function seleccionarDiaPickerCalendario(dia) {
-  const dStr = `${String(dia).padStart(2, '0')}/${String(calMesVisual + 1).padStart(2, '0')}/${calAnioVisual}`;
-  aplicarFechaCalendario(calSeccionActiva, dStr);
+  calValorPendiente = `${String(dia).padStart(2, '0')}/${String(calMesVisual + 1).padStart(2, '0')}/${calAnioVisual}`;
+  renderizarCalendarioMediary();
 }
 window.seleccionarDiaPickerCalendario = seleccionarDiaPickerCalendario;
 
 function seleccionarMesPickerCalendario(mesIdx) {
   const meses = getMesesCalendario();
-  const mStr = `${meses[mesIdx]} ${calAnioVisual}`;
-  aplicarFechaCalendario(calSeccionActiva, mStr);
+  calValorPendiente = `${meses[mesIdx]} ${calAnioVisual}`;
+  renderizarCalendarioMediary();
 }
 window.seleccionarMesPickerCalendario = seleccionarMesPickerCalendario;
 
 function seleccionarAnioPickerCalendario(anio) {
-  aplicarFechaCalendario(calSeccionActiva, String(anio));
+  calValorPendiente = String(anio);
+  renderizarCalendarioMediary();
 }
 window.seleccionarAnioPickerCalendario = seleccionarAnioPickerCalendario;
 
@@ -358,22 +369,96 @@ function seleccionarHoyPickerCalendario(e) {
   }
   const hoy = new Date();
   const meses = getMesesCalendario();
+  calAnioVisual = hoy.getFullYear();
+  calMesVisual = hoy.getMonth();
+  calDiaVisual = hoy.getDate();
 
-  let valorFinal = '';
   if (calModoActivo === 'dia') {
-    valorFinal = `${String(hoy.getDate()).padStart(2, '0')}/${String(hoy.getMonth() + 1).padStart(2, '0')}/${hoy.getFullYear()}`;
+    calValorPendiente = `${String(hoy.getDate()).padStart(2, '0')}/${String(hoy.getMonth() + 1).padStart(2, '0')}/${hoy.getFullYear()}`;
   } else if (calModoActivo === 'mes') {
-    valorFinal = `${meses[hoy.getMonth()]} ${hoy.getFullYear()}`;
+    calValorPendiente = `${meses[hoy.getMonth()]} ${hoy.getFullYear()}`;
   } else if (calModoActivo === 'anio') {
-    valorFinal = String(hoy.getFullYear());
+    calValorPendiente = String(hoy.getFullYear());
   } else {
-    valorFinal = `${String(hoy.getDate()).padStart(2, '0')}/${String(hoy.getMonth() + 1).padStart(2, '0')}/${hoy.getFullYear()}`;
+    calValorPendiente = `${String(hoy.getDate()).padStart(2, '0')}/${String(hoy.getMonth() + 1).padStart(2, '0')}/${hoy.getFullYear()}`;
   }
 
-  aplicarFechaCalendario(calSeccionActiva, valorFinal);
+  renderizarCalendarioMediary();
 }
 window.seleccionarHoyPickerCalendario = seleccionarHoyPickerCalendario;
 window.seleccionarHoyCalendario = seleccionarHoyPickerCalendario;
+
+function confirmarFechaPickerCalendario(e) {
+  if (e) {
+    if (e.preventDefault) e.preventDefault();
+    if (e.stopPropagation) e.stopPropagation();
+  }
+  let valFinal = (calValorPendiente || '').trim();
+  if (!valFinal) {
+    const hoy = new Date();
+    const meses = getMesesCalendario();
+    if (calModoActivo === 'mes') valFinal = `${meses[hoy.getMonth()]} ${hoy.getFullYear()}`;
+    else if (calModoActivo === 'anio') valFinal = String(hoy.getFullYear());
+    else valFinal = `${String(hoy.getDate()).padStart(2, '0')}/${String(hoy.getMonth() + 1).padStart(2, '0')}/${hoy.getFullYear()}`;
+  }
+  aplicarFechaCalendario(calSeccionActiva, valFinal);
+}
+window.confirmarFechaPickerCalendario = confirmarFechaPickerCalendario;
+
+function limpiarFechaPickerCalendario(e) {
+  if (e) {
+    if (e.preventDefault) e.preventDefault();
+    if (e.stopPropagation) e.stopPropagation();
+  }
+  const targetSeccion = calSeccionActiva || 'inicio';
+  const l = (typeof userPrefs !== 'undefined' && userPrefs && userPrefs.lang === 'en') ? 'en' : 'es';
+  const sinFechaTxt = l === 'en' ? 'No date' : 'Sin fecha';
+
+  calValorPendiente = '';
+  const inp = document.getElementById(`input-fecha-${targetSeccion}`);
+  if (inp) {
+    inp.value = '';
+    try { inp.dispatchEvent(new Event('input', { bubbles: true })); } catch (_) {}
+    try { inp.dispatchEvent(new Event('change', { bubbles: true })); } catch (_) {}
+  }
+
+  const txt = document.getElementById(`txt-fecha-${targetSeccion}`);
+  if (txt) {
+    txt.removeAttribute('data-i18n');
+    txt.textContent = sinFechaTxt;
+    txt.classList.add('is-placeholder');
+  }
+
+  if (targetSeccion === 'inicio') {
+    const chkNo = document.getElementById('chk-no-fecha');
+    if (chkNo) chkNo.checked = true;
+    const btn = document.getElementById('btn-trigger-fecha-inicio');
+    if (btn) btn.classList.add('disabled');
+  } else if (targetSeccion === 'fin') {
+    const chkNo = document.getElementById('chk-no-fecha-fin');
+    if (chkNo) chkNo.checked = true;
+    const btn = document.getElementById('btn-trigger-fecha-fin');
+    if (btn) btn.classList.add('disabled');
+    const chkProg = document.getElementById('chk-en-progreso');
+    if (chkProg) chkProg.checked = false;
+    const btnProg = document.getElementById('btn-quick-en-progreso');
+    if (btnProg) btnProg.classList.remove('active');
+  } else if (targetSeccion === 'edit-inicio' || targetSeccion === 'edit-fin' || targetSeccion === 'swipe-reg' || targetSeccion === 'spotify-disco') {
+    const chkNo = document.getElementById(`chk-no-fecha-${targetSeccion}`);
+    if (chkNo) chkNo.checked = true;
+    const btn = document.getElementById(`btn-trigger-fecha-${targetSeccion}`);
+    if (btn) btn.classList.add('disabled');
+    if (targetSeccion === 'edit-fin') {
+      const chkProg = document.getElementById('chk-en-progreso-edit');
+      if (chkProg) chkProg.checked = false;
+      const btnProg = document.getElementById('btn-quick-en-progreso-edit');
+      if (btnProg) btnProg.classList.remove('active');
+    }
+  }
+
+  cerrarCalendarioMediary();
+}
+window.limpiarFechaPickerCalendario = limpiarFechaPickerCalendario;
 
 function aplicarFechaCalendario(seccion, valor) {
   const targetSeccion = seccion || calSeccionActiva || 'inicio';
@@ -409,7 +494,7 @@ function aplicarFechaCalendario(seccion, valor) {
     if (chkProg && chkProg.checked) {
       chkProg.checked = false;
     }
-  } else if (targetSeccion === 'edit-inicio' || targetSeccion === 'edit-fin' || targetSeccion === 'swipe-reg') {
+  } else if (targetSeccion === 'edit-inicio' || targetSeccion === 'edit-fin' || targetSeccion === 'swipe-reg' || targetSeccion === 'spotify-disco') {
     const chkNo = document.getElementById(`chk-no-fecha-${targetSeccion}`);
     if (chkNo && chkNo.checked) chkNo.checked = false;
     const btn = document.getElementById(`btn-trigger-fecha-${targetSeccion}`);
