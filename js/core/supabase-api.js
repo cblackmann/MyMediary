@@ -2665,14 +2665,109 @@ if (cat === 'Lecturas') {
 
   const isC = sub === 'Cómics' || sub === 'Cómic' || sub === 'To Read: Cómics';
   if (isC) {
-    const [cvRes, mvRes, olRes, gbRes] = await Promise.all([
-      COMICVINE_K ? raceTimeout(getJson_(`https://comicvine.gamespot.com/api/search/?api_key=${COMICVINE_K}&resources=volume,issue&query=${q}&limit=6`), 1600) : Promise.resolve(null),
-      MARVEL_K ? raceTimeout(getJson_(`https://gateway.marvel.com/v1/public/comics?titleStartsWith=${q}&apikey=${MARVEL_K}&limit=6`), 1600) : Promise.resolve(null),
-      raceTimeout(getJson_(`https://openlibrary.org/search.json?q=${q}+comic&sort=editions&limit=6`), 1600),
-      raceTimeout(getJson_(`https://www.googleapis.com/books/v1/volumes?q=${q}+comic&maxResults=6`), 1600)
+    const rawQ = String(decodeURIComponent(q || '')).trim();
+    const qLower = rawQ.toLowerCase();
+    const normAscii_ = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const normalizarClaveComic_ = (tit) => {
+      let s = normAscii_(tit);
+      // Quitar bloques entre paréntesis/corchetes (ej: (X-Men, New Avengers), (2006), (Hardcover), [Español])
+      s = s.replace(/\s*[\(\[][^\)\]]*[\)\]]/g, ' ');
+      // Quitar etiquetas de formato/edición/editorial que duplican la misma historia
+      s = s.replace(/\b(omnibus|hardcover|softcover|trade\s+paperback|tpb|hc|sc|premiere\s+edition|deluxe\s+edition|deluxe|absolute\s+edition|collector'?s?\s+edition|anniversary\s+edition|director'?s?\s+cut|special\s+edition|complete\s+collection|complete\s+series|epic\s+collection|marvel\s+essentials?|marvel\s+select|marvel\s+saga|marvel\s+deluxe|marvel\s+knights|marvel\s+masterworks?|marvel\s+now!?|panini(\s+comics|\s+espa[nñ]a)?|ecc(\s+ediciones)?|planeta(\s+deagostini|\s+c[oó]mic)?|edici[oó]n\s+integral|integral|edici[oó]n\s+especial|edici[oó]n\s+de\s+lujo|compendium|box\s+set|boxed\s+set|tapa\s+dura|r[uú]stica|remastered|new\s+printing|second\s+printing|reprint|edition|edici[oó]n)\b/gi, ' ');
+      // Quitar años al final (ej: "Civil War 2007")
+      s = s.replace(/\b(19|20)\d{2}\b\s*$/g, ' ');
+      // Normalizar puntuación
+      s = s.replace(/['’"`´]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+      return s;
+    };
+    const limpiarTituloComic_ = (tit) => {
+      let s = String(tit || '').trim();
+      // Limpiar sufijos obvios de edición/formato o año entre paréntesis
+      s = s.replace(/\s*\(\s*(comics|comic|marvel\s+comics|dc\s+comics|hardcover|softcover|tpb|hc|omnibus|premiere\s+edition|deluxe\s+edition|paperback|espa[nñ]ol|spanish|english|(19|20)\d{2})\s*\)\s*$/i, '');
+      s = s.replace(/\s*\[\s*[^\]]*(espa[nñ]ol|spanish|panini|tpb|hc|cbr|cbz)[^\]]*\]\s*$/i, '');
+      s = s.replace(/\s*[-–—:]\s*(hardcover|softcover|trade\s+paperback|tpb|premiere\s+edition|deluxe\s+edition|panini\s+comics)\s*$/i, '');
+      return s.replace(/\s+/g, ' ').trim() || String(tit || '').trim();
+    };
+    const esEditorialComic_ = (txt) => /marvel|dc\s*comics|dc\b|image\s*comics|dark\s*horse|vertigo|boom!\s*studios|idw\b|dynamite|valiant|panini|ecc\s*ediciones|planeta\s*c[oó]mic|norma\s*editorial|salvat|viz\b|oni\s*press|aftershock|titan\s*comics|top\s*cow|wildstorm|max\s*comics|icon\s*comics|epic\s*comics|graphic\s*novel|comic/i.test(String(txt || ''));
+    const esPaginaNoHistoriaWp_ = (tit) => /^list of\b|^publication history|^bibliography|^index of|\(film\)|\(tv\s*series\)|\(television|\(video\s*game\)|\(disambiguation\)|\(character\)|\(soundtrack\)|\(novel\)|\(toy|\(animation|\(animated/i.test(String(tit || ''));
+    const esSinopsisGenerica_ = (sin) => !sin || /^(editorial|publisher):\s*[^.]{1,50}$|^(cómic|comic)\s*\/\s*(novela\s*gráfica|graphic\s*novel)$/i.test(String(sin).trim());
+    const olFields = 'key,title,author_name,first_publish_year,cover_i,publisher,edition_count,readinglog_count,subject';
+
+    const [cvRes, mvSeriesRes, mvEventsRes, mvComicsRes, olComicsRes, olGnRes, olBroadRes, gbRes, wpSearchRes] = await Promise.all([
+      COMICVINE_K ? raceTimeout(getJson_(`https://comicvine.gamespot.com/api/search/?api_key=${COMICVINE_K}&resources=volume&query=${q}&limit=20`), 2600) : Promise.resolve(null),
+      MARVEL_K ? raceTimeout(getJson_(`https://gateway.marvel.com/v1/public/series?titleStartsWith=${q}&apikey=${MARVEL_K}&limit=20`), 2600) : Promise.resolve(null),
+      MARVEL_K ? raceTimeout(getJson_(`https://gateway.marvel.com/v1/public/events?nameStartsWith=${q}&apikey=${MARVEL_K}&limit=15`), 2600) : Promise.resolve(null),
+      MARVEL_K ? raceTimeout(getJson_(`https://gateway.marvel.com/v1/public/comics?titleStartsWith=${q}&format=trade+paperback&apikey=${MARVEL_K}&limit=15`), 2600) : Promise.resolve(null),
+      raceTimeout(getJson_(`https://openlibrary.org/search.json?title=${q}&subject=comics&fields=${olFields}&limit=25`), 2800),
+      raceTimeout(getJson_(`https://openlibrary.org/search.json?title=${q}&subject=graphic+novels&fields=${olFields}&limit=15`), 2600),
+      raceTimeout(getJson_(`https://openlibrary.org/search.json?title=${q}&fields=${olFields}&limit=20`), 2600),
+      raceTimeout(getJson_(`https://www.googleapis.com/books/v1/volumes?q=intitle:${q}+comic&maxResults=15`), 2400),
+      raceTimeout(getJson_(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(rawQ + ' Marvel comics')}&srlimit=10&format=json&origin=*`), 2600)
     ]);
 
-    const resultadosComics = [], vistos = new Set();
+    const mapaComics = new Map();
+    const agregarOUnificar_ = (cand) => {
+      const titLimpio = limpiarTituloComic_(cand.tituloOriginal);
+      const clave = normalizarClaveComic_(titLimpio) || normAscii_(titLimpio);
+      if (!clave || clave.length < 2) return;
+      const anioNum = parseInt(String(cand.anio || '').match(/\d{4}/)?.[0] || '0', 10) || 0;
+      const pop = Number(cand._pop || 0);
+      const prio = Number(cand._prio || 0);
+      const esMarvelDc = /marvel|dc\b/i.test(`${cand.creador || ''} ${cand.sinopsis || ''} ${cand._pub || ''}`);
+
+      if (!mapaComics.has(clave)) {
+        mapaComics.set(clave, {
+          idRef: cand.idRef || '',
+          tituloOriginal: titLimpio,
+          tituloIngles: cand.tituloIngles || '',
+          creador: String(cand.creador || '').trim(),
+          anio: anioNum > 0 ? String(anioNum) : '',
+          sinopsis: String(cand.sinopsis || '').trim(),
+          poster: String(cand.poster || '').replace(/^http:\/\//i, 'https://'),
+          _pop: pop,
+          _prio: prio,
+          _ediciones: Number(cand._ediciones || 1),
+          _esMarvelDc: esMarvelDc
+        });
+        return;
+      }
+
+      const prev = mapaComics.get(clave);
+      prev._ediciones += Number(cand._ediciones || 1);
+      prev._pop = Math.max(prev._pop, pop);
+      prev._esMarvelDc = prev._esMarvelDc || esMarvelDc;
+      if (prio > prev._prio) {
+        prev._prio = prio;
+        if (cand.idRef) prev.idRef = cand.idRef;
+      }
+      // Conservar el año original más antiguo válido (>= 1930)
+      const prevAnio = parseInt(prev.anio || '0', 10) || 0;
+      if (anioNum >= 1930 && (!prevAnio || anioNum < prevAnio)) {
+        prev.anio = String(anioNum);
+      }
+      // Mejorar póster si faltaba o si viene de fuente más confiable
+      if (cand.poster && (!prev.poster || prio >= prev._prio)) {
+        prev.poster = String(cand.poster).replace(/^http:\/\//i, 'https://');
+      }
+      // Preferir lista de creadores real antes que solo nombre de editorial
+      const prevCreadorGenerico = !prev.creador || /^(marvel|dc|panini|image|dark horse|vertigo|ecc|planeta)/i.test(prev.creador);
+      const candCreadorBueno = cand.creador && !/^(marvel|dc|panini|image|dark horse|vertigo|ecc|planeta)/i.test(cand.creador);
+      if (candCreadorBueno && (prevCreadorGenerico || cand.creador.length > prev.creador.length)) {
+        prev.creador = String(cand.creador).trim();
+      } else if (!prev.creador && cand.creador) {
+        prev.creador = String(cand.creador).trim();
+      }
+      // Mejorar sinopsis si la anterior era genérica o más corta
+      if (cand.sinopsis && (esSinopsisGenerica_(prev.sinopsis) || (!esSinopsisGenerica_(cand.sinopsis) && cand.sinopsis.length > prev.sinopsis.length))) {
+        prev.sinopsis = String(cand.sinopsis).trim();
+      }
+      // Preferir el título más limpio (más corto sin perder significado)
+      if (titLimpio.length < prev.tituloOriginal.length && titLimpio.length >= 3 && !/^\d+$/.test(titLimpio)) {
+        prev.tituloOriginal = titLimpio;
+      }
+    };
+
+    // 1. Comic Vine (volúmenes/series completas)
     (cvRes?.results || []).forEach(it => {
       const tit = it.name || it.volume?.name || '';
       if (!tit) return;
@@ -2680,40 +2775,143 @@ if (cat === 'Lecturas') {
       const anio = it.start_year || (it.cover_date ? it.cover_date.substring(0, 4) : '');
       const poster = it.image?.medium_url || it.image?.small_url || it.image?.original_url || '';
       const sin = it.deck || (it.description ? it.description.replace(/<[^>]*>?/gm, '').substring(0, 220) : (pub ? `${tLang('Editorial', 'Publisher')}: ${pub}` : tLang('Cómic / Novela gráfica', 'Comic / Graphic novel')));
-      const k = tit.toLowerCase().trim();
-      if (!vistos.has(k)) {
-        vistos.add(k);
-        resultadosComics.push({ idRef: it.id, tituloOriginal: tit, tituloIngles: '', creador: pub, anio: anio ? String(anio) : '', sinopsis: sin, poster });
-      }
+      agregarOUnificar_({ idRef: it.id, tituloOriginal: tit, creador: pub, anio, sinopsis: sin, poster, _pub: pub, _pop: Number(it.count_of_issues || 1) * 10, _prio: 5 });
     });
-    (mvRes?.data?.results || []).forEach(it => {
+
+    // 2. Marvel Official API (events + series + trade paperbacks)
+    (mvEventsRes?.data?.results || []).forEach(it => {
+      const tit = it.title || '';
+      if (!tit) return;
+      const creators = (it.creators?.items || []).filter(c => ['writer', 'penciler', 'penciller', 'artist'].includes(c.role)).map(c => c.name);
+      const startY = it.start ? String(it.start).substring(0, 4) : '';
+      const poster = (it.thumbnail?.path && it.thumbnail?.extension && !/image_not_available/i.test(it.thumbnail.path)) ? `${it.thumbnail.path}/portrait_incredible.${it.thumbnail.extension}` : '';
+      const sin = it.description ? it.description.replace(/<[^>]*>?/gm, '').substring(0, 220) : `${tLang('Editorial', 'Publisher')}: Marvel Comics`;
+      agregarOUnificar_({ idRef: it.id, tituloOriginal: tit, creador: creators.join(', ') || 'Marvel Comics', anio: startY, sinopsis: sin, poster, _pub: 'Marvel Comics', _pop: 500, _prio: 6 });
+    });
+    (mvSeriesRes?.data?.results || []).forEach(it => {
+      const tit = it.title || '';
+      if (!tit) return;
+      const creators = (it.creators?.items || []).filter(c => ['writer', 'penciler', 'penciller', 'artist'].includes(c.role)).map(c => c.name);
+      const poster = (it.thumbnail?.path && it.thumbnail?.extension && !/image_not_available/i.test(it.thumbnail.path)) ? `${it.thumbnail.path}/portrait_incredible.${it.thumbnail.extension}` : '';
+      const sin = it.description ? it.description.replace(/<[^>]*>?/gm, '').substring(0, 220) : `${tLang('Editorial', 'Publisher')}: Marvel Comics`;
+      agregarOUnificar_({ idRef: it.id, tituloOriginal: tit, creador: creators.join(', ') || 'Marvel Comics', anio: it.startYear ? String(it.startYear) : '', sinopsis: sin, poster, _pub: 'Marvel Comics', _pop: 320, _prio: 5 });
+    });
+    (mvComicsRes?.data?.results || []).forEach(it => {
       const tit = it.title || '';
       if (!tit) return;
       const creators = (it.creators?.items || []).filter(c => ['writer', 'penciler', 'penciller', 'artist'].includes(c.role)).map(c => c.name);
       const onSale = (it.dates || []).find(d => d.type === 'onsaleDate')?.date;
-      const poster = (it.thumbnail?.path && it.thumbnail?.extension) ? `${it.thumbnail.path}/portrait_incredible.${it.thumbnail.extension}`.replace('http://', 'https://') : '';
+      const poster = (it.thumbnail?.path && it.thumbnail?.extension && !/image_not_available/i.test(it.thumbnail.path)) ? `${it.thumbnail.path}/portrait_incredible.${it.thumbnail.extension}` : '';
       const sin = it.description ? it.description.replace(/<[^>]*>?/gm, '').substring(0, 220) : `${tLang('Editorial', 'Publisher')}: Marvel Comics`;
-      const k = tit.toLowerCase().trim();
-      if (!vistos.has(k)) {
-        vistos.add(k);
-        resultadosComics.push({ idRef: it.id, tituloOriginal: tit, tituloIngles: '', creador: creators.join(', '), anio: onSale ? onSale.substring(0, 4) : '', sinopsis: sin, poster });
-      }
+      agregarOUnificar_({ idRef: it.id, tituloOriginal: tit, creador: creators.join(', ') || 'Marvel Comics', anio: onSale ? onSale.substring(0, 4) : '', sinopsis: sin, poster, _pub: 'Marvel Comics', _pop: 200, _prio: 4 });
     });
-    [...(olRes?.docs || [])].sort((a, b) => ((b.readinglog_count || b.edition_count || 0) - (a.readinglog_count || a.edition_count || 0))).forEach(d => {
-      const tit = d.title || '', k = tit.toLowerCase().trim();
-      if (tit && !vistos.has(k) && resultadosComics.length < 8) {
-        vistos.add(k);
-        resultadosComics.push({ tituloOriginal: tit, tituloIngles: '', creador: d.author_name?.length ? d.author_name.join(', ') : '', anio: d.first_publish_year ? String(d.first_publish_year) : '', sinopsis: d.publisher ? `${tLang('Editorial', 'Publisher')}: ${d.publisher[0]}` : tLang('Cómic / Novela gráfica', 'Comic / Graphic novel'), poster: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg` : '' });
-      }
+
+    // 3. OpenLibrary (comics + graphic novels + broad title filtrado por editorial/subject cómic)
+    const procesarOlDoc_ = (d, estricto = false) => {
+      const tit = d?.title || '';
+      if (!tit) return;
+      const pubs = Array.isArray(d.publisher) ? d.publisher.join(', ') : String(d.publisher || '');
+      const subjs = Array.isArray(d.subject) ? d.subject.join(', ') : '';
+      if (estricto && !esEditorialComic_(`${pubs} ${subjs}`)) return;
+      const creador = d.author_name?.length ? d.author_name.slice(0, 4).join(', ') : '';
+      const pubPrim = d.publisher?.[0] || '';
+      const sin = pubPrim ? `${tLang('Editorial', 'Publisher')}: ${pubPrim}` : tLang('Cómic / Novela gráfica', 'Comic / Graphic novel');
+      const pop = Number(d.readinglog_count || 0) * 5 + Number(d.edition_count || 1) * 10;
+      agregarOUnificar_({
+        tituloOriginal: tit,
+        creador,
+        anio: d.first_publish_year ? String(d.first_publish_year) : '',
+        sinopsis: sin,
+        poster: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg` : '',
+        _pub: pubs,
+        _pop: pop,
+        _ediciones: Number(d.edition_count || 1),
+        _prio: estricto ? 2 : 3
+      });
+    };
+    (olComicsRes?.docs || []).forEach(d => procesarOlDoc_(d, false));
+    (olGnRes?.docs || []).forEach(d => procesarOlDoc_(d, false));
+    (olBroadRes?.docs || []).forEach(d => procesarOlDoc_(d, true));
+
+    // 4. Google Books (respaldo si no hay rate-limit)
+    (gbRes?.items || []).forEach(b => {
+      const inf = b.volumeInfo || {};
+      const tit = inf.title || '';
+      if (!tit) return;
+      const pub = inf.publisher || '';
+      const cats = Array.isArray(inf.categories) ? inf.categories.join(', ') : '';
+      if (!esEditorialComic_(`${pub} ${cats} ${inf.description || ''}`)) return;
+      agregarOUnificar_({
+        tituloOriginal: tit,
+        creador: inf.authors?.length ? inf.authors.slice(0, 4).join(', ') : pub,
+        anio: inf.publishedDate ? inf.publishedDate.substring(0, 4) : '',
+        sinopsis: inf.description ? inf.description.replace(/<[^>]*>?/gm, '').substring(0, 220) : (pub ? `${tLang('Editorial', 'Publisher')}: ${pub}` : tLang('Cómic / Novela gráfica', 'Comic / Graphic novel')),
+        poster: (inf.imageLinks?.thumbnail || inf.imageLinks?.smallThumbnail || '').replace(/^http:\/\//i, 'https://'),
+        _pub: pub,
+        _pop: Number(inf.ratingsCount || 0) * 15,
+        _prio: 2
+      });
     });
-    [...(gbRes?.items || [])].sort((a, b) => ((b.volumeInfo?.ratingsCount || 0) - (a.volumeInfo?.ratingsCount || 0))).forEach(b => {
-      const inf = b.volumeInfo || {}, tit = inf.title || '', k = tit.toLowerCase().trim();
-      if (tit && !vistos.has(k) && resultadosComics.length < 10) {
-        vistos.add(k);
-        resultadosComics.push({ tituloOriginal: tit, tituloIngles: '', creador: inf.authors?.length ? inf.authors.join(', ') : '', anio: inf.publishedDate?.substring(0, 4) || '', sinopsis: inf.description ? inf.description.substring(0, 220) : tLang('Cómic / Novela gráfica', 'Comic / Graphic novel'), poster: (inf.imageLinks?.thumbnail || inf.imageLinks?.smallThumbnail || '').replace('http://', 'https://') });
+
+    // 5. Wikipedia EN (cobertura total de historias/eventos Marvel que falten en otras fuentes)
+    const wpCandidates = (wpSearchRes?.query?.search || []).filter(s => {
+      if (!s?.title || esPaginaNoHistoriaWp_(s.title)) return false;
+      const k = normalizarClaveComic_(s.title);
+      if (!k || k.length < 2) return false;
+      // Solo consultar detalle para historias que aún no estén en mapaComics o para enriquecer
+      return !mapaComics.has(k);
+    }).slice(0, 5);
+
+    if (wpCandidates.length > 0) {
+      const pageIds = wpCandidates.map(s => s.pageid).filter(Boolean).join('|');
+      const wpInfo = pageIds ? await raceTimeout(getJson_(`https://en.wikipedia.org/w/api.php?action=query&pageids=${pageIds}&prop=pageimages|extracts&pithumbsize=400&exintro=1&explaintext=1&exchars=240&format=json&origin=*`), 2000) : null;
+      const pages = wpInfo?.query?.pages || {};
+      wpCandidates.forEach(s => {
+        const pg = pages[s.pageid];
+        const ext = String(pg?.extract || s.snippet?.replace(/<[^>]*>?/gm, '') || '').trim();
+        // Asegurar que la página realmente trate de un cómic/historia/miniserie/evento
+        if (!/comic|storyline|story arc|crossover|limited series|miniseries|graphic novel|one-shot|marvel/i.test(`${s.title} ${ext}`)) return;
+        const anioM = ext.match(/\b(19[3-9]\d|20[0-2]\d)\b/);
+        agregarOUnificar_({
+          tituloOriginal: s.title,
+          creador: /marvel/i.test(`${s.title} ${ext}`) ? 'Marvel Comics' : (/dc\b/i.test(`${s.title} ${ext}`) ? 'DC Comics' : ''),
+          anio: anioM ? anioM[1] : '',
+          sinopsis: ext.substring(0, 220),
+          poster: pg?.thumbnail?.source || '',
+          _pub: /marvel/i.test(ext) ? 'Marvel Comics' : '',
+          _pop: 80,
+          _prio: 1
+        });
+      });
+    }
+
+    // Ordenar por relevancia + cobertura (portada, popularidad, ediciones unificadas, exact/prefix match)
+    const qNorm = normalizarClaveComic_(rawQ) || normAscii_(qLower);
+    const qTokens = qNorm.split(' ').filter(t => t.length >= 2);
+    const scoreComic_ = (it) => {
+      const k = normalizarClaveComic_(it.tituloOriginal);
+      let score = 0;
+      if (k === qNorm) score += 1000;
+      else if (k.startsWith(qNorm)) score += 600;
+      else if (k.includes(qNorm)) score += 350;
+      else {
+        const hits = qTokens.filter(tk => k.includes(tk)).length;
+        score += hits * 110;
       }
-    });
-    return resultadosComics.slice(0, 8);
+      if (it.poster) score += 140;
+      if (it._esMarvelDc) score += 45;
+      score += Math.min(240, Math.log10((it._pop || 0) + 1) * 65);
+      score += Math.min(120, (it._ediciones || 1) * 18);
+      score += (it._prio || 0) * 18;
+      return score;
+    };
+
+    return Array.from(mapaComics.values())
+      .sort((a, b) => scoreComic_(b) - scoreComic_(a))
+      .slice(0, 18)
+      .map(({ idRef, tituloOriginal, tituloIngles, creador, anio, sinopsis, poster }) => ({
+        idRef, tituloOriginal, tituloIngles, creador, anio, sinopsis, poster
+      }));
   }
 
   // Libros: Google Books + OpenLibrary en paralelo (ordenado por popularidad)
