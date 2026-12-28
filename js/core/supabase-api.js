@@ -2914,32 +2914,158 @@ if (cat === 'Lecturas') {
       }));
   }
 
-  // Libros: Google Books + OpenLibrary en paralelo (ordenado por popularidad)
-  const [gbRes, olRes] = await Promise.all([
-    raceTimeout(getJson_(`https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=10`), 1600),
-    raceTimeout(getJson_(`https://openlibrary.org/search.json?q=${q}&sort=editions&limit=10`), 1600)
+  // Libros: OpenLibrary (title + general sin sort=editions) + Google Books en paralelo con deduplicación y ranking por relevancia
+  const rawQLib = String(decodeURIComponent(q || '')).trim();
+  const normLib_ = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const claveLibro_ = (tit, auth) => {
+    let t = normLib_(tit)
+      .replace(/\s*[\(\[][^\)\]]*[\)\]]/g, ' ')
+      .replace(/\s+de\s+.*$/g, '')
+      .replace(/\b(edition|edicion|edición|hardcover|paperback|pocket|bolsillo|illustrated|ilustrada|annotated|anotada|complete|completa|unabridged|abridged|reprint|box\s*set|volume|vol)\b/gi, ' ')
+      .replace(/['’"`´]/g, '')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const a = normLib_(String(auth || '').split(',')[0] || '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    return t ? `${t}__${a}` : '';
+  };
+  const olFieldsLib = 'key,title,author_name,first_publish_year,cover_i,publisher,edition_count,readinglog_count';
+
+  const [olTitleRes, olGenRes, gbRes] = await Promise.all([
+    raceTimeout(getJson_(`https://openlibrary.org/search.json?title=${q}&fields=${olFieldsLib}&limit=20`), 2600),
+    raceTimeout(getJson_(`https://openlibrary.org/search.json?q=${q}&fields=${olFieldsLib}&limit=15`), 2600),
+    raceTimeout(getJson_(`https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=12`), 2200)
   ]);
-  const librosOut = [], vistosL = new Set();
-  [...(gbRes?.items || [])].sort((a, b) => ((b.volumeInfo?.ratingsCount || 0) - (a.volumeInfo?.ratingsCount || 0))).forEach(b => {
-    const inf = b.volumeInfo || {}, tit = inf.title || '', auth = inf.authors?.join(', ') || '';
+
+  const mapaLibros = new Map();
+  const agregarLibro_ = (cand) => {
+    const tit = String(cand.tituloOriginal || '').replace(/\s+/g, ' ').trim();
     if (!tit) return;
-    const k = `${tit.toLowerCase()}_${auth.toLowerCase()}`;
-    if (!vistosL.has(k)) {
-      vistosL.add(k);
-      librosOut.push({ _pop: Number(inf.ratingsCount || 0), tituloOriginal: tit, tituloIngles: '', creador: auth, anio: inf.publishedDate?.substring(0, 4) || '', sinopsis: inf.description || sinSinopsis, poster: (inf.imageLinks?.thumbnail || inf.imageLinks?.smallThumbnail || '').replace('http://', 'https://') });
+    const auth = String(cand.creador || '').replace(/\s+/g, ' ').trim();
+    const k = claveLibro_(tit, auth) || normLib_(tit);
+    if (!k) return;
+    const anioNum = parseInt(String(cand.anio || '').match(/\d{4}/)?.[0] || '0', 10) || 0;
+    const pop = Number(cand._pop || 0);
+    const prio = Number(cand._prio || 0);
+
+    if (!mapaLibros.has(k)) {
+      mapaLibros.set(k, {
+        tituloOriginal: tit,
+        tituloIngles: '',
+        creador: auth,
+        anio: anioNum > 0 ? String(anioNum) : '',
+        sinopsis: String(cand.sinopsis || '').trim(),
+        poster: String(cand.poster || '').replace(/^http:\/\//i, 'https://'),
+        _pop: pop,
+        _prio: prio,
+        _ediciones: Number(cand._ediciones || 1)
+      });
+      return;
     }
-  });
-  [...(olRes?.docs || [])].sort((a, b) => ((b.readinglog_count || b.edition_count || 0) - (a.readinglog_count || a.edition_count || 0))).forEach(d => {
-    const tit = d.title || '', auth = d.author_name?.slice(0, 2).join(', ') || '';
+
+    const prev = mapaLibros.get(k);
+    prev._pop = Math.max(prev._pop, pop);
+    prev._ediciones = Math.max(prev._ediciones, Number(cand._ediciones || 1));
+    if (anioNum >= 1000 && (!prev.anio || anioNum < parseInt(prev.anio, 10))) {
+      prev.anio = String(anioNum);
+    }
+    if (cand.poster && (!prev.poster || prio > prev._prio)) {
+      prev.poster = String(cand.poster).replace(/^http:\/\//i, 'https://');
+    }
+    if (auth && (!prev.creador || auth.length > prev.creador.length)) {
+      prev.creador = auth;
+    }
+    const prevGenerica = !prev.sinopsis || /^(editorial|publisher):|^libro literario$|^literary book$|^sin sinopsis/i.test(prev.sinopsis);
+    const candGenerica = !cand.sinopsis || /^(editorial|publisher):|^libro literario$|^literary book$|^sin sinopsis/i.test(String(cand.sinopsis).trim());
+    if (cand.sinopsis && (prevGenerica || (!candGenerica && cand.sinopsis.length > prev.sinopsis.length))) {
+      prev.sinopsis = String(cand.sinopsis).trim();
+    }
+    if (tit.length < prev.tituloOriginal.length && tit.length >= 2) {
+      prev.tituloOriginal = tit;
+    }
+    prev._prio = Math.max(prev._prio, prio);
+  };
+
+  // 1. OpenLibrary por título (alta relevancia)
+  (olTitleRes?.docs || []).forEach(d => {
+    const tit = d?.title || '';
     if (!tit) return;
-    const k = `${tit.toLowerCase()}_${auth.toLowerCase()}`;
-    if (!vistosL.has(k)) {
-      vistosL.add(k);
-      librosOut.push({ _pop: Number(d.readinglog_count || d.edition_count || 0), tituloOriginal: tit, tituloIngles: '', creador: auth, anio: d.first_publish_year ? String(d.first_publish_year) : '', sinopsis: d.publisher ? `${tLang('Editorial', 'Publisher')}: ${d.publisher[0]}` : tLang('Libro literario', 'Literary book'), poster: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg` : '' });
-    }
+    const auth = d.author_name?.slice(0, 3).join(', ') || '';
+    const pub = d.publisher?.[0] || '';
+    agregarLibro_({
+      tituloOriginal: tit,
+      creador: auth,
+      anio: d.first_publish_year ? String(d.first_publish_year) : '',
+      sinopsis: pub ? `${tLang('Editorial', 'Publisher')}: ${pub}` : tLang('Libro literario', 'Literary book'),
+      poster: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg` : '',
+      _pop: Number(d.readinglog_count || 0) * 6 + Number(d.edition_count || 1) * 10,
+      _ediciones: Number(d.edition_count || 1),
+      _prio: 3
+    });
   });
-  librosOut.sort((a, b) => (b._pop || 0) - (a._pop || 0));
-  return librosOut.slice(0, 10);
+
+  // 2. OpenLibrary búsqueda general sin sort=editions (cubre traducciones y autor+título)
+  (olGenRes?.docs || []).forEach(d => {
+    const tit = d?.title || '';
+    if (!tit) return;
+    const auth = d.author_name?.slice(0, 3).join(', ') || '';
+    const pub = d.publisher?.[0] || '';
+    agregarLibro_({
+      tituloOriginal: tit,
+      creador: auth,
+      anio: d.first_publish_year ? String(d.first_publish_year) : '',
+      sinopsis: pub ? `${tLang('Editorial', 'Publisher')}: ${pub}` : tLang('Libro literario', 'Literary book'),
+      poster: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg` : '',
+      _pop: Number(d.readinglog_count || 0) * 6 + Number(d.edition_count || 1) * 10,
+      _ediciones: Number(d.edition_count || 1),
+      _prio: 2
+    });
+  });
+
+  // 3. Google Books (respaldo si no hay HTTP 429)
+  (gbRes?.items || []).forEach(b => {
+    const inf = b.volumeInfo || {};
+    const tit = inf.title || '';
+    if (!tit) return;
+    const auth = inf.authors?.slice(0, 3).join(', ') || '';
+    agregarLibro_({
+      tituloOriginal: tit,
+      creador: auth,
+      anio: inf.publishedDate ? inf.publishedDate.substring(0, 4) : '',
+      sinopsis: inf.description ? inf.description.replace(/<[^>]*>?/gm, '').substring(0, 260) : sinSinopsis,
+      poster: (inf.imageLinks?.thumbnail || inf.imageLinks?.smallThumbnail || '').replace(/^http:\/\//i, 'https://'),
+      _pop: Number(inf.ratingsCount || 0) * 15,
+      _prio: 3
+    });
+  });
+
+  const qNormLib = normLib_(rawQLib).replace(/['’"`´]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  const qTokensLib = qNormLib.split(' ').filter(tk => tk.length >= 2);
+  const scoreLibro_ = (it) => {
+    const tNorm = normLib_(it.tituloOriginal).replace(/['’"`´]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    const aNorm = normLib_(it.creador).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    let score = 0;
+    if (tNorm === qNormLib) score += 1000;
+    else if (tNorm.startsWith(qNormLib)) score += 620;
+    else if (tNorm.includes(qNormLib)) score += 380;
+    else {
+      const hits = qTokensLib.filter(tk => tNorm.includes(tk) || aNorm.includes(tk)).length;
+      score += hits * 95;
+    }
+    if (it.poster) score += 130;
+    if (it.creador) score += 35;
+    score += Math.min(260, Math.log10((it._pop || 0) + 1) * 70);
+    score += Math.min(100, Math.log10((it._ediciones || 1) + 1) * 45);
+    score += (it._prio || 0) * 20;
+    return score;
+  };
+
+  return Array.from(mapaLibros.values())
+    .sort((a, b) => scoreLibro_(b) - scoreLibro_(a))
+    .slice(0, 14)
+    .map(({ tituloOriginal, tituloIngles, creador, anio, sinopsis, poster }) => ({
+      tituloOriginal, tituloIngles, creador, anio, sinopsis, poster
+    }));
 }
 return []; };
 const inFlightPromise = _exec().then(searchRes => {
