@@ -748,13 +748,17 @@ function inicializarNavegacionHorizontalTabs() {
 
   function animarTransicionPestana(direccion, elDestino) {
     if (!elDestino) return;
+    if (elDestino.id === 'vista-perfil' || elDestino.id === 'vista-perfil-amigo' || elDestino.classList.contains('has-profile-bg')) {
+      elDestino.classList.remove('tab-anim-slide-right', 'tab-anim-slide-left');
+      return;
+    }
     const cls = (direccion === 'right' || direccion > 0) ? 'tab-anim-slide-right' : 'tab-anim-slide-left';
     elDestino.classList.remove('tab-anim-slide-right', 'tab-anim-slide-left');
     void elDestino.offsetWidth;
     elDestino.classList.add(cls);
     setTimeout(() => {
       elDestino.classList.remove('tab-anim-slide-right', 'tab-anim-slide-left');
-    }, 320);
+    }, 220);
   }
   window.animarTransicionPestana = animarTransicionPestana;
 

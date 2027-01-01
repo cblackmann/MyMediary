@@ -2293,7 +2293,7 @@ function renderizarObrasEnProgresoInicio() {
             <button type="button" class="btn-eliminar-progreso-overlay" onclick="event.stopPropagation(); confirmarEliminarEnProgreso('${r.id}')" title="${l === 'en' ? 'Remove' : 'Eliminar'}" aria-label="${l === 'en' ? 'Remove' : 'Eliminar'}">
               ${getHeroIcon('x-mark', '', 17)}
             </button>
-            ${r.poster ? `<img src="${optimizarUrlPoster(posterSrc, 'thumb')}" class="home-en-progreso-card-poster" alt="${displayTitulo}" loading="lazy" decoding="async" onload="this.classList.add('is-loaded')" onerror="this.style.display='none'">` : ''}
+            ${r.poster ? `<img src="${optimizarUrlPoster(posterSrc, 'thumb')}" class="home-en-progreso-card-poster" alt="${displayTitulo}" decoding="sync" onload="this.classList.add('is-loaded')" onerror="this.style.display='none'">` : ''}
             <button type="button" class="btn-terminar-poster-overlay" onclick="event.stopPropagation(); abrirModalTerminarObra('${r.id}')" title="${l === 'en' ? 'Mark as finished & review' : 'Completar y calificar obra'}" aria-label="${l === 'en' ? 'Finish' : 'Terminar'}">
               ${getHeroIcon('check-circle', '', 22)}
             </button>

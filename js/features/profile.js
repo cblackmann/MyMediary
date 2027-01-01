@@ -357,16 +357,25 @@ function aplicarFondoPestanaPerfil(targetElId = 'vista-perfil', idFondo = null) 
 
   const info = obtenerEstiloFondoPerfil(idFondo);
   if (!info) {
-    el.classList.remove('has-profile-bg');
-    el.style.removeProperty('--profile-bg-color');
-    el.style.removeProperty('--profile-bg-pattern');
+    if (el.classList.contains('has-profile-bg') || el.dataset.profileBgId !== 'predeterminada') {
+      el.classList.remove('has-profile-bg');
+      el.style.removeProperty('--profile-bg-color');
+      el.style.removeProperty('--profile-bg-pattern');
+      el.dataset.profileBgId = 'predeterminada';
+      el.dataset.profileBgKey = '';
+    }
     if (el.id === 'vista-perfil') actualizarLabelFondoEnModalEditar('predeterminada');
     return;
   }
 
-  el.classList.add('has-profile-bg');
-  el.style.setProperty('--profile-bg-color', info.bgColor);
-  el.style.setProperty('--profile-bg-pattern', info.patternUrl);
+  const nextKey = `${info.id}|${info.bgColor}`;
+  if (!el.classList.contains('has-profile-bg') || el.dataset.profileBgKey !== nextKey || el.style.getPropertyValue('--profile-bg-pattern') !== info.patternUrl) {
+    el.classList.add('has-profile-bg');
+    el.style.setProperty('--profile-bg-color', info.bgColor);
+    el.style.setProperty('--profile-bg-pattern', info.patternUrl);
+    el.dataset.profileBgId = info.id;
+    el.dataset.profileBgKey = nextKey;
+  }
   if (el.id === 'vista-perfil') actualizarLabelFondoEnModalEditar(info.id);
 }
 
@@ -574,7 +583,7 @@ function renderizarCancionFavorita() {
   cont.innerHTML = `
     <div class="profile-fav-song-card hero-corner-item hero-corner-song" title="${song.titulo}${song.artista ? ' · ' + song.artista : ''}">
       <div class="hero-corner-thumb hero-corner-thumb-song" onclick="abrirModalSeleccionarCancionFavorita()">
-        ${esImg ? `<img loading="lazy" decoding="async" src="${urlPosterCancion}" alt="${song.titulo}" onerror="this.onerror=null;this.parentElement.innerHTML='🎵';">` : `<span class="hero-corner-fallback-ico">${getHeroIcon('musical-note', '', 18)}</span>`}
+        ${esImg ? `<img decoding="sync" src="${urlPosterCancion}" alt="${song.titulo}" onerror="this.onerror=null;this.parentElement.innerHTML='🎵';">` : `<span class="hero-corner-fallback-ico">${getHeroIcon('musical-note', '', 18)}</span>`}
       </div>
       ${song.previewUrl ? `
         <button type="button" class="btn-song-action-icon btn-song-play-main hero-corner-play-btn" onclick="event.stopPropagation(); toggleReproducirMuestraCancion('${song.previewUrl}', this)" title="${l === 'en' ? 'Play sample' : 'Reproducir muestra'}" aria-label="Reproducir muestra">
@@ -1080,7 +1089,7 @@ function renderizarFavoritosPerfil() {
             <svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"/></svg>
           </button>
         ` : ''}
-        ${fav?.poster ? `<img loading="lazy" decoding="async" src="${fav.poster}" alt="${fav.titulo}">` : `
+        ${fav?.poster ? `<img decoding="sync" src="${fav.poster}" alt="${fav.titulo}">` : `
           <div class="fav-slot-empty-wrap">
             <span class="fav-empty-plus">+</span>
           </div>
@@ -1395,7 +1404,7 @@ function renderizarUltimosAgregadosPerfil() {
 
     const posterSrc = it.poster ? (typeof optimizarUrlPoster === 'function' ? optimizarUrlPoster(it.poster, 'thumb') : it.poster) : '';
     const posterHtml = posterSrc
-      ? `<img src="${esc(posterSrc)}" loading="lazy" alt="${esc(it.titulo)}" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='grid';"><div class="feed-poster-placeholder" style="width:100%;height:100%;display:none;place-items:center;font-size:1.6rem;background:var(--bg);">${catIcon}</div>`
+      ? `<img src="${esc(posterSrc)}" decoding="sync" alt="${esc(it.titulo)}" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='grid';"><div class="feed-poster-placeholder" style="width:100%;height:100%;display:none;place-items:center;font-size:1.6rem;background:var(--bg);">${catIcon}</div>`
       : `<div class="feed-poster-placeholder" style="width:100%;height:100%;display:grid;place-items:center;font-size:1.6rem;background:var(--bg);">${catIcon}</div>`;
 
     let ratingTimeHtml = '';
