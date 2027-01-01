@@ -4746,39 +4746,104 @@ function renderizarCuadroFecha(infoFecha, mostrarMes, mesRefAnio) {
 }
 
 
+const ORDEN_HISTORIAL_VALIDOS = ['asc', 'desc', 'rating_asc', 'rating_desc'];
+
 function obtenerOrdenHistorialActual() {
-  return estado.ordenHistorial || userPrefs.ordenHistorial || 'asc';
+  const raw = estado.ordenHistorial || userPrefs.ordenHistorial || 'asc';
+  return ORDEN_HISTORIAL_VALIDOS.includes(raw) ? raw : 'asc';
+}
+
+function esOrdenPorCalificacion(ord) {
+  const o = ord || obtenerOrdenHistorialActual();
+  return o === 'rating_asc' || o === 'rating_desc';
+}
+
+function normalizarCalificacionOrden(val) {
+  const num = typeof val === 'number' ? val : (parseFloat(String(val ?? '').replace(',', '.')) || 0);
+  if (!isFinite(num) || num <= 0) return 0;
+  return Math.min(5, Math.round(num * 2) / 2);
+}
+
+function obtenerIconoOrdenHistorialSvg(ord, size = 17) {
+  if (ord === 'desc') {
+    return `<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:${size}px;height:${size}px;"><path d="M3 4.5h14.25M3 9h9.75M3 13.5h5.25m5.25-.75L17.25 9m0 0L21 12.75M17.25 9v10.5"/></svg>`;
+  }
+  if (ord === 'rating_asc') {
+    return `<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:${size}px;height:${size}px;"><path d="M8.5 4.2 10 7.4l3.5.4-2.6 2.4.7 3.5-3.1-1.7-3.1 1.7.7-3.5-2.6-2.4 3.5-.4L8.5 4.2Z"/><path d="M18 18.5v-13m0 0-3 3m3-3 3 3"/></svg>`;
+  }
+  if (ord === 'rating_desc') {
+    return `<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:${size}px;height:${size}px;"><path d="M8.5 4.2 10 7.4l3.5.4-2.6 2.4.7 3.5-3.1-1.7-3.1 1.7.7-3.5-2.6-2.4 3.5-.4L8.5 4.2Z"/><path d="M18 5.5v13m0 0-3-3m3 3 3-3"/></svg>`;
+  }
+  return `<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:${size}px;height:${size}px;"><path d="M3 4.5h14.25M3 9h9.75M3 13.5h9.75m4.5-4.5v10.5m0 0L13.5 15m3.75 4.5 3.75-4.5"/></svg>`;
+}
+
+function obtenerEtiquetaOrdenHistorial(ord) {
+  const l = userPrefs.lang || 'es';
+  if (ord === 'desc') return l === 'en' ? 'Date descending' : 'Fecha descendente';
+  if (ord === 'rating_asc') return l === 'en' ? 'Rating ascending' : 'Calificación ascendente';
+  if (ord === 'rating_desc') return l === 'en' ? 'Rating descending' : 'Calificación descendente';
+  return l === 'en' ? 'Date ascending' : 'Fecha ascendente';
 }
 
 function actualizarBotonOrdenHistorial() {
   const btn = document.getElementById('btn-toggle-orden');
   const txt = document.getElementById('txt-orden-historial');
   const ico = document.getElementById('ico-orden-historial');
+  const menu = document.getElementById('menu-orden-historial');
   if (!btn) return;
   const ord = obtenerOrdenHistorialActual();
-  const l = userPrefs.lang || 'es';
-  const label = ord === 'desc'
-    ? (l === 'en' ? 'Latest first' : 'Del último al primero')
-    : (l === 'en' ? 'Oldest first' : 'Del primero al último');
+  const label = obtenerEtiquetaOrdenHistorial(ord);
   btn.title = label;
   btn.setAttribute('aria-label', label);
   if (txt) {
     txt.textContent = label;
     txt.style.display = 'none';
   }
-  if (ord === 'desc') {
-    if (ico) ico.innerHTML = `<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;"><path d="M3 4.5h14.25M3 9h9.75M3 13.5h5.25m5.25-.75L17.25 9m0 0L21 12.75M17.25 9v10.5"/></svg>`;
-  } else {
-    if (ico) ico.innerHTML = `<svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;"><path d="M3 4.5h14.25M3 9h9.75M3 13.5h9.75m4.5-4.5v10.5m0 0L13.5 15m3.75 4.5 3.75-4.5"/></svg>`;
-  }
+  if (ico) ico.innerHTML = obtenerIconoOrdenHistorialSvg(ord, 17);
   btn.classList.remove('active');
+  if (menu) {
+    menu.querySelectorAll('.sort-dropdown-item').forEach(item => {
+      const isAct = item.dataset.sort === ord;
+      item.classList.toggle('active', isAct);
+      item.setAttribute('aria-checked', isAct ? 'true' : 'false');
+    });
+  }
 }
 
-function toggleOrdenHistorial() {
-  const actual = obtenerOrdenHistorialActual();
-  const nuevo = (actual === 'desc') ? 'asc' : 'desc';
-  estado.ordenHistorial = nuevo;
-  userPrefs.ordenHistorial = nuevo;
+function cerrarMenuOrdenHistorial() {
+  const menu = document.getElementById('menu-orden-historial');
+  const btn = document.getElementById('btn-toggle-orden');
+  if (menu) {
+    menu.classList.remove('open');
+    menu.setAttribute('aria-hidden', 'true');
+  }
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function toggleMenuOrdenHistorial(ev) {
+  if (ev) {
+    ev.stopPropagation();
+    ev.preventDefault();
+  }
+  const menu = document.getElementById('menu-orden-historial');
+  const btn = document.getElementById('btn-toggle-orden');
+  if (!menu) return;
+  const willOpen = !menu.classList.contains('open');
+  if (willOpen) {
+    actualizarBotonOrdenHistorial();
+    menu.classList.add('open');
+    menu.setAttribute('aria-hidden', 'false');
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+  } else {
+    cerrarMenuOrdenHistorial();
+  }
+}
+
+function seleccionarOrdenHistorial(nuevo) {
+  const val = ORDEN_HISTORIAL_VALIDOS.includes(nuevo) ? nuevo : 'asc';
+  cerrarMenuOrdenHistorial();
+  estado.ordenHistorial = val;
+  userPrefs.ordenHistorial = val;
   if (typeof guardarPreferenciasUsuario === 'function') guardarPreferenciasUsuario();
   actualizarBotonOrdenHistorial();
   if (estado.registrosAmigoViendo) {
@@ -4786,6 +4851,26 @@ function toggleOrdenHistorial() {
   } else {
     filtrarYMostrarHistorial();
   }
+}
+
+function toggleOrdenHistorial(ev) {
+  toggleMenuOrdenHistorial(ev);
+}
+
+window.toggleMenuOrdenHistorial = toggleMenuOrdenHistorial;
+window.seleccionarOrdenHistorial = seleccionarOrdenHistorial;
+window.cerrarMenuOrdenHistorial = cerrarMenuOrdenHistorial;
+
+if (!window._sortMenuOutsideListenerAdded) {
+  window._sortMenuOutsideListenerAdded = true;
+  document.addEventListener('click', (e) => {
+    const wrap = document.getElementById('sort-menu-wrap');
+    if (!wrap) return;
+    if (!wrap.contains(e.target)) cerrarMenuOrdenHistorial();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') cerrarMenuOrdenHistorial();
+  });
 }
 
 function generarBadgeLikesResenaHtml(regId) {
@@ -4828,10 +4913,36 @@ if (modoBuscadorLista === 'filter' && filtroTextoHistorial) {
 }
 actualizarBotonOrdenHistorial();
 if (typeof actualizarBotonFiltroRewatches === 'function') actualizarBotonFiltroRewatches();
-const esDesc = obtenerOrdenHistorialActual() === 'desc';
+const ordActual = obtenerOrdenHistorialActual();
+const esRating = esOrdenPorCalificacion(ordActual);
+const esDesc = (ordActual === 'desc' || ordActual === 'rating_desc');
+const esOrdenFechaDesc = (ordActual === 'desc');
+const getFechaOrdenReg = (item) => (!r) ? item.fechaInicio : ((item.fechaFin && item.fechaFin !== 'Sin fecha' && !esEnProgresoTexto(item.fechaFin)) ? item.fechaFin : item.fechaInicio);
+const esRegEnProg = (item) => r && (esEnProgresoTexto(item.fechaFin) || (!item.fechaFin || item.fechaFin === 'Sin fecha' || item.fechaFin === ''));
 l.sort((a, b) => {
-  const enProgA = r && (esEnProgresoTexto(a.fechaFin) || (!a.fechaFin || a.fechaFin === 'Sin fecha' || a.fechaFin === ''));
-  const enProgB = r && (esEnProgresoTexto(b.fechaFin) || (!b.fechaFin || b.fechaFin === 'Sin fecha' || b.fechaFin === ''));
+  const enProgA = esRegEnProg(a);
+  const enProgB = esRegEnProg(b);
+  if (esRating) {
+    if (enProgA && !enProgB) return 1;
+    if (!enProgA && enProgB) return -1;
+    if (enProgA && enProgB) {
+      const tsA = timestampDeFecha(a.fechaInicio);
+      const tsB = timestampDeFecha(b.fechaInicio);
+      if (!tsA && tsB) return 1;
+      if (tsA && !tsB) return -1;
+      const diffTs = tsB - tsA;
+      return diffTs !== 0 ? diffTs : (a.titulo || '').localeCompare(b.titulo || '');
+    }
+    const rA = normalizarCalificacionOrden(a.calificacion);
+    const rB = normalizarCalificacionOrden(b.calificacion);
+    if (rA <= 0 && rB > 0) return 1;
+    if (rA > 0 && rB <= 0) return -1;
+    if (rA !== rB) {
+      return esDesc ? (rB - rA) : (rA - rB);
+    }
+    const diffF = timestampDeFecha(getFechaOrdenReg(b)) - timestampDeFecha(getFechaOrdenReg(a));
+    return diffF !== 0 ? diffF : (a.titulo || '').localeCompare(b.titulo || '');
+  }
   if (enProgA && !enProgB) return esDesc ? -1 : 1;
   if (!enProgA && enProgB) return esDesc ? 1 : -1;
   if (enProgA && enProgB) {
@@ -4842,8 +4953,8 @@ l.sort((a, b) => {
     const diff = esDesc ? (tsB - tsA) : (tsA - tsB);
     return diff !== 0 ? diff : (a.titulo || '').localeCompare(b.titulo || '');
   }
-  const fA = (!r) ? a.fechaInicio : ((a.fechaFin && a.fechaFin !== 'Sin fecha' && !esEnProgresoTexto(a.fechaFin)) ? a.fechaFin : a.fechaInicio);
-  const fB = (!r) ? b.fechaInicio : ((b.fechaFin && b.fechaFin !== 'Sin fecha' && !esEnProgresoTexto(b.fechaFin)) ? b.fechaFin : b.fechaInicio);
+  const fA = getFechaOrdenReg(a);
+  const fB = getFechaOrdenReg(b);
   const diff = esDesc ? (timestampDeFecha(fB) - timestampDeFecha(fA)) : (timestampDeFecha(fA) - timestampDeFecha(fB));
   return diff !== 0 ? diff : (a.titulo || '').localeCompare(b.titulo || '');
 });
@@ -4854,10 +4965,19 @@ mBox.innerHTML = `<div style="text-align:center; padding:24px; color:var(--muted
 const conteosMes = {}; l.forEach(reg => {
   const fI = sanitizarFechaFrontend(reg.fechaInicio), fF = sanitizarFechaFrontend(reg.fechaFin);
   const enProg = r && (esEnProgresoTexto(fF) || (!fF || fF === 'Sin fecha' || fF === ''));
-  const fechaParaMes = (!r) ? fI : ((fF && fF !== 'Sin fecha' && !esEnProgresoTexto(fF)) ? fF : fI);
-  const mKey = enProg ? 'EN_PROGRESO' : extraerMesClave(fechaParaMes).clave;
-  conteosMes[mKey] = (conteosMes[mKey] || 0) + 1;
+  let gKey;
+  if (enProg) {
+    gKey = 'EN_PROGRESO';
+  } else if (esRating) {
+    const calNorm = normalizarCalificacionOrden(reg.calificacion);
+    gKey = calNorm > 0 ? `RATING_${calNorm.toFixed(1)}` : 'SIN_CALIF';
+  } else {
+    const fechaParaMes = (!r) ? fI : ((fF && fF !== 'Sin fecha' && !esEnProgresoTexto(fF)) ? fF : fI);
+    gKey = extraerMesClave(fechaParaMes).clave;
+  }
+  conteosMes[gKey] = (conteosMes[gKey] || 0) + 1;
 });
+const anioRefActual = String(new Date().getFullYear());
 let mesClaveActual = ''; let mesParidad = 0; const tbFrag = document.createDocumentFragment(); const mBoxFrag = document.createDocumentFragment();
 l.forEach(reg => {
   let fI = sanitizarFechaFrontend(reg.fechaInicio), fF = sanitizarFechaFrontend(reg.fechaFin);
@@ -4901,38 +5021,56 @@ l.forEach(reg => {
     : '';
   const fFDisplay = enProg ? inProgBadgeHtml : fF;
   const fechaParaMes = (!r) ? fI : ((fF && fF !== 'Sin fecha' && !esEnProgresoTexto(fF)) ? fF : fI);
+  const calNormReg = esRating ? normalizarCalificacionOrden(reg.calificacion) : 0;
   const mesData = enProg
     ? { clave: 'EN_PROGRESO', mesNombre: (obtenerTextoEnProgreso(c, s) || (userPrefs.lang === 'en' ? 'In progress' : 'En curso')), anio: '' }
-    : extraerMesClave(fechaParaMes);
+    : (esRating
+      ? (calNormReg > 0
+        ? { clave: `RATING_${calNormReg.toFixed(1)}`, ratingVal: calNormReg, mesNombre: String(calNormReg % 1 === 0 ? calNormReg.toFixed(0) : calNormReg.toFixed(1)), anio: '' }
+        : { clave: 'SIN_CALIF', ratingVal: 0, mesNombre: t('stat_sin_calif'), anio: '' })
+      : extraerMesClave(fechaParaMes));
   if (mesData.clave !== mesClaveActual) {
     mesClaveActual = mesData.clave; mesParidad = (mesParidad + 1) % 2; const count = conteosMes[mesData.clave] || 1;
+    const isRatingSep = esRating && !enProg;
     const emojiSeparador = enProg ? `<span class="emoji-dyn">${getHeroIcon('clock', '', 13)} </span>` : '';
-    const textoMesSolo = enProg
-      ? mesData.mesNombre
-      : (mesData.clave === 'SIN_FECHA' ? t('stat_sin_fecha') : (estado.anioActivo === 'todos' && mesData.anio ? `${mesData.mesNombre} ${mesData.anio}` : mesData.mesNombre));
-    const textoConteo = (mesData.clave === 'SIN_FECHA' && !count) ? '' : `(${count})`;
-    const textoMesContador = `${textoMesSolo} ${textoConteo}`.trim();
-    const sepTr = document.createElement('tr'); sepTr.className = `month-separator-tr${enProg ? ' is-inprog' : ''}`;
-    sepTr.innerHTML = `<td colspan="${cols}" class="month-separator-td">${emojiSeparador}${textoMesContador}</td>`; tbFrag.appendChild(sepTr);
-    const sepCard = document.createElement('div'); sepCard.className = `month-separator-card${enProg ? ' is-inprog' : ''}`;
-    sepCard.innerHTML = `<span class="m-sep-label">${emojiSeparador}${textoMesSolo}</span><span class="m-sep-count">${textoConteo}</span>`; mBoxFrag.appendChild(sepCard);
+    let labelHtml = '';
+    if (enProg) {
+      labelHtml = `${emojiSeparador}${mesData.mesNombre}`;
+    } else if (esRating) {
+      if (mesData.clave === 'SIN_CALIF') {
+        labelHtml = `${mesData.mesNombre}`;
+      } else {
+        labelHtml = `<span class="m-sep-rating-wrap"><span class="m-sep-rating-stars">${renderEstrellasVisuales(mesData.ratingVal)}</span><span class="m-sep-rating-num">${mesData.mesNombre}</span></span>`;
+      }
+    } else {
+      labelHtml = (mesData.clave === 'SIN_FECHA' ? t('stat_sin_fecha') : (estado.anioActivo === 'todos' && mesData.anio ? `${mesData.mesNombre} ${mesData.anio}` : mesData.mesNombre));
+    }
+    const textoConteo = ((mesData.clave === 'SIN_FECHA' || mesData.clave === 'SIN_CALIF') && !count) ? '' : `(${count})`;
+    const extraCls = `${enProg ? ' is-inprog' : ''}${isRatingSep ? ' is-rating-sep' : ''}`;
+    const sepTr = document.createElement('tr'); sepTr.className = `month-separator-tr${extraCls}`;
+    sepTr.innerHTML = `<td colspan="${cols}" class="month-separator-td"><div class="month-separator-td-inner"><span class="m-sep-label">${labelHtml}</span><span class="m-sep-count">${textoConteo}</span></div></td>`; tbFrag.appendChild(sepTr);
+    const sepCard = document.createElement('div'); sepCard.className = `month-separator-card${extraCls}`;
+    sepCard.innerHTML = `<span class="m-sep-label">${labelHtml}</span><span class="m-sep-count">${textoConteo}</span>`; mBoxFrag.appendChild(sepCard);
   }
   const infoI = desglosarFechaParaCuadro(fI);
   const infoF = desglosarFechaParaCuadro(fF);
-  const mesClaveFin = infoF ? infoF.clave : mesData.clave;
-  const mesAnioFin = infoF ? infoF.anio : mesData.anio;
-  const inicioMesDistinto = enProg
-    ? (infoI && infoI.mesIdx >= 0)
-    : (infoI && (infoF ? (infoI.clave !== infoF.clave) : (infoI.clave !== mesData.clave)));
-  const cuadroI = renderizarCuadroFecha(infoI, inicioMesDistinto, mesAnioFin);
-  const cuadroF = renderizarCuadroFecha(infoF, inicioMesDistinto, infoI ? infoI.anio : mesAnioFin);
+  const mesAnioFin = infoF ? infoF.anio : (esRating ? anioRefActual : mesData.anio);
+  const inicioMesDistinto = esRating
+    ? true
+    : (enProg
+      ? (infoI && infoI.mesIdx >= 0)
+      : (infoI && (infoF ? (infoI.clave !== infoF.clave) : (infoI.clave !== mesData.clave))));
+  const refAnioI = esRating ? ((estado.anioActivo === 'todos') ? anioRefActual : mesAnioFin) : mesAnioFin;
+  const refAnioF = esRating ? ((estado.anioActivo === 'todos') ? anioRefActual : (infoI ? infoI.anio : mesAnioFin)) : (infoI ? infoI.anio : mesAnioFin);
+  const cuadroI = renderizarCuadroFecha(infoI, inicioMesDistinto, refAnioI);
+  const cuadroF = renderizarCuadroFecha(infoF, esRating ? true : inicioMesDistinto, refAnioF);
   const cuadroPendienteTitle = String(obtenerTextoEnProgreso(c, s) || tLang('En proceso', 'In progress')).replace(/"/g, '&quot;');
   const cuadroPendienteHtml = `<div class="m-date-box m-date-box-pending" title="${cuadroPendienteTitle}"><span class="m-date-box-pending-icon">${getHeroIcon('clock', '', 16)}</span></div>`;
   const arrowUpSvg = `<span class="m-date-arrow-vert" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m0 0-5 5m5-5 5 5"/></svg></span>`;
   const arrowDownSvg = `<span class="m-date-arrow-vert" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m0 0 5-5m-5 5-5-5"/></svg></span>`;
   const endBoxHtml = enProg ? cuadroPendienteHtml : cuadroF;
   const fechasMobileHtml = r
-    ? (esDesc ? `${endBoxHtml}${arrowUpSvg}${cuadroI}` : `${cuadroI}${arrowDownSvg}${endBoxHtml}`)
+    ? (esOrdenFechaDesc ? `${endBoxHtml}${arrowUpSvg}${cuadroI}` : `${cuadroI}${arrowDownSvg}${endBoxHtml}`)
     : cuadroI;
   const tituloFechaHover = r ? `${fI} ➔ ${fF}` : fI;
 
